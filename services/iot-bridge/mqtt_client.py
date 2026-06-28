@@ -1,6 +1,9 @@
 import paho.mqtt.client as mqtt
 import json
 import logging
+import uuid
+from database import supabase_client
+import logging
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("IoTBridgeMQTT")
@@ -28,8 +31,48 @@ def on_message(client, userdata, msg):
         # 1. Supabase (PostgreSQL) melalui REST API Supabase / Pydantic
         # 2. Redis PubSub untuk push via WebSocket ke Web Admin Command Center
         
-        if msg.topic == TOPIC_PANIC:
+        if msg.topic == TOPIC_TELEMETRY:
+            logger.info(f"Mengupdate status baterai/lokasi untuk perangkat {payload.get('device_id')}")
+            # Update iot_devices
+            if payload.get('device_id'):
+                try:
+                    supabase_client.table('iot_devices').update({
+                        'battery_level': payload.get('battery'),
+                        'last_location_name': f"Lat: {payload.get('location', {}).get('lat')}, Lng: {payload.get('location', {}).get('lng')}"
+                    }).eq('id', payload.get('device_id')).execute()
+                except Exception as db_e:
+                    logger.error(f"Gagal update telemetry ke Supabase: {db_e}")
+
+        elif msg.topic == TOPIC_PANIC:
             logger.warning(f"🚨 PANIC BUTTON DITEKAN! Device: {payload.get('device_id')}")
+            # Dapatkan informasi jamaah_id dan tenant_id dari tabel iot_devices
+            try:
+                device_res = supabase_client.table('iot_devices').select('*').eq('id', payload.get('device_id')).execute()
+                if device_res.data and len(device_res.data) > 0:
+                    device_info = device_res.data[0]
+                    jamaah_id = device_info.get('jamaah_id')
+                    tenant_id = device_info.get('tenant_id')
+                    
+                    if jamaah_id and tenant_id:
+                        # Insert ke incidents
+                        supabase_client.table('incidents').insert({
+                            'id': str(uuid.uuid4()),
+                            'jamaah_id': jamaah_id,
+                            'tenant_id': tenant_id,
+                            'jenis': 'panic',
+                            'status': 'open',
+                            'deskripsi': 'Panic button ditekan dari gelang.',
+                            'lokasi_nama': 'Lokasi terakhir via IoT',
+                            'lokasi_lat': payload.get('location', {}).get('lat'),
+                            'lokasi_lng': payload.get('location', {}).get('lng')
+                        }).execute()
+                        
+                        # Set is_panic = True di iot_devices (asumsi ada kolom is_panic, jika tidak ada, skip. Kita pakai update manual jika ada atau tambahkan di schema)
+                        # supabase_client.table('iot_devices').update({'is_panic': True}).eq('id', payload.get('device_id')).execute()
+                else:
+                    logger.warning(f"Device ID {payload.get('device_id')} tidak ditemukan di database.")
+            except Exception as db_e:
+                logger.error(f"Gagal insert incident ke Supabase: {db_e}")
             
     except Exception as e:
         logger.error(f"Error parsing MQTT message: {e}")
