@@ -20,3 +20,9 @@ export async function login(formData: FormData) {
 
   redirect('/admin');
 }
+
+export async function logout() {
+  const supabase = createClient();
+  await supabase.auth.signOut();
+  redirect('/auth/login');
+}

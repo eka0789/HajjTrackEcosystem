@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { logout } from '@/app/auth/login/actions';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -35,10 +36,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               2
             </span>
           </div>
-          <div className="flex items-center gap-3 bg-white/10 px-3 py-1.5 rounded-full hover:bg-white/20 transition-all cursor-pointer">
+          <div className="flex items-center gap-3 bg-white/10 px-3 py-1.5 rounded-full">
             <span className="material-symbols-outlined text-[24px]">account_circle</span>
             <span className="font-label-md text-label-md font-bold">Admin KBIH</span>
           </div>
+          <form action={logout}>
+            <button type="submit" className="flex items-center gap-2 bg-error text-white px-3 py-1.5 rounded-full hover:bg-error/80 transition-all cursor-pointer font-label-sm">
+              <span className="material-symbols-outlined text-[20px]">logout</span>
+              <span className="font-bold">Keluar</span>
+            </button>
+          </form>
         </div>
       </header>
 
