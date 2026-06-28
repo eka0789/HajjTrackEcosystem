@@ -27,11 +27,12 @@ export default async function JamaahManagementPage({
   
   // Karena users ada di relasi inner, kita tidak bisa langsung ilike ke users dari top level dengan mudah tanpa RPC atau view.
   // Untuk kesederhanaan prototipe, kita fetch lalu filter di memory jika ada query pencarian.
-  const { data: rawJamaah, error } = await query;
+  const { data: rawJamaah } = await query;
   let jamaahList = rawJamaah || [];
   
   if (searchParams.query) {
     const q = searchParams.query.toLowerCase();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     jamaahList = jamaahList.filter((j: any) => {
       const name = j.users?.full_name?.toLowerCase() || '';
       const porsi = j.nomor_porsi?.toLowerCase() || '';
@@ -82,9 +83,6 @@ export default async function JamaahManagementPage({
                 name="status" 
                 defaultValue={searchParams.status || 'all'}
                 className="bg-white border border-outline-variant/40 rounded-xl px-4 py-2.5 text-body-sm font-semibold focus:ring-2 focus:ring-primary outline-none cursor-pointer"
-                onChange={(e) => {
-                  // Di aplikasi nyata, trigger submit form atau router.push
-                }}
               >
                 <option value="all">Semua Status</option>
                 <option value="persiapan">Persiapan</option>
@@ -92,6 +90,7 @@ export default async function JamaahManagementPage({
                 <option value="dalam_perjalanan">Dalam Perjalanan</option>
                 <option value="pulang">Pulang</option>
               </select>
+              <button type="submit" className="bg-primary text-white px-3 py-2 rounded-xl text-body-sm font-bold">Filter</button>
             </form>
           </div>
         </div>
@@ -119,6 +118,7 @@ export default async function JamaahManagementPage({
                   </td>
                 </tr>
               ) : (
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 jamaahList.map((jamaah: any) => {
                   const name = jamaah.users?.full_name || 'Tanpa Nama';
                   const phone = jamaah.users?.phone || '-';
