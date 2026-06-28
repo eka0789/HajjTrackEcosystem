@@ -1,0 +1,104 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "BRANCH=$(git branch --show-current 2>/dev/null); if [ \"$BRANCH\" = \"main\" ] || [ \"$BRANCH\" = \"master\" ] || [ \"$BRANCH\" = \"develop\" ]; then echo '{\"block\": true, \"message\": \"Tidak bisa edit langsung di branch '\"'\"'$BRANCH'\"'\"'. Buat branch baru terlebih dahulu!\"}' >&2; exit 2; fi",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CMD=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json; print(json.load(sys.stdin).get('command',''))\" 2>/dev/null); if echo \"$CMD\" | grep -qE '(rm -rf /($| )|DROP TABLE|DROP DATABASE|DELETE FROM \\S+ WHERE 1|DELETE FROM \\S+;$|TRUNCATE TABLE|truncate.*production|:(){ :|:& };:)'; then echo '{\"block\": true, \"message\": \"Command berbahaya diblokir. Review manual diperlukan.\"}' >&2; exit 2; fi",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "CMD=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json; print(json.load(sys.stdin).get('command',''))\" 2>/dev/null); if echo \"$CMD\" | grep -qi 'git commit' && echo \"$CMD\" | grep -qi 'Co-Authored-By'; then echo '{\"block\": true, \"message\": \"DILARANG menambahkan Co-Authored-By di commit message. Ulangi commit tanpa Co-Authored-By.\"}' >&2; exit 2; fi",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json; print(json.load(sys.stdin).get('file_path',''))\" 2>/dev/null); if echo \"$FILE\" | grep -qE '\\.py$'; then cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && (uv run ruff format \"$FILE\" 2>/dev/null || ruff format \"$FILE\" 2>/dev/null || echo '[hook] Ruff format tidak tersedia' >&2) && (uv run ruff check --fix \"$FILE\" 2>/dev/null || ruff check --fix \"$FILE\" 2>/dev/null || echo '[hook] Ruff check tidak tersedia' >&2); fi",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json; print(json.load(sys.stdin).get('file_path',''))\" 2>/dev/null); if echo \"$FILE\" | grep -qE '\\.(ts|tsx|js|jsx)$'; then cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && (pnpm exec eslint --fix \"$FILE\" 2>/dev/null || echo '[hook] ESLint tidak tersedia' >&2); fi",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json; print(json.load(sys.stdin).get('file_path',''))\" 2>/dev/null); if echo \"$FILE\" | grep -qE '\\.php$'; then cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && (./vendor/bin/pint \"$FILE\" 2>/dev/null || echo '[hook] Pint tidak tersedia' >&2); fi",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CMD=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json; print(json.load(sys.stdin).get('command',''))\" 2>/dev/null); if echo \"$CMD\" | grep -qE '(uv add |pnpm add |pnpm install|composer require )'; then echo '[hook] Dependency berubah — pertimbangkan jalankan /imp.security untuk audit' >&2; fi",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Claude Code siap. Branch: '$(git branch --show-current 2>/dev/null || echo 'N/A')'. Commands: /imp.dev /imp.bug /imp.refactor /imp.review /imp.hotfix /imp.test /imp.qa /imp.security /imp.proof /imp.setup /imp.update /imp.ticket /imp.mr /imp.help'",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "if [ ! -f CLAUDE.md ]; then echo '[!] CLAUDE.md belum ada — jalankan /imp.setup'; else for f in package.json pyproject.toml composer.json docker-compose.yml docker-compose.yaml Makefile; do [ -f \"$f\" ] && [ \"$f\" -nt CLAUDE.md ] && echo \"[!] CLAUDE.md mungkin outdated — $f lebih baru. Jalankan /imp.setup\" && break; done; fi; true",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(git *)",
+      "Bash(uv run *)",
+      "Bash(uv add *)",
+      "Bash(uv sync *)",
+      "Bash(php artisan *)",
+      "Bash(pnpm *)",
+      "Bash(docker compose *)",
+      "Read(**)",
+      "Write(src/**)",
+      "Write(app/**)",
+      "Write(apps/**)",
+      "Write(tests/**)",
+      "Write(frontend/**)",
+      "Write(docs/shared/**)"
+    ],
+    "deny": [
+      "Bash(rm -rf *)",
+      "Bash(DROP *)",
+      "Write(.env*)",
+      "Write(*.pem)",
+      "Write(*.key)"
+    ]
+  }
+}

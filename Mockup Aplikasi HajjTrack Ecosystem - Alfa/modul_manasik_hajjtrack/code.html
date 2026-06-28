@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary-fixed": "#261900",
+                        "tertiary": "#00552f",
+                        "on-secondary": "#ffffff",
+                        "on-primary-fixed-variant": "#00513e",
+                        "outline-variant": "#bec9c3",
+                        "on-primary-container": "#9aedcf",
+                        "surface-bright": "#f8f9fa",
+                        "background": "#f8f9fa",
+                        "on-surface-variant": "#3f4944",
+                        "inverse-surface": "#2e3132",
+                        "on-tertiary-fixed": "#00210f",
+                        "secondary-fixed": "#ffdea0",
+                        "primary-fixed": "#a0f3d4",
+                        "on-secondary-container": "#6f5100",
+                        "on-tertiary-container": "#94f0b3",
+                        "on-primary": "#ffffff",
+                        "inverse-primary": "#84d6b9",
+                        "outline": "#6f7a74",
+                        "tertiary-container": "#00703f",
+                        "surface": "#f8f9fa",
+                        "primary": "#005440",
+                        "on-primary-fixed": "#002117",
+                        "surface-dim": "#d9dadb",
+                        "secondary-fixed-dim": "#f6be3b",
+                        "secondary": "#795900",
+                        "tertiary-fixed": "#9af6b8",
+                        "surface-variant": "#e1e3e4",
+                        "primary-fixed-dim": "#84d6b9",
+                        "inverse-on-surface": "#f0f1f2",
+                        "on-tertiary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "surface-container-highest": "#e1e3e4",
+                        "surface-tint": "#086b53",
+                        "tertiary-fixed-dim": "#7ed99e",
+                        "surface-container-low": "#f3f4f5",
+                        "surface-container-lowest": "#ffffff",
+                        "secondary-container": "#fcc340",
+                        "on-tertiary-fixed-variant": "#00522d",
+                        "on-surface": "#191c1d",
+                        "error": "#ba1a1a",
+                        "on-background": "#191c1d",
+                        "surface-container-high": "#e7e8e9",
+                        "surface-container": "#edeeef",
+                        "error-container": "#ffdad6",
+                        "on-secondary-fixed-variant": "#5c4300",
+                        "primary-container": "#0f6e56"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "margin-tablet": "32px",
+                        "grid-gutter": "12px",
+                        "margin-desktop": "auto",
+                        "stack-gap": "16px",
+                        "margin-mobile": "16px",
+                        "container-padding": "20px",
+                        "base": "8px"
+                    },
+                    "fontFamily": {
+                        "headline-lg-mobile": ["Plus Jakarta Sans"],
+                        "headline-lg": ["Plus Jakarta Sans"],
+                        "body-sm": ["Plus Jakarta Sans"],
+                        "body-lg": ["Plus Jakarta Sans"],
+                        "title-md": ["Plus Jakarta Sans"],
+                        "label-md": ["Plus Jakarta Sans"],
+                        "display-lg": ["Plus Jakarta Sans"]
+                    },
+                    "fontSize": {
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "fontWeight": "700"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "title-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.5px", "fontWeight": "600"}],
+                        "display-lg": ["40px", {"lineHeight": "48px", "fontWeight": "700"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface min-h-screen pb-32">
+<!-- TopAppBar -->
+<header class="bg-surface sticky top-0 w-full z-40 border-b border-outline-variant">
+<div class="flex items-center justify-between px-margin-mobile h-16 w-full max-w-2xl mx-auto">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-full overflow-hidden bg-surface-container-high">
+<img alt="Pak Ahmad's profile picture" class="w-full h-full object-cover" data-alt="A professional and friendly portrait of a middle-aged Indonesian man wearing a clean, white traditional koko shirt. The background is a soft, blurred bright interior with warm sunlight, creating an atmosphere of reliability and devotion. The image uses a high-key lighting style to maintain a clean, modern aesthetic consistent with a corporate digital assistant for pilgrims." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCM-DVwYu4bRXX2fpT98lMrOu96Y9TbeyWMgModqMkSw4StQY8--b2L2iumiDUTzHVnBzJXx1IeJM4aQoTLqc0IIDWfqAgfTRQIGGXRtvCXs-gMPWDFfel4SAMgYCnHLQGFcaDIH5z7uU1Mr2RhTmgm_HRn64Lbc2kM714m_L6B5WQWCbxuJxv6RQ7sAnC4xgg9shp5Pwg8xuD5aNm0dHbcyiPHlQ3GL6f4OR9PagWT0GQ-vdZ1gR-ZR_bkpFRtpeqUjHKYH5nq4qha"/>
+</div>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-primary">Modul Manasik</h1>
+</div>
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors duration-200 text-primary">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+</div>
+</header>
+<main class="max-w-2xl mx-auto px-margin-mobile pt-6 space-y-6">
+<!-- Search Bar Section -->
+<div class="relative group">
+<div class="absolute inset-y-0 left-4 flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined">search</span>
+</div>
+<input class="w-full h-14 pl-12 pr-4 bg-surface-container-lowest border border-outline-variant rounded-xl focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all duration-200 font-body-lg text-body-lg text-on-surface" placeholder="Cari materi manasik..." type="text"/>
+</div>
+<!-- Featured/Continue Learning -->
+<div class="relative overflow-hidden rounded-xl bg-primary-container p-6 text-on-primary-container shadow-sm">
+<div class="relative z-10 space-y-2">
+<span class="font-label-md text-label-md bg-white/20 px-3 py-1 rounded-full backdrop-blur-md">SEDANG DIPELAJARI</span>
+<h2 class="font-title-md text-title-md">Wukuf di Arafah</h2>
+<div class="flex items-center gap-3">
+<div class="flex-1 h-2 bg-white/30 rounded-full overflow-hidden">
+<div class="w-1/2 h-full bg-white transition-all duration-500"></div>
+</div>
+<span class="font-label-md text-label-md">50%</span>
+</div>
+<button class="mt-4 flex items-center gap-2 bg-white text-primary px-6 py-2 rounded-xl font-title-md text-sm hover:bg-surface-container-low transition-colors">
+                    Lanjutkan Belajar
+                    <span class="material-symbols-outlined text-[18px]">play_arrow</span>
+</button>
+</div>
+<!-- Decorative Pattern -->
+<div class="absolute -right-4 -bottom-4 opacity-10">
+<span class="material-symbols-outlined text-[120px]" style="font-variation-settings: 'FILL' 1;">mosque</span>
+</div>
+</div>
+<!-- Modules Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-grid-gutter">
+<!-- Module 1: Selesai -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col gap-3 group active:scale-[0.98] transition-all">
+<div class="relative aspect-video rounded-lg overflow-hidden">
+<img alt="Ihram &amp; Niat thumbnail" class="w-full h-full object-cover" data-alt="A serene close-up of a white Ihram cloth draped over a shoulder, symbolizing the start of the holy pilgrimage journey. The lighting is soft and ethereal, using a palette of pure whites and deep emerald greens. The visual style is minimalist and clean, conveying a sense of spiritual preparation and sacred tranquility in a modern, corporate aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB-bpcaKq3YuNvBGnNsrwGWLU10hpDWDprE9ndOwTZAhfJm6OiYqwYxZrPU4Zx1lPr1uW0y9P_WZXZZyImfZ81Gh_zzK3OVP95V63vSGL2KFx4kIw3EnGmX4E1JyomV1n2ReQ7n4tZB0IYjbzT5aY_gT12fqHqN32VW58IYLibdoy53ZQl3rmuCDoKJpuduRn_fSJP98WSbbApfPGowQK99uZ_Mn-7e080jM2qjD9BGT_Yaf1xHkZUoAeJX-0lmAd73Pnlp2j8UJbhG"/>
+<div class="absolute top-2 right-2 px-2 py-1 bg-[#D4EDDA] rounded-lg border border-[#155724]/20 flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-[#155724]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-[11px] font-bold text-[#155724]">Selesai</span>
+</div>
+</div>
+<div class="space-y-1">
+<h3 class="font-title-md text-sm text-on-surface line-clamp-1">Ihram &amp; Niat</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Materi dasar persiapan keberangkatan.</p>
+</div>
+</div>
+<!-- Module 2: Selesai -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col gap-3 group active:scale-[0.98] transition-all">
+<div class="relative aspect-video rounded-lg overflow-hidden">
+<img alt="Thawaf &amp; Sa'i thumbnail" class="w-full h-full object-cover" data-alt="A cinematic wide shot of the Kaaba in Mecca during twilight, with pilgrims performing Tawaf in a circular motion. The sky is a deep indigo, and the scene is illuminated by golden mosque lights, creating a breathtaking and reverent mood. The colors are rich teals and warm ambers, delivered in a sharp, high-quality modern photography style that evokes certainty and peace." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBh1m0G9xYNhZCMQJUPPjddZFPijzZNLTWBgOCuALkAmiD0-FgBl4qpJ11V1gXUNp6mx4u4elfXgW06Y_qpAls2vEbIJqaH5NMgPVhcKzBPD9dPd8v3tscLljM-Ih4KyQ_VTNAniWRMUiiDJL2NtPu0TSjGi2Rr8Ypy3wqgH0CQgfFt22T0auNJBB22sMeqR-FDzUOw5jRzKTVuMH5NV-Ph2o1IjCtoZZOQe_Uis6DTZCQ4TAE6vgYMLLXEaJr5PUpKOVMWwFjJnSah"/>
+<div class="absolute top-2 right-2 px-2 py-1 bg-[#D4EDDA] rounded-lg border border-[#155724]/20 flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-[#155724]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-[11px] font-bold text-[#155724]">Selesai</span>
+</div>
+</div>
+<div class="space-y-1">
+<h3 class="font-title-md text-sm text-on-surface line-clamp-1">Thawaf &amp; Sa'i</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Tata cara mengelilingi Ka'bah dan lari kecil.</p>
+</div>
+</div>
+<!-- Module 3: In Progress -->
+<div class="bg-surface-container-lowest border border-primary rounded-xl p-4 flex flex-col gap-3 relative ring-1 ring-primary/20">
+<div class="relative aspect-video rounded-lg overflow-hidden">
+<img alt="Wukuf di Arafah thumbnail" class="w-full h-full object-cover" data-alt="An expansive view of the Plain of Arafah filled with white tents under a bright blue desert sky during midday. The sunlight is crisp and clear, emphasizing the scale of the spiritual gathering. The palette features high-key whites and vibrant sky blues, maintaining a clean, trustworthy atmosphere suitable for a guiding digital companion." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB36YYeGnpiaCAcjN89OnNJzZqTDeovEekXRBCwWVfW0jepYUvxIpLSyZLkLZx8FGHIyA5G5_r_DTk6SOKheovgr94w9wCn-thlDh3FpfEr2zk7yxnx6Oiy-j88Xgeuenur5zzICUqDhuHXD95NtKMPSWksQS7PpdbOZM6fGB4z5WbnhzMRMaxSqc2m6m2eViZHYeZ3DJHXTbUPCWljqY856o78Xy6dmlbHDVQ7-sz4BIN8lSg62qkR0l0hSiQRsuBb9NpSwSnaqjb3"/>
+<div class="absolute inset-0 bg-black/20 flex items-center justify-center">
+<div class="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center text-primary shadow-lg backdrop-blur-sm">
+<span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</div>
+</div>
+<div class="absolute top-2 right-2 px-2 py-1 bg-primary-container text-on-primary-container rounded-lg flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] animate-pulse">pending</span>
+<span class="text-[11px] font-bold">Sedang Dipelajari</span>
+</div>
+</div>
+<div class="space-y-1">
+<h3 class="font-title-md text-sm text-on-surface line-clamp-1">Wukuf di Arafah</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Puncak ibadah haji di Padang Arafah.</p>
+</div>
+</div>
+<!-- Module 4: Locked -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-4 flex flex-col gap-3 opacity-75 cursor-not-allowed">
+<div class="relative aspect-video rounded-lg overflow-hidden bg-surface-dim">
+<div class="absolute inset-0 flex flex-col items-center justify-center text-on-surface-variant gap-2">
+<span class="material-symbols-outlined text-4xl">lock</span>
+<span class="font-label-md text-label-md">Terkunci</span>
+</div>
+</div>
+<div class="space-y-1">
+<h3 class="font-title-md text-sm text-on-surface-variant line-clamp-1">Mabit &amp; Melontar Jumrah</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant italic">Selesaikan materi sebelumnya untuk membuka.</p>
+</div>
+</div>
+</div>
+<!-- Learning Stats Mini Card -->
+<div class="bg-surface-container border border-outline-variant rounded-xl p-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-tertiary-container text-on-tertiary-container flex items-center justify-center">
+<span class="material-symbols-outlined">military_tech</span>
+</div>
+<div>
+<h4 class="font-title-md text-[14px]">Pencapaian Belajar</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">2 dari 4 Modul Selesai</p>
+</div>
+</div>
+<button class="text-primary font-label-md hover:underline">Detail Ibadah</button>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 w-full z-50 bg-surface-container-lowest border-t border-outline-variant">
+<div class="flex justify-around items-center h-20 px-2 pb-safe w-full max-w-2xl mx-auto">
+<!-- Beranda -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 hover:bg-surface-container-high transition-transform duration-150 scale-95 active:scale-90">
+<span class="material-symbols-outlined">home</span>
+<span class="font-label-md text-label-md">Beranda</span>
+</button>
+<!-- Checklist -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 hover:bg-surface-container-high transition-transform duration-150 scale-95 active:scale-90">
+<span class="material-symbols-outlined">checklist</span>
+<span class="font-label-md text-label-md">Checklist</span>
+</button>
+<!-- Manasik (Active) -->
+<button class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-xl py-1 px-4 transition-transform duration-150 scale-95 active:scale-90">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+<span class="font-label-md text-label-md">Manasik</span>
+</button>
+<!-- Tracker -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 hover:bg-surface-container-high transition-transform duration-150 scale-95 active:scale-90">
+<span class="material-symbols-outlined">location_on</span>
+<span class="font-label-md text-label-md">Tracker</span>
+</button>
+<!-- Profil -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 hover:bg-surface-container-high transition-transform duration-150 scale-95 active:scale-90">
+<span class="material-symbols-outlined">person</span>
+<span class="font-label-md text-label-md">Profil</span>
+</button>
+</div>
+</nav>
+<script>
+        // Simple search interaction
+        const searchInput = document.querySelector('input[type="text"]');
+        searchInput.addEventListener('focus', () => {
+            searchInput.parentElement.classList.add('ring-2', 'ring-primary/20');
+        });
+        searchInput.addEventListener('blur', () => {
+            searchInput.parentElement.classList.remove('ring-2', 'ring-primary/20');
+        });
+
+        // Module card hover/active micro-interactions
+        document.querySelectorAll('.active\\:scale-\\[0\\.98\\]').forEach(card => {
+            card.addEventListener('touchstart', () => card.classList.add('scale-[0.98]'));
+            card.addEventListener('touchend', () => card.classList.remove('scale-[0.98]'));
+        });
+    </script>
+</body></html>

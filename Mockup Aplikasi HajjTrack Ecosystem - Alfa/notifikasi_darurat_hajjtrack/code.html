@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-secondary": "#ffffff",
+                    "on-background": "#191c1d",
+                    "on-tertiary-fixed": "#00210f",
+                    "on-surface-variant": "#3f4944",
+                    "on-primary": "#ffffff",
+                    "on-tertiary-container": "#94f0b3",
+                    "error-container": "#ffdad6",
+                    "on-error": "#ffffff",
+                    "inverse-on-surface": "#f0f1f2",
+                    "surface": "#f8f9fa",
+                    "primary": "#005440",
+                    "tertiary-fixed": "#9af6b8",
+                    "on-primary-fixed-variant": "#00513e",
+                    "secondary": "#795900",
+                    "on-secondary-fixed-variant": "#5c4300",
+                    "surface-container": "#edeeef",
+                    "primary-fixed-dim": "#84d6b9",
+                    "surface-container-lowest": "#ffffff",
+                    "on-tertiary": "#ffffff",
+                    "on-primary-container": "#9aedcf",
+                    "error": "#ba1a1a",
+                    "on-primary-fixed": "#002117",
+                    "surface-container-low": "#f3f4f5",
+                    "primary-container": "#0f6e56",
+                    "on-surface": "#191c1d",
+                    "tertiary-container": "#00703f",
+                    "surface-container-high": "#e7e8e9",
+                    "surface-variant": "#e1e3e4",
+                    "secondary-fixed-dim": "#f6be3b",
+                    "secondary-container": "#fcc340",
+                    "tertiary": "#00552f",
+                    "surface-tint": "#086b53",
+                    "outline-variant": "#bec9c3",
+                    "surface-container-highest": "#e1e3e4",
+                    "outline": "#6f7a74",
+                    "on-secondary-fixed": "#261900",
+                    "tertiary-fixed-dim": "#7ed99e",
+                    "on-secondary-container": "#6f5100",
+                    "primary-fixed": "#a0f3d4",
+                    "inverse-surface": "#2e3132",
+                    "surface-dim": "#d9dadb",
+                    "secondary-fixed": "#ffdea0",
+                    "on-error-container": "#93000a",
+                    "surface-bright": "#f8f9fa",
+                    "on-tertiary-fixed-variant": "#00522d",
+                    "inverse-primary": "#84d6b9",
+                    "background": "#f8f9fa"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "stack-gap": "16px",
+                    "base": "8px",
+                    "grid-gutter": "12px",
+                    "margin-tablet": "32px",
+                    "margin-mobile": "16px",
+                    "margin-desktop": "auto",
+                    "container-padding": "20px"
+            },
+            "fontFamily": {
+                    "title-md": ["Plus Jakarta Sans"],
+                    "headline-lg": ["Plus Jakarta Sans"],
+                    "display-lg": ["Plus Jakarta Sans"],
+                    "label-md": ["Plus Jakarta Sans"],
+                    "headline-lg-mobile": ["Plus Jakarta Sans"],
+                    "body-lg": ["Plus Jakarta Sans"],
+                    "body-sm": ["Plus Jakarta Sans"]
+            },
+            "fontSize": {
+                    "title-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "fontWeight": "700"}],
+                    "display-lg": ["40px", {"lineHeight": "48px", "fontWeight": "700"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.5px", "fontWeight": "600"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .emergency-glow {
+            animation: pulse-red 2s infinite;
+        }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(186, 26, 26, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(186, 26, 26, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(186, 26, 26, 0); }
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen pb-24">
+<!-- Top AppBar Component -->
+<header class="w-full sticky top-0 bg-surface z-40 border-b border-outline-variant flex items-center justify-between px-margin-mobile h-16">
+<div class="flex items-center gap-3">
+<button class="p-2 hover:bg-surface-container-high rounded-full transition-colors">
+<span class="material-symbols-outlined text-primary">arrow_back</span>
+</button>
+<div class="flex flex-col">
+<h1 class="font-title-md text-title-md-mobile text-primary">Notifikasi Darurat</h1>
+<p class="font-label-md text-[10px] uppercase tracking-wider text-secondary flex items-center gap-1">
+<span class="w-1.5 h-1.5 bg-secondary rounded-full animate-pulse"></span>
+                    HajjCare-Link aktif
+                </p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<div class="w-10 h-10 rounded-full border-2 border-primary-fixed overflow-hidden">
+<img alt="Pak Ahmad's profile picture" class="w-full h-full object-cover" data-alt="A close-up portrait of a middle-aged Indonesian man with a kind smile, wearing a traditional white peci hat. The background is a soft-focus outdoors scene with warm, natural lighting that complements the clean, professional HajjTrack brand aesthetic. The overall mood is reliable and welcoming." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAOct8488Bqz10RUJ5wbcgL9z7sSKNuTN1Qs8l6gqnRdan-59638JD6AYowxyxTnTG-7w2UySlxcC3GhZ9GzTPvqYYATNZiANLlLsuUMyPyB85x7WWm495ZcD-s3k_bq762TkJ9E5I3QG9EqNdAOqUDA-ww_d_O7kMXchJQSJYOuY_pivhUenajLYVxbanm222omalLD5VbQtbeFV9cHdj6xfEOC6w3IwBF-i7pPUpgAJqSqeAa7dOvhljE8K5-ENIVifMNIfceEQpn"/>
+</div>
+</div>
+</header>
+<main class="px-margin-mobile py-6 flex flex-col gap-6">
+<!-- IoT Status Section (Bento Style) -->
+<section>
+<h2 class="font-title-md text-title-md-mobile text-on-surface mb-4">Status Gelang Rombongan</h2>
+<div class="grid grid-cols-3 gap-3">
+<div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-xl flex flex-col items-center justify-center text-center">
+<span class="material-symbols-outlined text-primary mb-1" style="font-variation-settings: 'FILL' 1;">sensors</span>
+<p class="font-headline-lg-mobile text-headline-lg-mobile text-primary">42</p>
+<p class="font-label-md text-label-md text-on-surface-variant">Aktif</p>
+</div>
+<div class="bg-error-container border border-error p-4 rounded-xl flex flex-col items-center justify-center text-center">
+<span class="material-symbols-outlined text-error mb-1" style="font-variation-settings: 'FILL' 1;">person_off</span>
+<p class="font-headline-lg-mobile text-headline-lg-mobile text-error">1</p>
+<p class="font-label-md text-label-md text-on-error-container">Terpisah</p>
+</div>
+<div class="bg-secondary-container border border-secondary p-4 rounded-xl flex flex-col items-center justify-center text-center">
+<span class="material-symbols-outlined text-secondary mb-1" style="font-variation-settings: 'FILL' 1;">battery_low</span>
+<p class="font-headline-lg-mobile text-headline-lg-mobile text-secondary">3</p>
+<p class="font-label-md text-label-md text-on-secondary-container">Baterai</p>
+</div>
+</div>
+</section>
+<!-- Notification List -->
+<section class="flex flex-col gap-4">
+<div class="flex justify-between items-center">
+<h2 class="font-title-md text-title-md-mobile text-on-surface">Lansiran Terbaru</h2>
+<button class="text-primary font-label-md text-label-md hover:underline">Tandai dibaca</button>
+</div>
+<!-- Critical Notification -->
+<div class="emergency-glow bg-[#FFF1F0] border-2 border-error p-5 rounded-xl transition-all active:scale-[0.98]">
+<div class="flex justify-between items-start mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-error" style="font-variation-settings: 'FILL' 1;">emergency_home</span>
+<h3 class="font-title-md text-title-md-mobile text-error">🚨 Panic button ditekan</h3>
+</div>
+<span class="font-label-md text-[10px] text-error opacity-70">Baru saja</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface mb-4 leading-relaxed">
+                    Jamaah <strong>Siti Rahayu</strong> menekan tombol darurat. Lokasi terakhir: Tenda Mina Maktab 45.
+                </p>
+<div class="flex gap-2">
+<button class="flex-1 bg-error text-on-error py-2 rounded-lg font-label-md text-label-md flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">location_on</span>
+                        Lihat Peta
+                    </button>
+<button class="w-12 h-10 border border-error text-error rounded-lg flex items-center justify-center">
+<span class="material-symbols-outlined">call</span>
+</button>
+</div>
+</div>
+<!-- Warning Notification -->
+<div class="bg-[#FFF8E6] border border-secondary p-5 rounded-xl transition-all active:scale-[0.98]">
+<div class="flex justify-between items-start mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">thermostat</span>
+<h3 class="font-title-md text-title-md-mobile text-secondary">🌡 Peringatan suhu tinggi</h3>
+</div>
+<span class="font-label-md text-[10px] text-on-surface-variant">8 menit yang lalu</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface leading-relaxed">
+                    Suhu sekitar <strong>Hasan Basri</strong> mencapai 47°C. Sarankan untuk berteduh dan minum air.
+                </p>
+</div>
+<!-- Resolved Notification -->
+<div class="bg-[#F0F9F4] border border-tertiary p-5 rounded-xl opacity-80">
+<div class="flex justify-between items-start mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<h3 class="font-title-md text-title-md-mobile text-tertiary">✓ Insiden diselesaikan</h3>
+</div>
+<span class="font-label-md text-[10px] text-on-surface-variant">19 menit yang lalu</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface leading-relaxed">
+                    Siti Rahayu telah ditemukan dan kembali ke rombongan. Status gelang: Terhubung kembali.
+                </p>
+</div>
+</section>
+<!-- Monitoring Card (Atmospheric Effect) -->
+<div class="relative overflow-hidden rounded-2xl h-48 border border-outline-variant bg-surface-container-high group">
+<img alt="Monitoring Map" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" data-alt="A highly detailed satellite view of a digital map showing a cluster of green and yellow dots representing pilgrims moving near the Great Mosque of Mecca. The aesthetic is futuristic and high-tech, using a minimalist color scheme of deep primary teals and clean whites, reflecting the Ihsan design system's focus on reliability and spiritual tranquility." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDheBHMRknNOTJiK0ToQ1YqGksBJ_5CerKLQSxa5IiAfZehu2T2dPkZS3o6VDn3ui-BM9FnS6mxxKsTm8x3hXjZeMhhrHnAw6aWpeLpfopSS30xUR9kTRKVGJE85Z3M5NSSAWJ8qZlYDORRPgYGXbr9Eup6a9NXHBNTtaPznHq3w7CPebG0PQ8Tt4WOAqis0t2S3iBXUNWMbz9fy5_heZhpTjCT_E6tw3Y8LIBmbfeGcWf5gC87IyVB7yBxqd4cqj7bxaRJkJ620Nr5"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent"></div>
+<div class="absolute bottom-4 left-4 right-4">
+<p class="text-white font-title-md text-title-md-mobile mb-1">Pantauan Real-time</p>
+<p class="text-primary-fixed font-body-sm text-body-sm">Pusat koordinasi Maktab 45 aktif</p>
+</div>
+<div class="absolute top-4 right-4 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/30">
+<p class="text-white font-label-md text-[10px] flex items-center gap-1">
+<span class="w-1.5 h-1.5 bg-green-400 rounded-full"></span> LIVE
+                </p>
+</div>
+</div>
+</main>
+<!-- Bottom Navigation Component -->
+<nav class="fixed bottom-0 w-full z-50 bg-surface-container-lowest border-t border-outline-variant flex justify-around items-center h-20 px-2 pb-safe">
+<a class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 transition-transform duration-150 scale-95 active:scale-90" href="#">
+<span class="material-symbols-outlined mb-1">home</span>
+<span class="font-label-md text-label-md">Beranda</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 transition-transform duration-150 scale-95 active:scale-90" href="#">
+<span class="material-symbols-outlined mb-1">checklist</span>
+<span class="font-label-md text-label-md">Checklist</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 transition-transform duration-150 scale-95 active:scale-90" href="#">
+<span class="material-symbols-outlined mb-1">menu_book</span>
+<span class="font-label-md text-label-md">Manasik</span>
+</a>
+<!-- Active Tab: Tracker -->
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-xl py-1 px-4 transition-transform duration-150 scale-95 active:scale-90 shadow-sm" href="#">
+<span class="material-symbols-outlined mb-1" style="font-variation-settings: 'FILL' 1;">location_on</span>
+<span class="font-label-md text-label-md">Tracker</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 transition-transform duration-150 scale-95 active:scale-90" href="#">
+<span class="material-symbols-outlined mb-1">person</span>
+<span class="font-label-md text-label-md">Profil</span>
+</a>
+</nav>
+<script>
+        // Simple micro-interaction for notification clicks
+        document.querySelectorAll('section > div.rounded-xl').forEach(card => {
+            card.addEventListener('click', function() {
+                this.classList.remove('emergency-glow');
+                this.classList.add('opacity-60');
+            });
+        });
+    </script>
+</body></html>

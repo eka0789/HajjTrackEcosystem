@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>HajjTrack - Beranda</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "outline-variant": "#bec9c3",
+                        "on-error": "#ffffff",
+                        "on-primary-fixed": "#002117",
+                        "tertiary-fixed-dim": "#7ed99e",
+                        "primary-container": "#0f6e56",
+                        "on-primary": "#ffffff",
+                        "secondary": "#795900",
+                        "on-primary-fixed-variant": "#00513e",
+                        "primary-fixed-dim": "#84d6b9",
+                        "on-tertiary": "#ffffff",
+                        "on-tertiary-fixed-variant": "#00522d",
+                        "outline": "#6f7a74",
+                        "surface-container": "#edeeef",
+                        "inverse-surface": "#2e3132",
+                        "error": "#ba1a1a",
+                        "on-tertiary-container": "#94f0b3",
+                        "on-surface": "#191c1d",
+                        "on-background": "#191c1d",
+                        "tertiary-container": "#00703f",
+                        "on-secondary": "#ffffff",
+                        "on-secondary-container": "#6f5100",
+                        "on-error-container": "#93000a",
+                        "on-secondary-fixed-variant": "#5c4300",
+                        "tertiary-fixed": "#9af6b8",
+                        "surface-dim": "#d9dadb",
+                        "error-container": "#ffdad6",
+                        "primary": "#005440",
+                        "background": "#f8f9fa",
+                        "surface": "#f8f9fa",
+                        "inverse-on-surface": "#f0f1f2",
+                        "tertiary": "#00552f",
+                        "on-primary-container": "#9aedcf",
+                        "on-tertiary-fixed": "#00210f",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-variant": "#e1e3e4",
+                        "secondary-fixed-dim": "#f6be3b",
+                        "secondary-fixed": "#ffdea0",
+                        "on-secondary-fixed": "#261900",
+                        "inverse-primary": "#84d6b9",
+                        "surface-container-low": "#f3f4f5",
+                        "secondary-container": "#fcc340",
+                        "primary-fixed": "#a0f3d4",
+                        "surface-container-high": "#e7e8e9",
+                        "surface-container-highest": "#e1e3e4",
+                        "surface-bright": "#f8f9fa",
+                        "surface-tint": "#086b53",
+                        "on-surface-variant": "#3f4944"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "8px",
+                        "xl": "12px",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "margin-tablet": "32px",
+                        "margin-mobile": "16px",
+                        "container-padding": "20px",
+                        "stack-gap": "16px",
+                        "base": "8px",
+                        "grid-gutter": "12px",
+                        "margin-desktop": "auto"
+                    },
+                    "fontFamily": {
+                        "headline-lg-mobile": ["Plus Jakarta Sans"],
+                        "label-md": ["Plus Jakarta Sans"],
+                        "title-md": ["Plus Jakarta Sans"],
+                        "body-lg": ["Plus Jakarta Sans"],
+                        "display-lg": ["Plus Jakarta Sans"],
+                        "body-sm": ["Plus Jakarta Sans"],
+                        "headline-lg": ["Plus Jakarta Sans"]
+                    },
+                    "fontSize": {
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.5px", "fontWeight": "600"}],
+                        "title-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "display-lg": ["40px", {"lineHeight": "48px", "fontWeight": "700"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "fontWeight": "700"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .flat-card {
+            background-color: #ffffff;
+            border: 1px solid #e9ecef;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen pb-24">
+<!-- TopAppBar -->
+<header class="w-full sticky top-0 bg-primary-container z-40 border-b border-outline-variant transition-colors duration-200">
+<div class="flex items-center justify-between px-margin-mobile h-20 w-full">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-full overflow-hidden border-2 border-primary-fixed bg-surface">
+<img alt="Pak Ahmad" class="w-full h-full object-cover" data-alt="A professional, warm portrait of an Indonesian middle-aged man with a friendly expression. He is wearing a clean white shirt, suitable for a religious context. The background is a soft, out-of-focus garden with natural daylight, maintaining the clean, serene, and corporate-modern aesthetic of the HajjTrack application." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDQ2sMldcwGYIL2IyEHeAtsn8nTzOTuMgaiqxmJnFKZ2izadhZgljGBn4IjLbVBIdRsCOzqz1_j7noS_4nCbfZpRZ4L_e7qk5oC3AUAMI4qZU182Hk9EIUBTw0F-8a4s30lFlu53iV3Iun_6CxxLS_1X7dexE6mDYthHWllk95Su0mKfDiJ9voKaZqPJWUk4DYroWaNj968GM8Hrs2Q6J5Bbk8BuXk3tQ8KpKTffi4y8zU1Qt7kspyta3DGRx_6EOKUO1PlqoiFcsZh"/>
+</div>
+<div>
+<h1 class="font-title-md text-on-primary text-[18px]">Assalamu'alaikum, Pak Ahmad</h1>
+<p class="font-body-sm text-on-primary-container opacity-90">Haji 2028 · Kloter JTG-14</p>
+</div>
+</div>
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 text-on-primary">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+</div>
+</header>
+<main class="px-margin-mobile pt-6 space-y-6 max-w-md mx-auto">
+<!-- Brand Logo Area -->
+<div class="flex justify-center py-2">
+<img alt="HajjTrack Logo" class="h-8 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBjMPvy39rHZnw-bl3867LKrddu4hNnWsG3MBV2zA8qMzNCFkB3Q9K6fflMEsNNJzeyRxywRIbDNBjXnvWNQcXqlwSjWPbvkrCKVZ_sTiukL8cmwFZpLJhGep4nIeOFkZ8pVitvItas6yUNKUHaFx7OHRSxpUlCsiy3Pbwk1HCSxFQFqOW6nze2MvxGaGZpK-b42dNzt4cNHqvbUV_ZnNXo4x-flLsiShhYncTnhNGOQoJL_Iq1g1iE3buVZzpoo3wrozSVAzhJwJGg"/>
+</div>
+<!-- Readiness Card -->
+<section class="bg-primary-container rounded-xl p-6 text-on-primary relative overflow-hidden">
+<div class="relative z-10">
+<p class="font-label-md uppercase tracking-wider opacity-80">Skor Kesiapan Anda</p>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-display-lg text-white">74%</span>
+<span class="font-body-sm opacity-80">Menuju Keberangkatan</span>
+</div>
+<div class="mt-4 w-full bg-white/20 h-2 rounded-full overflow-hidden">
+<div class="bg-primary-fixed h-full rounded-full" style="width: 74%"></div>
+</div>
+<p class="mt-4 font-body-sm text-primary-fixed">Tingkatkan skor dengan menyelesaikan modul manasik.</p>
+</div>
+<!-- Subtle abstract background pattern -->
+<div class="absolute top-0 right-0 -mr-4 -mt-4 opacity-10 pointer-events-none">
+<span class="material-symbols-outlined text-[120px]">mosque</span>
+</div>
+</section>
+<!-- Preparation Checklist -->
+<section>
+<div class="flex justify-between items-center mb-4">
+<h2 class="font-title-md text-on-surface">Checklist Persiapan</h2>
+<button class="text-primary font-label-md">Lihat Semua</button>
+</div>
+<div class="space-y-3">
+<!-- Completed Item -->
+<div class="flat-card rounded-lg p-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="bg-[#D4EDDA] text-[#155724] w-8 h-8 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">check_circle</span>
+</div>
+<span class="font-body-lg text-on-surface">Paspor &amp; Visa</span>
+</div>
+<span class="bg-[#D4EDDA] text-[#155724] px-3 py-1 rounded-full font-label-md">Selesai</span>
+</div>
+<!-- Completed Item -->
+<div class="flat-card rounded-lg p-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="bg-[#D4EDDA] text-[#155724] w-8 h-8 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">check_circle</span>
+</div>
+<span class="font-body-lg text-on-surface">Vaksin Meningitis</span>
+</div>
+<span class="bg-[#D4EDDA] text-[#155724] px-3 py-1 rounded-full font-label-md">Selesai</span>
+</div>
+<!-- Pending Item -->
+<div class="flat-card rounded-lg p-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="bg-[#E2E3E5] text-[#383D41] w-8 h-8 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">radio_button_unchecked</span>
+</div>
+<span class="font-body-lg text-on-surface">Pelunasan BIPIH</span>
+</div>
+<span class="bg-[#E2E3E5] text-[#383D41] px-3 py-1 rounded-full font-label-md">Menunggu</span>
+</div>
+<!-- Pending Item -->
+<div class="flat-card rounded-lg p-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="bg-[#E2E3E5] text-[#383D41] w-8 h-8 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">radio_button_unchecked</span>
+</div>
+<span class="font-body-lg text-on-surface">Manasik Tingkat KUA</span>
+</div>
+<span class="bg-[#E2E3E5] text-[#383D41] px-3 py-1 rounded-full font-label-md">Menunggu</span>
+</div>
+</div>
+</section>
+<!-- Manasik Modules -->
+<section>
+<div class="flex justify-between items-center mb-4">
+<h2 class="font-title-md text-on-surface">Modul Manasik</h2>
+<button class="text-primary font-label-md">Eksplorasi</button>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<!-- Module Card 1 -->
+<div class="flat-card rounded-xl p-4 flex flex-col items-center text-center transition-transform active:scale-95">
+<div class="w-12 h-12 bg-primary-container/10 text-primary-container rounded-full flex items-center justify-center mb-3">
+<span class="material-symbols-outlined text-[28px]">apparel</span>
+</div>
+<h3 class="font-label-md text-on-surface mb-2">Ihram</h3>
+<span class="bg-[#D4EDDA] text-[#155724] text-[10px] px-2 py-0.5 rounded-full font-bold">100% Selesai</span>
+</div>
+<!-- Module Card 2 -->
+<div class="flat-card rounded-xl p-4 flex flex-col items-center text-center transition-transform active:scale-95">
+<div class="w-12 h-12 bg-primary-container/10 text-primary-container rounded-full flex items-center justify-center mb-3">
+<span class="material-symbols-outlined text-[28px]">autorenew</span>
+</div>
+<h3 class="font-label-md text-on-surface mb-2">Thawaf</h3>
+<span class="bg-[#D4EDDA] text-[#155724] text-[10px] px-2 py-0.5 rounded-full font-bold">100% Selesai</span>
+</div>
+<!-- Module Card 3 -->
+<div class="flat-card rounded-xl p-4 flex flex-col items-center text-center transition-transform active:scale-95">
+<div class="w-12 h-12 bg-primary-container/10 text-primary-container rounded-full flex items-center justify-center mb-3">
+<span class="material-symbols-outlined text-[28px]">directions_walk</span>
+</div>
+<h3 class="font-label-md text-on-surface mb-2">Sa'i</h3>
+<span class="bg-secondary-container text-on-secondary-container text-[10px] px-2 py-0.5 rounded-full font-bold">45% Progress</span>
+</div>
+<!-- Module Card 4 -->
+<div class="flat-card rounded-xl p-4 flex flex-col items-center text-center transition-transform active:scale-95">
+<div class="w-12 h-12 bg-primary-container/10 text-primary-container rounded-full flex items-center justify-center mb-3">
+<span class="material-symbols-outlined text-[28px]">landscape</span>
+</div>
+<h3 class="font-label-md text-on-surface mb-2">Wukuf</h3>
+<span class="bg-[#E2E3E5] text-[#383D41] text-[10px] px-2 py-0.5 rounded-full font-bold">Belum Dimulai</span>
+</div>
+</div>
+</section>
+<!-- Quick Help Card -->
+<section class="flat-card bg-secondary-container/10 border-secondary-container rounded-xl p-4 flex items-center gap-4">
+<span class="material-symbols-outlined text-secondary text-[32px]">help_center</span>
+<div>
+<h4 class="font-label-md text-on-surface">Butuh Bantuan?</h4>
+<p class="font-body-sm text-on-surface-variant">Hubungi pendamping kloter Anda segera.</p>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 w-full z-50 bg-surface-container-lowest border-t border-outline-variant flex justify-around items-center h-20 px-2 pb-safe shadow-lg">
+<!-- Beranda (Active) -->
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-xl py-1 px-4 scale-95 active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">home</span>
+<span class="font-label-md text-label-md">Beranda</span>
+</a>
+<!-- Checklist -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 scale-95 active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined">checklist</span>
+<span class="font-label-md text-label-md">Checklist</span>
+</a>
+<!-- Manasik -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 scale-95 active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined">menu_book</span>
+<span class="font-label-md text-label-md">Manasik</span>
+</a>
+<!-- Tracker -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 scale-95 active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined">location_on</span>
+<span class="font-label-md text-label-md">Tracker</span>
+</a>
+<!-- Profil -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 scale-95 active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-label-md text-label-md">Profil</span>
+</a>
+</nav>
+<script>
+        // Simple click interaction for cards to simulate a living app
+        document.querySelectorAll('.flat-card').forEach(card => {
+            card.addEventListener('click', () => {
+                console.log('Navigating to detail...');
+                // In a real app, this would route to a sub-page
+            });
+        });
+    </script>
+</body></html>

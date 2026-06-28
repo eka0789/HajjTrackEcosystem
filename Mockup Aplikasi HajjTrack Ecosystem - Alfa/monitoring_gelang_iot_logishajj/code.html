@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+
+<html class="light" lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8f9fa;
+    }
+    .status-dot-pulse {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .4; }
+    }
+    .map-container {
+      background-image: radial-gradient(#0f6e56 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .glass-effect {
+      backdrop-filter: blur(8px);
+      background: rgba(255, 255, 255, 0.8);
+    }
+  </style>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-on-surface": "#f0f1f2",
+            "tertiary-fixed": "#9af6b8",
+            "secondary-fixed-dim": "#f6be3b",
+            "on-primary": "#ffffff",
+            "inverse-primary": "#84d6b9",
+            "surface": "#f8f9fa",
+            "error": "#ba1a1a",
+            "on-primary-fixed-variant": "#00513e",
+            "surface-tint": "#086b53",
+            "surface-container-highest": "#e1e3e4",
+            "outline": "#6f7a74",
+            "secondary-fixed": "#ffdea0",
+            "on-tertiary": "#ffffff",
+            "on-surface-variant": "#3f4944",
+            "error-container": "#ffdad6",
+            "on-error": "#ffffff",
+            "primary": "#005440",
+            "tertiary": "#00552f",
+            "secondary": "#795900",
+            "outline-variant": "#bec9c3",
+            "on-tertiary-fixed-variant": "#00522d",
+            "tertiary-fixed-dim": "#7ed99e",
+            "surface-container-high": "#e7e8e9",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#a0f3d4",
+            "on-tertiary-fixed": "#00210f",
+            "tertiary-container": "#00703f",
+            "surface-container": "#edeeef",
+            "secondary-container": "#fcc340",
+            "inverse-surface": "#2e3132",
+            "surface-dim": "#d9dadb",
+            "on-secondary": "#ffffff",
+            "on-background": "#191c1d",
+            "on-primary-fixed": "#002117",
+            "on-secondary-container": "#6f5100",
+            "surface-container-low": "#f3f4f5",
+            "primary-fixed-dim": "#84d6b9",
+            "surface-bright": "#f8f9fa",
+            "on-secondary-fixed-variant": "#5c4300",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed": "#261900",
+            "background": "#f8f9fa",
+            "primary-container": "#0f6e56",
+            "on-tertiary-container": "#94f0b3",
+            "on-surface": "#191c1d",
+            "on-primary-container": "#9aedcf",
+            "surface-variant": "#e1e3e4"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin-tablet": "32px",
+            "margin-mobile": "16px",
+            "grid-gutter": "12px",
+            "margin-desktop": "auto",
+            "stack-gap": "16px",
+            "base": "8px",
+            "container-padding": "20px"
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface text-on-surface">
+<!-- Shared Component: TopNavBar -->
+<header class="sticky top-0 z-50 flex items-center justify-between px-8 py-4 w-full bg-surface border-b border-outline-variant">
+<div class="flex items-center gap-8">
+<h1 class="text-title-md font-bold text-primary">LogisHajj — KBIH Al-Amin Semarang</h1>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant hover:text-primary-container transition-colors font-body-lg" href="#">Dashboard</a>
+<a class="text-on-surface-variant hover:text-primary-container transition-colors font-body-lg" href="#">Jamaah</a>
+<a class="text-primary border-b-2 border-primary pb-2 font-bold font-body-lg" href="#">Gelang IoT</a>
+<a class="text-on-surface-variant hover:text-primary-container transition-colors font-body-lg" href="#">Bus &amp; Armada</a>
+<a class="text-on-surface-variant hover:text-primary-container transition-colors font-body-lg" href="#">Laporan</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative hidden lg:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+<input class="pl-10 pr-4 py-2 bg-surface-container rounded-lg border-none focus:ring-2 focus:ring-primary text-body-lg w-64" placeholder="Cari Gelang..." type="text"/>
+</div>
+<div class="flex items-center gap-2">
+<button class="p-2 rounded-full hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-on-surface-variant">notifications</span>
+</button>
+<button class="p-2 rounded-full hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-on-surface-variant">emergency_home</span>
+</button>
+<button class="flex items-center gap-2 p-1 pl-3 bg-surface-container-low border border-outline-variant rounded-full">
+<span class="text-label-md font-bold text-primary">Admin Panel</span>
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">account_circle</span>
+</button>
+</div>
+</div>
+</header>
+<main class="max-w-[1440px] mx-auto p-6 md:p-8 space-y-8">
+<!-- Hero Metrics Section -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+<!-- Metric 1: Active -->
+<div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<div class="bg-primary/10 p-3 rounded-lg">
+<span class="material-symbols-outlined text-primary">watch_button_press</span>
+</div>
+<span class="text-primary text-label-md bg-primary-fixed px-2 py-1 rounded-full">+12% vs Kemarin</span>
+</div>
+<div>
+<h3 class="text-on-surface-variant text-label-md font-medium uppercase tracking-wider">Total Gelang Aktif</h3>
+<p class="text-[32px] font-bold text-on-surface leading-tight">1,284</p>
+</div>
+</div>
+<!-- Metric 2: Alerts -->
+<div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<div class="bg-secondary-container/10 p-3 rounded-lg">
+<span class="material-symbols-outlined text-secondary">battery_alert</span>
+</div>
+<span class="text-on-secondary-fixed-variant text-label-md bg-secondary-fixed px-2 py-1 rounded-full">Kritis</span>
+</div>
+<div>
+<h3 class="text-on-surface-variant text-label-md font-medium uppercase tracking-wider">Low Battery Alerts</h3>
+<p class="text-[32px] font-bold text-on-surface leading-tight">42</p>
+</div>
+</div>
+<!-- Metric 3: Offline -->
+<div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<div class="bg-error-container/10 p-3 rounded-lg">
+<span class="material-symbols-outlined text-error">wifi_off</span>
+</div>
+<span class="text-error text-label-md border border-error/20 px-2 py-1 rounded-full">Perlu Cek</span>
+</div>
+<div>
+<h3 class="text-on-surface-variant text-label-md font-medium uppercase tracking-wider">Offline Devices</h3>
+<p class="text-[32px] font-bold text-on-surface leading-tight">18</p>
+</div>
+</div>
+<!-- Metric 4: Signal -->
+<div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant flex flex-col justify-between">
+<div class="flex items-center justify-between mb-4">
+<div class="bg-tertiary-container/10 p-3 rounded-lg">
+<span class="material-symbols-outlined text-tertiary">signal_cellular_alt</span>
+</div>
+<span class="text-tertiary text-label-md bg-tertiary-fixed px-2 py-1 rounded-full">Sangat Baik</span>
+</div>
+<div>
+<h3 class="text-on-surface-variant text-label-md font-medium uppercase tracking-wider">Avg. Signal Strength</h3>
+<p class="text-[32px] font-bold text-on-surface leading-tight">92<small class="text-body-lg font-normal ml-1">%</small></p>
+</div>
+</div>
+</div>
+<!-- Map & Action Area -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-8">
+<!-- Interactive Map (Simulated) -->
+<div class="xl:col-span-9 bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden relative min-h-[500px]">
+<div class="absolute inset-0 map-container bg-surface-container-low opacity-40"></div>
+<img class="absolute inset-0 w-full h-full object-cover grayscale opacity-20" data-alt="A sophisticated digital satellite view of the Masjid al-Haram in Makkah, Saudi Arabia, depicted in a minimalist architectural style. The map is overlaid with a clean white and gray aesthetic, featuring subtle grid lines and a soft, professional lighting that emphasizes clarity. The environment feels high-tech and serene, reflecting a logistics command center interface for religious pilgrimage monitoring." data-location="Makkah" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBCBEgtE_19Vrpb8gk9zxCKyEHcuiyMav_ft0PX0XKjmUUlIa21ipTd2ZkQP0CyQaJAmwritEGiVDEXshGbrpcZIkVLzOo9B7dna0DluhkMmQA43rVFPKyehCalwxCVvzkuuLpEeiOTmPddPKvnpDrSASfzqirjIdGVsma5sc0HkeGYWXoTkQlimNQyIwmnAgc93YKXGzH3joEGexcR9DCfZOupVOsl4t2kWkbzZkLGb1qdN6jG6BAU0Y0UzogRVslxvAY_18MREwbc"/>
+<!-- UI Overlays for Map -->
+<div class="absolute top-4 left-4 z-10 flex flex-col gap-2">
+<div class="glass-effect p-4 rounded-lg border border-outline-variant shadow-sm max-w-[240px]">
+<h4 class="text-label-md font-bold text-primary mb-2">LOKASI REAL-TIME</h4>
+<div class="flex items-center gap-2 mb-1">
+<div class="w-3 h-3 rounded-full bg-primary status-dot-pulse"></div>
+<span class="text-body-sm font-medium">Masjidil Haram (982)</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 rounded-full bg-tertiary"></div>
+<span class="text-body-sm font-medium">Hotel Area (302)</span>
+</div>
+</div>
+</div>
+<div class="absolute bottom-4 right-4 z-10 flex gap-2">
+<button class="p-2 bg-surface rounded-lg border border-outline-variant shadow-sm hover:bg-surface-container-high">
+<span class="material-symbols-outlined">add</span>
+</button>
+<button class="p-2 bg-surface rounded-lg border border-outline-variant shadow-sm hover:bg-surface-container-high">
+<span class="material-symbols-outlined">remove</span>
+</button>
+<button class="p-2 bg-surface rounded-lg border border-outline-variant shadow-sm hover:bg-surface-container-high">
+<span class="material-symbols-outlined">my_location</span>
+</button>
+</div>
+<!-- Clustered Data Points (Simulated) -->
+<div class="absolute inset-0 pointer-events-none">
+<div class="absolute top-[40%] left-[50%] w-6 h-6 bg-primary/40 rounded-full flex items-center justify-center border border-primary/60">
+<div class="w-2 h-2 bg-primary rounded-full"></div>
+</div>
+<div class="absolute top-[42%] left-[48%] w-8 h-8 bg-primary/20 rounded-full flex items-center justify-center border border-primary/30">
+<div class="w-2 h-2 bg-primary rounded-full"></div>
+</div>
+<div class="absolute top-[38%] left-[52%] w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center border border-primary/20">
+<span class="text-[10px] font-bold text-primary">420</span>
+</div>
+</div>
+</div>
+<!-- Action Panel -->
+<div class="xl:col-span-3 space-y-6">
+<div class="bg-primary-container text-on-primary-container p-6 rounded-xl shadow-lg">
+<h3 class="text-title-md font-bold mb-2">Tindakan Cepat</h3>
+<p class="text-body-sm opacity-90 mb-6">Kelola notifikasi masal untuk menjaga keselamatan jamaah.</p>
+<button class="w-full bg-surface-container-lowest text-primary py-3 px-4 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-white transition-all shadow-md group">
+<span class="material-symbols-outlined group-hover:animate-bounce">broadcast_on_home</span>
+            Broadcast Pesan
+          </button>
+<p class="text-[10px] mt-4 opacity-75 italic text-center">Akan dikirim ke 42 perangkat dengan baterai rendah.</p>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant">
+<h3 class="text-label-md font-bold text-on-surface-variant mb-4 uppercase">Log Aktivitas Terbaru</h3>
+<div class="space-y-4">
+<div class="flex gap-3">
+<div class="w-1.5 h-1.5 bg-error rounded-full mt-2"></div>
+<div>
+<p class="text-body-sm font-bold">Signal Lost: GL-8821</p>
+<p class="text-[12px] text-outline">3 menit yang lalu • Area Mina</p>
+</div>
+</div>
+<div class="flex gap-3">
+<div class="w-1.5 h-1.5 bg-secondary rounded-full mt-2"></div>
+<div>
+<p class="text-body-sm font-bold">Low Battery: GL-1029</p>
+<p class="text-[12px] text-outline">12 menit yang lalu • Hotel Al-Ansar</p>
+</div>
+</div>
+<div class="flex gap-3">
+<div class="w-1.5 h-1.5 bg-primary rounded-full mt-2"></div>
+<div>
+<p class="text-body-sm font-bold">New Device Active</p>
+<p class="text-[12px] text-outline">45 menit yang lalu • Bandara Jeddah</p>
+</div>
+</div>
+</div>
+<button class="w-full mt-6 text-primary font-bold text-label-md flex items-center justify-center gap-1 hover:underline">
+            Lihat Semua Log <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Device Status Table -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden">
+<div class="p-6 border-b border-outline-variant flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div>
+<h2 class="text-title-md font-bold text-on-surface">Daftar Status Perangkat</h2>
+<p class="text-body-sm text-outline">Data diperbarui secara otomatis setiap 30 detik.</p>
+</div>
+<div class="flex gap-2">
+<button class="px-4 py-2 bg-surface-container text-on-surface-variant rounded-lg font-medium text-label-md flex items-center gap-2 hover:bg-surface-container-high">
+<span class="material-symbols-outlined text-[18px]">filter_list</span> Filter
+          </button>
+<button class="px-4 py-2 bg-surface-container text-on-surface-variant rounded-lg font-medium text-label-md flex items-center gap-2 hover:bg-surface-container-high">
+<span class="material-symbols-outlined text-[18px]">download</span> Ekspor CSV
+          </button>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low">
+<th class="px-6 py-4 text-label-md font-bold text-on-surface-variant uppercase tracking-wider">ID Gelang</th>
+<th class="px-6 py-4 text-label-md font-bold text-on-surface-variant uppercase tracking-wider">Pemakai</th>
+<th class="px-6 py-4 text-label-md font-bold text-on-surface-variant uppercase tracking-wider">Battery Level</th>
+<th class="px-6 py-4 text-label-md font-bold text-on-surface-variant uppercase tracking-wider">Last Sync</th>
+<th class="px-6 py-4 text-label-md font-bold text-on-surface-variant uppercase tracking-wider">Akurasi Lokasi</th>
+<th class="px-6 py-4 text-label-md font-bold text-on-surface-variant uppercase tracking-wider text-right">Aksi</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="px-6 py-4">
+<span class="font-mono text-body-sm font-bold text-primary">GL-0021-X</span>
+</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary font-bold text-[10px]">AH</div>
+<div>
+<p class="text-body-sm font-bold">Ahmad Hidayat</p>
+<p class="text-[12px] text-outline">Kloter 14 - SUB</p>
+</div>
+</div>
+</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<div class="w-12 h-2.5 bg-surface-container rounded-full overflow-hidden">
+<div class="bg-primary h-full w-[88%]"></div>
+</div>
+<span class="text-body-sm font-bold">88%</span>
+</div>
+</td>
+<td class="px-6 py-4 text-body-sm text-on-surface">1 menit yang lalu</td>
+<td class="px-6 py-4">
+<span class="px-2 py-1 bg-tertiary/10 text-tertiary text-[11px] font-bold rounded flex items-center w-fit gap-1">
+<span class="material-symbols-outlined text-[14px]">gps_fixed</span> &lt; 5m
+                </span>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="text-outline hover:text-primary"><span class="material-symbols-outlined">more_vert</span></button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="px-6 py-4">
+<span class="font-mono text-body-sm font-bold text-primary">GL-8821-W</span>
+</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center text-secondary font-bold text-[10px]">SM</div>
+<div>
+<p class="text-body-sm font-bold">Siti Maryam</p>
+<p class="text-[12px] text-outline">Kloter 14 - SUB</p>
+</div>
+</div>
+</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<div class="w-12 h-2.5 bg-surface-container rounded-full overflow-hidden">
+<div class="bg-secondary h-full w-[14%]"></div>
+</div>
+<span class="text-body-sm font-bold text-secondary">14%</span>
+</div>
+</td>
+<td class="px-6 py-4 text-body-sm text-on-surface">4 menit yang lalu</td>
+<td class="px-6 py-4">
+<span class="px-2 py-1 bg-secondary/10 text-secondary text-[11px] font-bold rounded flex items-center w-fit gap-1">
+<span class="material-symbols-outlined text-[14px]">gps_fixed</span> 12m
+                </span>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="text-outline hover:text-primary"><span class="material-symbols-outlined">more_vert</span></button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="px-6 py-4">
+<span class="font-mono text-body-sm font-bold text-primary">GL-1200-Z</span>
+</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-error-container flex items-center justify-center text-error font-bold text-[10px]">BK</div>
+<div>
+<p class="text-body-sm font-bold">Budi Kusuma</p>
+<p class="text-[12px] text-outline">Kloter 15 - SUB</p>
+</div>
+</div>
+</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2 text-outline italic">
+<span class="text-body-sm">Data Hilang</span>
+</div>
+</td>
+<td class="px-6 py-4 text-body-sm text-error font-medium">Offline (18m)</td>
+<td class="px-6 py-4">
+<span class="px-2 py-1 bg-surface-container text-outline text-[11px] font-bold rounded flex items-center w-fit gap-1">
+<span class="material-symbols-outlined text-[14px]">location_disabled</span> N/A
+                </span>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="text-outline hover:text-primary"><span class="material-symbols-outlined">more_vert</span></button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="px-6 py-4">
+<span class="font-mono text-body-sm font-bold text-primary">GL-0056-P</span>
+</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary font-bold text-[10px]">NR</div>
+<div>
+<p class="text-body-sm font-bold">Nur Rahma</p>
+<p class="text-[12px] text-outline">Kloter 14 - SUB</p>
+</div>
+</div>
+</td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<div class="w-12 h-2.5 bg-surface-container rounded-full overflow-hidden">
+<div class="bg-primary h-full w-[94%]"></div>
+</div>
+<span class="text-body-sm font-bold">94%</span>
+</div>
+</td>
+<td class="px-6 py-4 text-body-sm text-on-surface">Baru saja</td>
+<td class="px-6 py-4">
+<span class="px-2 py-1 bg-tertiary/10 text-tertiary text-[11px] font-bold rounded flex items-center w-fit gap-1">
+<span class="material-symbols-outlined text-[14px]">gps_fixed</span> &lt; 5m
+                </span>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="text-outline hover:text-primary"><span class="material-symbols-outlined">more_vert</span></button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="p-6 bg-surface-container-lowest flex items-center justify-between border-t border-outline-variant">
+<p class="text-body-sm text-on-surface-variant">Menampilkan 1-10 dari 1,284 perangkat</p>
+<div class="flex gap-2">
+<button class="w-10 h-10 rounded-lg border border-outline-variant flex items-center justify-center hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined">chevron_left</span>
+</button>
+<button class="w-10 h-10 rounded-lg bg-primary text-white flex items-center justify-center font-bold text-label-md">1</button>
+<button class="w-10 h-10 rounded-lg border border-outline-variant flex items-center justify-center hover:bg-surface-container-high transition-colors font-bold text-label-md">2</button>
+<button class="w-10 h-10 rounded-lg border border-outline-variant flex items-center justify-center hover:bg-surface-container-high transition-colors font-bold text-label-md">3</button>
+<button class="w-10 h-10 rounded-lg border border-outline-variant flex items-center justify-center hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</main>
+<!-- Mobile Bottom Nav -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 bg-surface-container-lowest border-t border-outline-variant px-6 py-3 flex justify-between items-center z-50">
+<button class="flex flex-col items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="text-[10px] font-medium">Home</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined">group</span>
+<span class="text-[10px] font-medium">Jamaah</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-primary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">watch_button_press</span>
+<span class="text-[10px] font-bold">Gelang</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined">map</span>
+<span class="text-[10px] font-medium">Peta</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined">person</span>
+<span class="text-[10px] font-medium">Profil</span>
+</button>
+</nav>
+<script>
+    // Micro-interaction for table rows
+    document.querySelectorAll('tbody tr').forEach(row => {
+      row.addEventListener('click', () => {
+        row.classList.toggle('bg-primary/5');
+      });
+    });
+
+    // Simulated real-time map updates
+    setInterval(() => {
+      const dots = document.querySelectorAll('.status-dot-pulse');
+      dots.forEach(dot => {
+        dot.style.opacity = Math.random() > 0.5 ? '1' : '0.6';
+      });
+    }, 1500);
+  </script>
+</body></html>

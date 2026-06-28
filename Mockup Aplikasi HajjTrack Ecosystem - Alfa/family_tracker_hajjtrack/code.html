@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Family Tracker - HajjTrack</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .flat-card {
+            background-color: #ffffff;
+            border: 1px solid #E9ECEF;
+            border-radius: 16px;
+        }
+        .timeline-line::before {
+            content: '';
+            position: absolute;
+            left: 7px;
+            top: 24px;
+            bottom: -8px;
+            width: 2px;
+            background-color: #E7F1EE;
+        }
+        .timeline-item:last-child .timeline-line::before {
+            display: none;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "error": "#ba1a1a",
+                        "secondary-fixed-dim": "#f6be3b",
+                        "on-background": "#191c1d",
+                        "surface-container-low": "#f3f4f5",
+                        "primary-fixed": "#a0f3d4",
+                        "on-tertiary-container": "#94f0b3",
+                        "surface-container-highest": "#e1e3e4",
+                        "error-container": "#ffdad6",
+                        "surface-container-high": "#e7e8e9",
+                        "secondary-fixed": "#ffdea0",
+                        "surface-dim": "#d9dadb",
+                        "on-tertiary-fixed-variant": "#00522d",
+                        "on-surface-variant": "#3f4944",
+                        "secondary-container": "#fcc340",
+                        "tertiary": "#00552f",
+                        "on-secondary-fixed-variant": "#5c4300",
+                        "on-primary-container": "#9aedcf",
+                        "surface-variant": "#e1e3e4",
+                        "secondary": "#795900",
+                        "on-primary-fixed-variant": "#00513e",
+                        "inverse-on-surface": "#f0f1f2",
+                        "on-primary": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "primary": "#005440",
+                        "inverse-primary": "#84d6b9",
+                        "on-tertiary": "#ffffff",
+                        "on-tertiary-fixed": "#00210f",
+                        "surface-container": "#edeeef",
+                        "primary-container": "#0f6e56",
+                        "outline-variant": "#bec9c3",
+                        "background": "#f8f9fa",
+                        "tertiary-fixed-dim": "#7ed99e",
+                        "on-primary-fixed": "#002117",
+                        "surface-bright": "#f8f9fa",
+                        "on-error": "#ffffff",
+                        "tertiary-fixed": "#9af6b8",
+                        "inverse-surface": "#2e3132",
+                        "outline": "#6f7a74",
+                        "tertiary-container": "#00703f",
+                        "on-secondary-fixed": "#261900",
+                        "on-secondary-container": "#6f5100",
+                        "primary-fixed-dim": "#84d6b9",
+                        "on-surface": "#191c1d",
+                        "surface-tint": "#086b53",
+                        "on-secondary": "#ffffff",
+                        "surface": "#f8f9fa",
+                        "surface-container-lowest": "#ffffff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "margin-desktop": "auto",
+                        "grid-gutter": "12px",
+                        "container-padding": "20px",
+                        "base": "8px",
+                        "stack-gap": "16px",
+                        "margin-mobile": "16px",
+                        "margin-tablet": "32px"
+                    },
+                    "fontFamily": {
+                        "body-lg": ["Plus Jakarta Sans"],
+                        "body-sm": ["Plus Jakarta Sans"],
+                        "label-md": ["Plus Jakarta Sans"],
+                        "headline-lg": ["Plus Jakarta Sans"],
+                        "display-lg": ["Plus Jakarta Sans"],
+                        "title-md": ["Plus Jakarta Sans"],
+                        "headline-lg-mobile": ["Plus Jakarta Sans"]
+                    },
+                    "fontSize": {
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.5px", "fontWeight": "600"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "fontWeight": "700"}],
+                        "display-lg": ["40px", {"lineHeight": "48px", "fontWeight": "700"}],
+                        "title-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface min-h-screen pb-32">
+<!-- Top App Bar -->
+<header class="w-full sticky top-0 z-40 bg-primary-container text-on-primary-container border-b border-outline-variant/20 shadow-none">
+<div class="flex items-center justify-between px-margin-mobile h-16 w-full max-w-screen-xl mx-auto">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined cursor-pointer">arrow_back</span>
+<h1 class="font-title-md text-title-md-mobile font-bold">Family Tracker</h1>
+</div>
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined cursor-pointer" data-icon="notifications">notifications</span>
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-bold text-xs overflow-hidden">
+<img alt="Avatar" class="w-full h-full object-cover" data-alt="A professional headshot of a middle-aged Indonesian man with a kind smile, wearing a clean white shirt. The background is a soft, out-of-focus teal gradient matching the corporate modern UI theme. The lighting is bright and even, conveying a sense of reliability and spiritual peace." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAb_-gxA035ZHW9qSldm-U4TzvGT23e8n7Ppd6Yhx9WFS8Zd86JJ0lZoWgNzD-VVUvh8ZdtabGdMRqUHVtN-qqEIOectdizd2O6QZGlNgU2spomOmx4lxECdweCxkFZJ932Mr5L3dms50Mzw2g9Mgnkfb6iYz-eJX_UM4ar08a3EEopLFzvosahneBZYx3D6iRKWR117tKfUpo-1znnF4VEewtN0U1fmsTiUEfZLRA8v58G-CuDmR9E7nwjzBXuuXJbQcMV0mlddwKL"/>
+</div>
+</div>
+</div>
+</header>
+<main class="px-margin-mobile pt-stack-gap space-y-stack-gap max-w-screen-md mx-auto">
+<!-- Profile Card & Map Section -->
+<section class="flat-card overflow-hidden">
+<!-- Profile Header -->
+<div class="p-4 flex items-center gap-4 border-b border-outline-variant/30">
+<div class="w-12 h-12 rounded-full bg-primary-container text-white flex items-center justify-center font-bold text-lg">
+                    AH
+                </div>
+<div class="flex-1">
+<h2 class="font-title-md text-on-surface">Pak Ahmad Hidayat</h2>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+<span class="text-label-md font-label-md text-on-surface-variant">Aktif · Gelang terhubung</span>
+</div>
+</div>
+<button class="w-10 h-10 rounded-full flex items-center justify-center bg-surface-container-high text-primary">
+<span class="material-symbols-outlined" data-icon="refresh">refresh</span>
+</button>
+</div>
+<!-- Map Placeholder -->
+<div class="relative w-full aspect-video bg-primary-fixed/20 overflow-hidden">
+<img class="w-full h-full object-cover opacity-60 mix-blend-multiply" data-alt="A clean, minimalist vector-style map of the area surrounding the Masjidil Haram in Makkah. The map uses a soft teal and white color palette to match the Ihsan design system. Subtle markers indicate pilgrim paths and locations. The lighting is bright, clear, and high-key, emphasizing a flat modern aesthetic." data-location="Makkah" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDIHg-xdZW6q1_YffHO9UdKdV9XOp9Vkz0Fdt-4CvnHxWCkiRgRVkIyg388gkE_w1lPphZSQNJtyFLtN-Rf6OCNY9meCuCCSw0SE6c2_MLKOmtHnW-lN7SRQlf4vp1qVVhaWIbtbhp-cm5-wN9AVsYNshO1FOxDys1ZRMl_gHr4Y3dCQ0uCIo03ddt3PqKm_izJiVmjmQXbiSiSpLIrq49fNU401Urn9n7gtbNYeBgjeL20y0L59IdMUqYXRL0SlK5wiS01D10QQ7_N"/>
+<!-- Map Overlay Info -->
+<div class="absolute bottom-4 left-4 right-4 bg-white/90 backdrop-blur-sm p-3 rounded-xl border border-outline-variant/30 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary" data-icon="location_on" style="font-variation-settings: 'FILL' 1;">location_on</span>
+<div>
+<p class="text-body-sm font-semibold text-on-surface">Masjidil Haram, Makkah</p>
+<p class="text-[10px] uppercase tracking-wider text-on-surface-variant/70 font-bold">Update 2 mnt lalu</p>
+</div>
+</div>
+<!-- User Pin -->
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+<div class="relative">
+<div class="w-12 h-12 bg-primary-container/20 rounded-full animate-ping absolute -inset-0"></div>
+<div class="relative w-10 h-10 bg-primary-container rounded-full border-4 border-white flex items-center justify-center text-white shadow-lg">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">person</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Data Rows -->
+<div class="grid grid-cols-2 divide-x divide-outline-variant/30">
+<div class="p-4 flex flex-col items-center justify-center gap-1">
+<span class="text-label-md font-label-md text-on-surface-variant">Suhu sekitar</span>
+<span class="text-title-md font-bold text-error">42°C</span>
+</div>
+<div class="p-4 flex flex-col items-center justify-center gap-1">
+<span class="text-label-md font-label-md text-on-surface-variant">Baterai gelang</span>
+<span class="text-title-md font-bold text-green-600">87%</span>
+</div>
+</div>
+</section>
+<!-- Timeline Section -->
+<section class="space-y-4">
+<h3 class="font-title-md text-on-surface px-1">Riwayat Pergerakan Hari Ini</h3>
+<div class="flat-card p-6 space-y-8">
+<!-- Timeline Item 1 -->
+<div class="timeline-item relative flex gap-4 timeline-line">
+<div class="z-10 w-4 h-4 rounded-full bg-green-500 ring-4 ring-green-100 flex-shrink-0 mt-1"></div>
+<div class="flex-1 -mt-1">
+<div class="flex justify-between items-start">
+<p class="font-body-lg font-semibold text-on-surface">Masjidil Haram - Tawaf Area</p>
+<span class="text-label-md font-label-md text-on-surface-variant">14:20</span>
+</div>
+<p class="text-body-sm text-on-surface-variant">Sedang dalam area Masjidil Haram</p>
+</div>
+</div>
+<!-- Timeline Item 2 -->
+<div class="timeline-item relative flex gap-4 timeline-line">
+<div class="z-10 w-4 h-4 rounded-full bg-primary-fixed flex-shrink-0 mt-1"></div>
+<div class="flex-1 -mt-1">
+<div class="flex justify-between items-start">
+<p class="font-body-lg font-semibold text-on-surface">Pintu 79 (King Fahd Gate)</p>
+<span class="text-label-md font-label-md text-on-surface-variant">13:45</span>
+</div>
+<p class="text-body-sm text-on-surface-variant">Memasuki area pintu masuk utama</p>
+</div>
+</div>
+<!-- Timeline Item 3 -->
+<div class="timeline-item relative flex gap-4 timeline-line">
+<div class="z-10 w-4 h-4 rounded-full bg-surface-variant flex-shrink-0 mt-1"></div>
+<div class="flex-1 -mt-1">
+<div class="flex justify-between items-start">
+<p class="font-body-lg font-semibold text-on-surface">Hotel Al-Eiman Royal</p>
+<span class="text-label-md font-label-md text-on-surface-variant">12:30</span>
+</div>
+<p class="text-body-sm text-on-surface-variant">Check-out hotel / Keberangkatan</p>
+</div>
+</div>
+</div>
+</section>
+<!-- CTA Box -->
+<section class="bg-primary-container text-on-primary-container p-4 rounded-xl flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined" data-icon="share">share</span>
+<div>
+<p class="text-label-md font-bold opacity-80 uppercase tracking-wider">Link Pelacakan Live</p>
+<p class="text-body-sm font-semibold">hajjtrack.id/live/AH2028</p>
+</div>
+</div>
+<button class="bg-white/10 hover:bg-white/20 p-2 rounded-lg transition-colors">
+<span class="material-symbols-outlined" data-icon="content_copy">content_copy</span>
+</button>
+</section>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="fixed bottom-0 w-full z-50 bg-surface-container-lowest border-t border-outline-variant/30">
+<div class="flex justify-around items-center h-20 px-2 pb-safe w-full max-w-screen-xl mx-auto">
+<!-- Beranda -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 transition-transform duration-150 scale-95 active:scale-90" href="#">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="font-label-md text-label-md mt-1">Beranda</span>
+</a>
+<!-- Checklist -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 transition-transform duration-150 scale-95 active:scale-90" href="#">
+<span class="material-symbols-outlined" data-icon="checklist">checklist</span>
+<span class="font-label-md text-label-md mt-1">Checklist</span>
+</a>
+<!-- Manasik -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 transition-transform duration-150 scale-95 active:scale-90" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book">menu_book</span>
+<span class="font-label-md text-label-md mt-1">Manasik</span>
+</a>
+<!-- Tracker (ACTIVE) -->
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-xl py-1 px-4 transition-transform duration-150 scale-95 active:scale-90 shadow-sm" href="#">
+<span class="material-symbols-outlined" data-icon="location_on" style="font-variation-settings: 'FILL' 1;">location_on</span>
+<span class="font-label-md text-label-md mt-1">Tracker</span>
+</a>
+<!-- Profil -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant py-1 px-4 transition-transform duration-150 scale-95 active:scale-90" href="#">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="font-label-md text-label-md mt-1">Profil</span>
+</a>
+</div>
+</nav>
+<script>
+        // Simple micro-interaction for the refresh button
+        const refreshBtn = document.querySelector('[data-icon="refresh"]').parentElement;
+        refreshBtn.addEventListener('click', () => {
+            const icon = refreshBtn.querySelector('span');
+            icon.classList.add('animate-spin');
+            setTimeout(() => {
+                icon.classList.remove('animate-spin');
+            }, 1000);
+        });
+
+        // Copy to clipboard mock
+        const copyBtn = document.querySelector('[data-icon="content_copy"]').parentElement;
+        copyBtn.addEventListener('click', () => {
+            const originalIcon = copyBtn.querySelector('span').innerText;
+            copyBtn.querySelector('span').innerText = 'check';
+            setTimeout(() => {
+                copyBtn.querySelector('span').innerText = originalIcon;
+            }, 2000);
+        });
+    </script>
+</body></html>
