@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/network/api_client.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -240,10 +241,33 @@ class DashboardScreen extends StatelessWidget {
       ),
       child: Material(
         color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () {
-            // Panic logic here
+        child: GestureDetector(
+          onLongPress: () async {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('🚨 MENGIRIM SINYAL DARURAT...'),
+                backgroundColor: AppTheme.emergency,
+                duration: Duration(seconds: 2),
+              ),
+            );
+            
+            // Simulasi data device & jamaah
+            bool success = await ApiClient.sendPanicAlert(
+              '11111111-1111-1111-1111-111111111111', 
+              '22222222-2222-2222-2222-222222222222', 
+              21.413333, 
+              39.873333
+            );
+            
+            if (context.mounted) {
+               ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(success ? '✅ Sinyal darurat berhasil dikirim ke petugas!' : '❌ Gagal mengirim sinyal. Coba lagi.'),
+                  backgroundColor: success ? AppTheme.success : AppTheme.emergency,
+                  duration: const Duration(seconds: 4),
+                ),
+              );
+            }
           },
           child: const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
