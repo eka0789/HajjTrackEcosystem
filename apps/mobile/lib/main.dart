@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'core/theme/app_theme.dart';
-import 'features/dashboard/screens/dashboard_screen.dart';
+import 'features/dashboard/screens/main_screen.dart';
 
 void main() {
   runApp(const HajjTrackApp());
@@ -15,7 +15,8 @@ class HajjTrackApp extends StatelessWidget {
       title: 'HajjTrack',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const DashboardScreen(),
+      home: const MainScreen(),
     );
   }
 }
+

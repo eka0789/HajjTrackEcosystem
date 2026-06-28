@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/network/api_client.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -9,396 +8,427 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.surfaceBackground,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 24),
-              _buildCountdownCard(),
-              const SizedBox(height: 24),
-              _buildReadinessCard(),
-              const SizedBox(height: 24),
-              _buildQuickMenus(context),
-              const SizedBox(height: 32),
-              _buildPanicButton(),
-              const SizedBox(height: 20),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Column(
+      appBar: _buildAppBar(),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Assalamualaikum,',
-              style: TextStyle(
-                fontSize: 14,
-                color: AppTheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Ahmad Hidayat',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.onSurface,
-              ),
-            ),
-            Container(
-              margin: const EdgeInsets.only(top: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: AppTheme.secondary.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: const Text(
-                'Porsi: 11005234',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.secondaryContainer,
+            // Brand Logo Area
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8.0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.mosque, color: AppTheme.primary),
+                    const SizedBox(width: 8),
+                    Text(
+                      'HajjTrack',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: AppTheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
+            const SizedBox(height: 16),
+            _buildReadinessCard(context),
+            const SizedBox(height: 24),
+            _buildPreparationChecklist(context),
+            const SizedBox(height: 24),
+            _buildManasikModules(context),
+            const SizedBox(height: 24),
+            _buildQuickHelpCard(context),
+            const SizedBox(height: 24),
           ],
         ),
-        CircleAvatar(
-          radius: 24,
-          backgroundColor: AppTheme.primary.withValues(alpha: 0.1),
-          child: const Icon(Icons.person, color: AppTheme.primary),
-        ),
-      ],
+      ),
     );
   }
 
-  Widget _buildCountdownCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppTheme.primary, AppTheme.primaryContainer],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primary.withValues(alpha: 0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
+  PreferredSizeWidget _buildAppBar() {
+    return AppBar(
+      backgroundColor: AppTheme.primaryContainer,
+      elevation: 0,
+      titleSpacing: 16,
+      toolbarHeight: 80,
+      title: Row(
         children: [
-          const Text(
-            'Estimasi Keberangkatan',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 14,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            '124 HARI LAGI',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.5,
-            ),
-          ),
-          const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(20),
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFA0F3D4), width: 2), // primary-fixed
+              color: AppTheme.surface,
             ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.flight_takeoff, color: Colors.white, size: 16),
-                SizedBox(width: 8),
-                Text(
-                  'Kloter JTG-14',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                ),
-              ],
+            child: const ClipOval(
+              child: Icon(Icons.person, color: AppTheme.primaryContainer, size: 32),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildReadinessCard() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.outline.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Kesiapan Berangkat',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.onSurface,
-                ),
-              ),
-              Text(
-                '75%',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.success,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: LinearProgressIndicator(
-              value: 0.75,
-              minHeight: 10,
-              backgroundColor: AppTheme.outline.withValues(alpha: 0.2),
-              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.success),
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _ReadinessItem(icon: Icons.assignment_turned_in, label: 'Dokumen', isDone: true),
-              _ReadinessItem(icon: Icons.local_hospital, label: 'Kesehatan', isDone: true),
-              _ReadinessItem(icon: Icons.menu_book, label: 'Manasik', isDone: false),
-            ],
-          )
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQuickMenus(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Menu Utama',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.onSurface,
-          ),
-        ),
-        const SizedBox(height: 16),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 16,
-          childAspectRatio: 1.1,
-          children: const [
-            _MenuCard(icon: Icons.auto_stories, title: 'Manasik\nDigital', color: AppTheme.primary),
-            _MenuCard(icon: Icons.fact_check, title: 'Checklist\nPersiapan', color: AppTheme.secondary),
-            _MenuCard(icon: Icons.groups, title: 'Info\nRombongan', color: Color(0xFF4F46E5)),
-            _MenuCard(icon: Icons.qr_code_scanner, title: 'Absensi\nBus', color: Color(0xFF059669)),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPanicButton() {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: AppTheme.emergency.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.emergency.withValues(alpha: 0.3), width: 2),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: GestureDetector(
-          onLongPress: () async {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('🚨 MENGIRIM SINYAL DARURAT...'),
-                backgroundColor: AppTheme.emergency,
-                duration: Duration(seconds: 2),
-              ),
-            );
-            
-            // Simulasi data device & jamaah
-            bool success = await ApiClient.sendPanicAlert(
-              '11111111-1111-1111-1111-111111111111', 
-              '22222222-2222-2222-2222-222222222222', 
-              21.413333, 
-              39.873333
-            );
-            
-            if (context.mounted) {
-               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(success ? '✅ Sinyal darurat berhasil dikirim ke petugas!' : '❌ Gagal mengirim sinyal. Coba lagi.'),
-                  backgroundColor: success ? AppTheme.success : AppTheme.emergency,
-                  duration: const Duration(seconds: 4),
-                ),
-              );
-            }
-          },
-          child: const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Column(
-              children: [
-                Icon(
-                  Icons.sos,
-                  color: AppTheme.emergency,
-                  size: 48,
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'TOMBOL DARURAT',
-                  style: TextStyle(
-                    color: AppTheme.emergency,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'Tekan & Tahan 3 Detik',
-                  style: TextStyle(
-                    color: Colors.redAccent,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ReadinessItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isDone;
-
-  const _ReadinessItem({
-    required this.icon,
-    required this.label,
-    required this.isDone,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(
-          icon,
-          size: 16,
-          color: isDone ? AppTheme.success : AppTheme.outline,
-        ),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: isDone ? AppTheme.onSurface : AppTheme.onSurfaceVariant,
-            fontWeight: isDone ? FontWeight.bold : FontWeight.normal,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MenuCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final Color color;
-
-  const _MenuCard({
-    required this.icon,
-    required this.title,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.outline.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {},
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
+                const Text(
+                  "Assalamu'alaikum, Pak Ahmad",
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
                   ),
-                  child: Icon(icon, color: color, size: 28),
                 ),
-                const Spacer(),
                 Text(
-                  title,
-                  style: const TextStyle(
+                  'Haji 2028 · Kloter JTG-14',
+                  style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.onSurface,
-                    height: 1.2,
+                    color: Colors.white.withValues(alpha: 0.9),
                   ),
                 ),
               ],
             ),
           ),
+        ],
+      ),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.notifications, color: Colors.white),
+          onPressed: () {},
         ),
+        const SizedBox(width: 8),
+      ],
+    );
+  }
+
+  Widget _buildReadinessCard(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppTheme.primaryContainer,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'SKOR KESIAPAN ANDA',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: Colors.white.withValues(alpha: 0.8),
+                  letterSpacing: 1.2,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    '74%',
+                    style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Menuju Keberangkatan',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.8),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: LinearProgressIndicator(
+                  value: 0.74,
+                  minHeight: 8,
+                  backgroundColor: Colors.white.withValues(alpha: 0.2),
+                  valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFA0F3D4)), // primary-fixed
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Tingkatkan skor dengan menyelesaikan modul manasik.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: const Color(0xFFA0F3D4),
+                ),
+              ),
+            ],
+          ),
+          Positioned(
+            right: -20,
+            top: -20,
+            child: Icon(
+              Icons.mosque,
+              size: 120,
+              color: Colors.white.withValues(alpha: 0.1),
+            ),
+          ),
+        ],
       ),
     );
+  }
+
+  Widget _buildPreparationChecklist(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Checklist Persiapan',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: AppTheme.onSurface,
+              ),
+            ),
+            TextButton(
+              onPressed: () {},
+              child: Text(
+                'Lihat Semua',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: AppTheme.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _buildChecklistItem(context, title: 'Paspor & Visa', isCompleted: true),
+        const SizedBox(height: 12),
+        _buildChecklistItem(context, title: 'Vaksin Meningitis', isCompleted: true),
+        const SizedBox(height: 12),
+        _buildChecklistItem(context, title: 'Pelunasan BIPIH', isCompleted: false),
+        const SizedBox(height: 12),
+        _buildChecklistItem(context, title: 'Manasik Tingkat KUA', isCompleted: false),
+      ],
+    );
+  }
+
+  Widget _buildChecklistItem(BuildContext context, {required String title, required bool isCompleted}) {
+    final bgColor = isCompleted ? const Color(0xFFD4EDDA) : const Color(0xFFE2E3E5);
+    final fgColor = isCompleted ? const Color(0xFF155724) : const Color(0xFF383D41);
+    final icon = isCompleted ? Icons.check_circle : Icons.radio_button_unchecked;
+    final statusText = isCompleted ? 'Selesai' : 'Menunggu';
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.outlineVariant),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: bgColor,
+                ),
+                child: Icon(icon, color: fgColor, size: 20),
+              ),
+              const SizedBox(width: 16),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: AppTheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              statusText,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: fgColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildManasikModules(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Modul Manasik',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: AppTheme.onSurface,
+              ),
+            ),
+            TextButton(
+              onPressed: () {},
+              child: Text(
+                'Eksplorasi',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: AppTheme.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2,
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 1.2,
+          children: [
+            _buildModuleCard(
+              context,
+              title: 'Ihram',
+              icon: Icons.checkroom,
+              statusText: '100% Selesai',
+              bgColor: const Color(0xFFD4EDDA),
+              fgColor: const Color(0xFF155724),
+            ),
+            _buildModuleCard(
+              context,
+              title: 'Thawaf',
+              icon: Icons.autorenew,
+              statusText: '100% Selesai',
+              bgColor: const Color(0xFFD4EDDA),
+              fgColor: const Color(0xFF155724),
+            ),
+            _buildModuleCard(
+              context,
+              title: "Sa'i",
+              icon: Icons.directions_walk,
+              statusText: '45% Progress',
+              bgColor: AppTheme.secondaryContainer,
+              fgColor: AppTheme.secondary,
+            ),
+            _buildModuleCard(
+              context,
+              title: 'Wukuf',
+              icon: Icons.landscape,
+              statusText: 'Belum Dimulai',
+              bgColor: const Color(0xFFE2E3E5),
+              fgColor: const Color(0xFF383D41),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildModuleCard(BuildContext context, {
+    required String title,
+    required IconData icon,
+    required String statusText,
+    required Color bgColor,
+    required Color fgColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.outlineVariant),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppTheme.primaryContainer.withValues(alpha: 0.1),
+            ),
+            child: Icon(icon, color: AppTheme.primaryContainer, size: 28),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: AppTheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              statusText,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: fgColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickHelpCard(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.secondaryContainer.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.secondaryContainer),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.help_center, color: AppTheme.secondary, size: 32),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Butuh Bantuan?',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: AppTheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Hubungi pendamping kloter Anda segera.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppTheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    )
   }
 }
