@@ -429,6 +429,5 @@ class DashboardScreen extends StatelessWidget {
         ],
       ),
     );
-    )
   }
 }
