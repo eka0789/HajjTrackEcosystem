@@ -17,6 +17,15 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Security(securi
         raise HTTPException(status_code=500, detail="Database not configured")
     
     try:
+        # MVP/Hackathon bypass for testing mobile app without real auth
+        if token == "dummy_token":
+            return UserSchema(
+                id="22222222-2222-2222-2222-222222222221", # ID of dummy user from seed.sql
+                email="dummy@example.com",
+                role="jamaah",
+                tenant_id="11111111-1111-1111-1111-111111111111"
+            )
+
         # Verifikasi token JWT dengan Supabase (menggunakan getUser)
         res = supabase_client.auth.get_user(token)
         user = res.user

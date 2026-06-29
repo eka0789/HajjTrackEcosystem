@@ -212,6 +212,7 @@ export default async function IotDashboardPage() {
                   <td colSpan={6} className="p-10 text-center text-on-surface-variant">Belum ada perangkat IoT terdaftar.</td>
                 </tr>
               ) : (
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 deviceList.map((device: any) => {
                   const userName = device.jamaah_profiles?.users?.full_name || 'Tidak diketahui';
                   const isLowBattery = device.battery_level < 20;

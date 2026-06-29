@@ -67,8 +67,8 @@ def on_message(client, userdata, msg):
                             'lokasi_lng': payload.get('location', {}).get('lng')
                         }).execute()
                         
-                        # Set is_panic = True di iot_devices (asumsi ada kolom is_panic, jika tidak ada, skip. Kita pakai update manual jika ada atau tambahkan di schema)
-                        # supabase_client.table('iot_devices').update({'is_panic': True}).eq('id', payload.get('device_id')).execute()
+                        # Set is_panic = True di iot_devices
+                        supabase_client.table('iot_devices').update({'is_panic': True}).eq('id', payload.get('device_id')).execute()
                 else:
                     logger.warning(f"Device ID {payload.get('device_id')} tidak ditemukan di database.")
             except Exception as db_e:

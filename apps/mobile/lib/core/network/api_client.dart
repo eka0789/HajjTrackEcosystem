@@ -6,9 +6,46 @@ class ApiClient {
   // Gunakan localhost 10.0.2.2 untuk emulator Android jika api-gateway run di 8001
   static const String baseUrl = 'http://10.0.2.2:8001/api/v1';
 
-  static Future<List<dynamic>> getChecklist(String jamaahId) async {
+  static Future<Map<String, dynamic>?> login(String email, String password) async {
     try {
-      final response = await http.get(Uri.parse('$baseUrl/jamaah/$jamaahId/checklist'));
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/login'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({'email': email, 'password': password}),
+      );
+      if (response.statusCode == 200) {
+        return json.decode(response.body);
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Error login: $e');
+      return null;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> getDashboard(String token) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/jamaah/dashboard'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return data['data'];
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Error dashboard: $e');
+      return null;
+    }
+  }
+
+  static Future<List<dynamic>> getChecklist(String jamaahId, String token) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/jamaah/checklist'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         return data['data'] ?? [];
@@ -22,9 +59,12 @@ class ApiClient {
     }
   }
 
-  static Future<List<dynamic>> getManasikModules() async {
+  static Future<List<dynamic>> getManasikModules(String token) async {
     try {
-      final response = await http.get(Uri.parse('$baseUrl/kbih/manasik'));
+      final response = await http.get(
+        Uri.parse('$baseUrl/jamaah/manasik'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         return data['data'] ?? [];

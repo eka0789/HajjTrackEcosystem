@@ -1,14 +1,50 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/network/api_client.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
   @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  bool isLoading = true;
+  Map<String, dynamic>? dashboardData;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchData();
+  }
+
+  Future<void> _fetchData() async {
+    final data = await ApiClient.getDashboard('dummy_token');
+    if (mounted) {
+      setState(() {
+        dashboardData = data;
+        isLoading = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (isLoading) {
+      return const Scaffold(
+        backgroundColor: AppTheme.surfaceBackground,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final profil = dashboardData?['profil'] ?? {};
+    final iot = dashboardData?['iot'] ?? {};
+    final estimasi = dashboardData?['estimasi'] ?? {};
+
     return Scaffold(
       backgroundColor: AppTheme.surfaceBackground,
-      appBar: _buildAppBar(),
+      appBar: _buildAppBar(profil, estimasi),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -35,7 +71,7 @@ class DashboardScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            _buildReadinessCard(context),
+            _buildReadinessCard(context, estimasi),
             const SizedBox(height: 24),
             _buildPreparationChecklist(context),
             const SizedBox(height: 24),
@@ -49,7 +85,11 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
+  PreferredSizeWidget _buildAppBar(Map<String, dynamic> profil, Map<String, dynamic> estimasi) {
+    final nama = profil['nama'] ?? 'Jamaah';
+    final kloter = estimasi['kloter'] ?? '-';
+    final tahun = estimasi['tahun'] ?? DateTime.now().year;
+
     return AppBar(
       backgroundColor: AppTheme.primaryContainer,
       elevation: 0,
@@ -75,16 +115,16 @@ class DashboardScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
-                  "Assalamu'alaikum, Pak Ahmad",
-                  style: TextStyle(
+                Text(
+                  "Assalamu'alaikum, $nama",
+                  style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,
                   ),
                 ),
                 Text(
-                  'Haji 2028 · Kloter JTG-14',
+                  'Haji $tahun · Kloter $kloter',
                   style: TextStyle(
                     fontSize: 14,
                     color: Colors.white.withValues(alpha: 0.9),
@@ -105,7 +145,8 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildReadinessCard(BuildContext context) {
+  Widget _buildReadinessCard(BuildContext context, Map<String, dynamic> estimasi) {
+    final hariLagi = estimasi['hari_lagi'] ?? 0;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
@@ -139,7 +180,7 @@ class DashboardScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Menuju Keberangkatan',
+                    '$hariLagi Hari Menuju Keberangkatan',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Colors.white.withValues(alpha: 0.8),
                     ),

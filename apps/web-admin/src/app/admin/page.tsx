@@ -53,11 +53,6 @@ export default async function AdminDashboardPage() {
     j.iot_devices && j.iot_devices.some((d: Record<string, unknown>) => (d.battery_level as number) < 20)
   ).length;
 
-  // Fungsi helper format nama inisial
-  const getInitials = (name: string) => {
-    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-  };
-
   // Fungsi helper format waktu relatif
   const timeAgo = (dateString: string) => {
     const date = new Date(dateString);
