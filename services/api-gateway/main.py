@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routers import jamaah, auth, kbih
+from routers import jamaah, auth, kbih, iot
 
 app = FastAPI(
     title="HajjTrack API Gateway",
@@ -21,6 +21,7 @@ app.add_middleware(
 app.include_router(jamaah.router)
 app.include_router(auth.router)
 app.include_router(kbih.router)
+app.include_router(iot.router)
 
 @app.get("/")
 def read_root():

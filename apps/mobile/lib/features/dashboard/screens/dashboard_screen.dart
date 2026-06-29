@@ -436,36 +436,110 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildQuickHelpCard(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.secondaryContainer.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.secondaryContainer),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.help_center, color: AppTheme.secondary, size: 32),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Butuh Bantuan?',
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: AppTheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Hubungi pendamping kloter Anda segera.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+    return InkWell(
+      onTap: () => _showPanicDialog(context),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFDC2626), // Emergency Red
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFDC2626).withValues(alpha: 0.3),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            )
+          ]
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.sos_rounded, color: Color(0xFFDC2626), size: 32),
             ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'TOMBOL DARURAT (SOS)',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Tekan jika Anda tersesat atau butuh pertolongan medis segera.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.9),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showPanicDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Kirim Sinyal Darurat?'),
+        content: const Text('Lokasi GPS Anda akan dikirimkan ke Command Center dan petugas terdekat akan menjemput Anda. Gunakan HANYA dalam keadaan darurat.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            onPressed: () async {
+              Navigator.pop(context);
+              
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Mengirim sinyal SOS...')),
+              );
+
+              final deviceId = dashboardData?['iot']?['device_id'] ?? 'GL-1029'; // Mock ID
+              final jamaahId = dashboardData?['profil']?['id'] ?? '0a53b2be-28d8-4682-9ed8-f8674d81cd2e';
+              
+              // Kordinat statis sekitar Mina/Makkah untuk keperluan demo
+              final success = await ApiClient.sendPanicAlert(deviceId, jamaahId, 21.4225, 39.8262);
+              
+              if (mounted) {
+                if (success) {
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      icon: const Icon(Icons.check_circle, color: Colors.green, size: 48),
+                      title: const Text('Sinyal Terkirim'),
+                      content: const Text('Tetap tenang dan tunggu di lokasi Anda. Petugas sedang menuju ke arah Anda.'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Mengerti'),
+                        )
+                      ],
+                    )
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Gagal mengirim sinyal darurat. Periksa koneksi Anda.'), backgroundColor: Colors.red),
+                  );
+                }
+              }
+            },
+            child: const Text('KIRIM SOS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
