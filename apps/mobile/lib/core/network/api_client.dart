@@ -3,8 +3,8 @@ import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 
 class ApiClient {
-  // Gunakan localhost 10.0.2.2 untuk emulator Android jika api-gateway run di 8001
-  static const String baseUrl = 'http://10.0.2.2:8001/api/v1';
+  // Gunakan localhost 127.0.0.1 untuk Web, 10.0.2.2 untuk emulator Android
+  static const String baseUrl = kIsWeb ? 'http://127.0.0.1:8001/api/v1' : 'http://10.0.2.2:8001/api/v1';
 
   static Future<Map<String, dynamic>?> login(String email, String password) async {
     try {

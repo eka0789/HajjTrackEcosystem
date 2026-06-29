@@ -38,9 +38,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
     }
 
-    final profil = dashboardData?['profil'] ?? {};
-    final iot = dashboardData?['iot'] ?? {};
-    final estimasi = dashboardData?['estimasi'] ?? {};
+    final profil = Map<String, dynamic>.from(dashboardData?['profil'] ?? {});
+    final iot = Map<String, dynamic>.from(dashboardData?['iot'] ?? {});
+    final estimasi = Map<String, dynamic>.from(dashboardData?['estimasi'] ?? {});
 
     return Scaffold(
       backgroundColor: AppTheme.surfaceBackground,
