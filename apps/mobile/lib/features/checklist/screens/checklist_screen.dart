@@ -74,7 +74,7 @@ class ChecklistScreen extends StatelessWidget {
               border: Border.all(color: AppTheme.outlineVariant),
             ),
             child: const ClipOval(
-              child: Icon(Icons.person, color: AppTheme.primaryContainer),
+              child: Icon(Icons.mosque, color: AppTheme.primaryContainer),
             ),
           ),
           const SizedBox(width: 12),

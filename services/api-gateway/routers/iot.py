@@ -5,7 +5,7 @@ from pydantic import BaseModel
 import logging
 
 router = APIRouter(
-    prefix="/iot",
+    prefix="/api/v1/iot",
     tags=["IoT & Safety"]
 )
 

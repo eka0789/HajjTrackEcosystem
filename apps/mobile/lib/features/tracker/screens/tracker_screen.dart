@@ -8,7 +8,7 @@ class TrackerScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.surfaceBackground,
-      appBar: _buildAppBar(context),
+      appBar: _buildAppBar(),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -26,36 +26,49 @@ class TrackerScreen extends StatelessWidget {
     );
   }
 
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
+  PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: AppTheme.primaryContainer,
-      foregroundColor: AppTheme.onPrimaryContainer,
+      backgroundColor: AppTheme.surface,
       elevation: 0,
       centerTitle: false,
-      title: const Text(
-        'Family Tracker',
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-        ),
+      title: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AppTheme.outlineVariant),
+            ),
+            child: const ClipOval(
+              child: Icon(Icons.mosque, color: AppTheme.primaryContainer),
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Text(
+            'HajjTrack',
+            style: TextStyle(
+              color: AppTheme.primary,
+              fontWeight: FontWeight.bold,
+              fontSize: 24,
+            ),
+          ),
+        ],
       ),
       actions: [
         IconButton(
-          icon: const Icon(Icons.notifications),
+          icon: const Icon(Icons.notifications, color: AppTheme.onSurfaceVariant),
           onPressed: () {},
         ),
-        Container(
-          margin: const EdgeInsets.only(right: 16),
-          width: 32,
-          height: 32,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppTheme.primaryFixed,
-          ),
-          child: const ClipOval(
-            child: Icon(Icons.person, color: AppTheme.onPrimaryFixed, size: 20),
-          ),
-        ),
+        const SizedBox(width: 8),
       ],
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1.0),
+        child: Container(
+          color: AppTheme.outlineVariant,
+          height: 1.0,
+        ),
+      ),
     );
   }
 

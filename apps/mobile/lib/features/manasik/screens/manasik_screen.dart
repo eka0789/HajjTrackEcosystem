@@ -14,6 +14,8 @@ class ManasikScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _buildHeroImage(context),
+            const SizedBox(height: 24),
             _buildSearchBar(context),
             const SizedBox(height: 24),
             _buildContinueLearningCard(context),
@@ -43,12 +45,12 @@ class ManasikScreen extends StatelessWidget {
               color: AppTheme.surfaceBackground,
             ),
             child: const ClipOval(
-              child: Icon(Icons.person, color: AppTheme.primaryContainer),
+              child: Icon(Icons.mosque, color: AppTheme.primaryContainer),
             ),
           ),
           const SizedBox(width: 12),
           const Text(
-            'Modul Manasik',
+            'HajjTrack',
             style: TextStyle(
               color: AppTheme.primary,
               fontWeight: FontWeight.bold,
@@ -97,6 +99,27 @@ class ManasikScreen extends StatelessWidget {
                 border: InputBorder.none,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeroImage(BuildContext context) {
+    return Container(
+      height: 180,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        image: const DecorationImage(
+          image: AssetImage('assets/images/manasik_illustration.png'),
+          fit: BoxFit.cover,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -204,6 +227,7 @@ class ManasikScreen extends StatelessWidget {
           status: 'Selesai',
           isCompleted: true,
           isLocked: false,
+          imagePath: 'assets/images/ihram.png',
         ),
         _buildModuleCard(
           context,
@@ -212,6 +236,7 @@ class ManasikScreen extends StatelessWidget {
           status: 'Selesai',
           isCompleted: true,
           isLocked: false,
+          imagePath: 'assets/images/thawaf.png',
         ),
         _buildModuleCard(
           context,
@@ -221,6 +246,7 @@ class ManasikScreen extends StatelessWidget {
           isCompleted: false,
           isLocked: false,
           isInProgress: true,
+          imagePath: 'assets/images/wukuf.png',
         ),
         _buildModuleCard(
           context,
@@ -229,6 +255,7 @@ class ManasikScreen extends StatelessWidget {
           status: 'Terkunci',
           isCompleted: false,
           isLocked: true,
+          imagePath: 'assets/images/jumrah.png',
         ),
       ],
     );
@@ -242,6 +269,7 @@ class ManasikScreen extends StatelessWidget {
     required bool isCompleted,
     required bool isLocked,
     bool isInProgress = false,
+    String? imagePath,
   }) {
     final borderColor = isInProgress ? AppTheme.primary : AppTheme.outlineVariant;
     final borderWidth = isInProgress ? 2.0 : 1.0;
@@ -263,19 +291,26 @@ class ManasikScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isLocked ? AppTheme.surfaceBackground : Colors.grey[200],
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+                image: imagePath != null
+                    ? DecorationImage(
+                        image: AssetImage(imagePath),
+                        fit: BoxFit.cover,
+                        colorFilter: isLocked ? const ColorFilter.mode(Colors.black54, BlendMode.darken) : null,
+                      )
+                    : null,
               ),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (!isLocked)
+                  if (imagePath == null && !isLocked)
                     const Icon(Icons.image, size: 48, color: Colors.black12)
-                  else
+                  else if (isLocked)
                     const Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.lock, size: 36, color: AppTheme.onSurfaceVariant),
+                        Icon(Icons.lock, size: 36, color: Colors.white70),
                         SizedBox(height: 8),
-                        Text('Terkunci', style: TextStyle(color: AppTheme.onSurfaceVariant, fontSize: 12)),
+                        Text('Terkunci', style: TextStyle(color: Colors.white70, fontSize: 12)),
                       ],
                     ),
                   

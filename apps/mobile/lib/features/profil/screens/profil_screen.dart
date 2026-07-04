@@ -44,7 +44,7 @@ class ProfilScreen extends StatelessWidget {
               border: Border.all(color: AppTheme.primary.withValues(alpha: 0.1)),
             ),
             child: const ClipOval(
-              child: Icon(Icons.person, color: AppTheme.primaryContainer),
+              child: Icon(Icons.mosque, color: AppTheme.primaryContainer),
             ),
           ),
           const SizedBox(width: 12),
