@@ -18,6 +18,8 @@ export default async function JamaahManagementPage({
       nomor_porsi,
       provinsi,
       status_perjalanan,
+      emergency_contact_name,
+      emergency_contact_phone,
       users ( full_name, email, phone ),
       iot_devices ( device_mac, status, battery_level )
     `);

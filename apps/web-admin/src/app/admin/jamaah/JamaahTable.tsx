@@ -60,8 +60,8 @@ export default function JamaahTable({ jamaahList }: JamaahTableProps) {
               ) : (
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 jamaahList.map((jamaah: any) => {
-                  const name = jamaah.users?.full_name || 'Tanpa Nama';
-                  const phone = jamaah.users?.phone || '-';
+                  const name = jamaah.users?.full_name || jamaah.emergency_contact_name || 'Tanpa Nama';
+                  const phone = jamaah.users?.phone || jamaah.emergency_contact_phone || '-';
                   const initials = getInitials(name);
                   
                   const hasDevice = jamaah.iot_devices && jamaah.iot_devices.length > 0;

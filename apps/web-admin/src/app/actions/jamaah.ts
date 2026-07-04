@@ -38,6 +38,8 @@ export async function addJamaah(formData: FormData) {
         provinsi,
         status_perjalanan: statusPerjalanan || 'persiapan',
         tahun_estimasi: new Date().getFullYear(),
+        emergency_contact_name: fullName, // Prototype hack: store name here since we can't create auth users easily
+        emergency_contact_phone: phone,
       });
 
     if (jamaahError) {
@@ -60,6 +62,9 @@ export async function updateJamaah(id: string, formData: FormData) {
   const provinsi = formData.get('provinsi') as string;
   const statusPerjalanan = formData.get('statusPerjalanan') as string;
 
+  const fullName = formData.get('fullName') as string;
+  const phone = formData.get('phone') as string;
+
   const { error } = await supabase
     .from('jamaah_profiles')
     .update({
@@ -67,6 +72,8 @@ export async function updateJamaah(id: string, formData: FormData) {
       nomor_porsi: nomorPorsi,
       provinsi,
       status_perjalanan: statusPerjalanan,
+      ...(fullName && { emergency_contact_name: fullName }),
+      ...(phone && { emergency_contact_phone: phone }),
     })
     .eq('id', id);
 
