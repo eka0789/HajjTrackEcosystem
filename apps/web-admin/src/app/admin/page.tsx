@@ -2,6 +2,7 @@ import React from 'react';
 import { createClient } from '@/utils/supabase/server';
 import IncidentCard from './IncidentCard';
 import BroadcastForm from './BroadcastForm';
+import DashboardTableActions from './DashboardTableActions';
 
 
 export default async function AdminDashboardPage() {
@@ -17,6 +18,7 @@ export default async function AdminDashboardPage() {
       nomor_porsi,
       provinsi,
       status_perjalanan,
+      emergency_contact_name,
       users ( full_name, email ),
       iot_devices ( battery_level, status, is_panic )
     `)
@@ -151,12 +153,7 @@ export default async function AdminDashboardPage() {
           <div className="bg-surface border border-outline-variant rounded-xl overflow-hidden">
             <div className="p-6 border-b border-outline-variant flex justify-between items-center bg-surface-container-low">
               <h3 className="font-title-md text-title-md text-on-surface">Daftar Jamaah</h3>
-              <div className="flex gap-2">
-                <button className="px-4 py-2 bg-white border border-outline-variant rounded-lg text-label-md font-label-md hover:bg-surface-container transition-colors flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[18px]">filter_list</span> Filter
-                </button>
-                <button className="px-4 py-2 bg-primary text-white rounded-lg text-label-md font-label-md hover:bg-primary/90 transition-colors">Unduh Laporan</button>
-              </div>
+              <DashboardTableActions jamaahList={jamaahList} />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -178,7 +175,7 @@ export default async function AdminDashboardPage() {
                     </tr>
                   ) : (
                     jamaahList.map((jamaah: Record<string, unknown>) => {
-                      const name = (jamaah.users as Record<string, unknown>)?.full_name as string || 'Tanpa Nama';
+                      const name = (jamaah.users as Record<string, unknown>)?.full_name as string || jamaah.emergency_contact_name as string || 'Tanpa Nama';
                       
                       const iot_devices = jamaah.iot_devices as Array<Record<string, unknown>> | undefined;
                       const hasDevice = iot_devices && iot_devices.length > 0;
