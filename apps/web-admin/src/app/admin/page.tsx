@@ -1,5 +1,7 @@
 import React from 'react';
 import { createClient } from '@/utils/supabase/server';
+import IncidentCard from './IncidentCard';
+import BroadcastForm from './BroadcastForm';
 
 
 export default async function AdminDashboardPage() {
@@ -293,40 +295,13 @@ export default async function AdminDashboardPage() {
                   </div>
                 </div>
               ) : (
-                incidents.map((incident: Record<string, unknown>) => {
-                  const jamaahName = (incident.jamaah_profiles as Record<string, unknown>)?.users 
-                    ? ((incident.jamaah_profiles as Record<string, unknown>).users as Record<string, unknown>).full_name as string 
-                    : 'Jamaah Tidak Diketahui';
-                  const isPanic = incident.jenis === 'panic';
-
-                  if (isPanic) {
-                    return (
-                      <div key={incident.id as string} className="p-4 bg-error text-white rounded-lg space-y-2 border-l-4 border-black/20">
-                        <div className="flex justify-between items-start">
-                          <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded uppercase">P0 - EMERGENCY</span>
-                          <span className="text-[10px]">{timeAgo(incident.created_at as string)}</span>
-                        </div>
-                        <p className="font-body-lg text-body-lg font-bold">{jamaahName} — Panic Button</p>
-                        <p className="text-xs opacity-90">Lokasi: {incident.lokasi_nama as string || 'Unknown'}</p>
-                        <div className="flex gap-2 pt-2">
-                          <button className="flex-1 bg-white text-error font-label-md text-label-md py-1.5 rounded-md font-bold">Respon</button>
-                          <button className="flex-1 bg-black/20 text-white font-label-md text-label-md py-1.5 rounded-md">Lokasi</button>
-                        </div>
-                      </div>
-                    )
-                  } else {
-                    return (
-                      <div key={incident.id as string} className="p-4 bg-secondary-container border border-secondary/20 rounded-lg space-y-2">
-                        <div className="flex justify-between items-start">
-                          <span className="text-[10px] font-bold bg-secondary/10 text-secondary px-2 py-0.5 rounded uppercase">P1 - WARNING</span>
-                          <span className="text-[10px] text-on-surface-variant">{timeAgo(incident.created_at as string)}</span>
-                        </div>
-                        <p className="font-body-lg text-body-lg font-bold text-on-secondary-container">{jamaahName} — {incident.jenis as string}</p>
-                        <p className="text-xs text-on-surface-variant">{incident.deskripsi as string}</p>
-                      </div>
-                    )
-                  }
-                })
+                incidents.map((incident: Record<string, unknown>) => (
+                  <IncidentCard 
+                    key={incident.id as string} 
+                    incident={incident} 
+                    timeAgoText={timeAgo(incident.created_at as string)} 
+                  />
+                ))
               )}
             </div>
           </div>
@@ -352,24 +327,7 @@ export default async function AdminDashboardPage() {
           </div>
 
           {/* Broadcast Message Composer */}
-          <div className="bg-surface border border-outline-variant rounded-xl p-6 space-y-4">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary">broadcast_on_home</span>
-              <h3 className="font-label-md text-label-md font-bold uppercase">Broadcast Message</h3>
-            </div>
-            <div className="relative">
-              <textarea className="w-full bg-surface-container-low border border-outline-variant rounded-lg p-3 text-body-sm text-body-sm focus:ring-2 focus:ring-primary focus:border-transparent min-h-[100px] resize-none" placeholder="Tulis pesan untuk semua jamaah atau kelompok tertentu..."></textarea>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="flex gap-2">
-                <span className="px-2 py-1 bg-primary-fixed text-on-primary-fixed-variant text-[10px] rounded font-bold">Semua Kloter</span>
-                <span className="px-2 py-1 bg-surface-container-highest text-on-surface-variant text-[10px] rounded font-bold cursor-pointer">+ Pilih</span>
-              </div>
-              <button className="px-6 py-2 bg-primary text-white font-label-md text-label-md rounded-lg shadow-sm hover:bg-primary-container transition-all flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px]">send</span> Kirim Pesan
-              </button>
-            </div>
-          </div>
+          <BroadcastForm />
         </div>
       </section>
     </>
