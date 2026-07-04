@@ -2,6 +2,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import ChangePasswordForm from './ChangePasswordForm';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,9 +74,7 @@ export default async function ProfilAdminPage() {
 
               <div className="pt-4 border-t border-outline-variant">
                 <h3 className="font-title-md text-title-md text-on-surface mb-4">Pengaturan Akun</h3>
-                <button className="px-4 py-2 bg-primary text-white font-label-md rounded-lg hover:bg-primary-container transition-colors shadow-sm">
-                  Ubah Kata Sandi
-                </button>
+                <ChangePasswordForm />
               </div>
             </CardContent>
           </Card>

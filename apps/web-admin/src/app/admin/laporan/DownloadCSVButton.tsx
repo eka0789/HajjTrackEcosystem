@@ -8,9 +8,10 @@ interface DownloadCSVButtonProps {
   filename: string;
   label: string;
   icon: string;
+  className?: string;
 }
 
-export default function DownloadCSVButton({ data, filename, label, icon }: DownloadCSVButtonProps) {
+export default function DownloadCSVButton({ data, filename, label, icon, className }: DownloadCSVButtonProps) {
   const handleDownload = () => {
     if (!data || data.length === 0) {
       alert('Tidak ada data untuk diunduh');
@@ -51,7 +52,7 @@ export default function DownloadCSVButton({ data, filename, label, icon }: Downl
   return (
     <button 
       onClick={handleDownload}
-      className="bg-primary hover:bg-primary/90 text-on-primary px-6 py-3 rounded-xl font-medium flex items-center justify-center gap-2 transition-all shadow-sm hover:shadow-md w-full sm:w-auto"
+      className={className || "bg-primary hover:bg-primary/90 text-on-primary px-6 py-3 rounded-xl font-medium flex items-center justify-center gap-2 transition-all shadow-sm hover:shadow-md w-full sm:w-auto"}
     >
       <span className="material-symbols-outlined">{icon}</span>
       {label}

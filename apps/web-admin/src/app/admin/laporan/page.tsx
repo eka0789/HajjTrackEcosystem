@@ -76,10 +76,13 @@ export default async function LaporanPage() {
             <span className="material-symbols-outlined text-outline mr-2">calendar_today</span>
             <input className="bg-transparent border-none focus:ring-0 text-label-md font-label-md w-44" type="text" defaultValue="01 Jan 2024 - 31 Jan 2024" readOnly />
           </div>
-          <button className="flex items-center gap-2 bg-primary text-on-primary px-6 py-2.5 rounded-lg font-label-md text-label-md hover:bg-primary-container transition-colors shadow-sm">
-            <span className="material-symbols-outlined">file_download</span>
-            Export All Data
-          </button>
+          <DownloadCSVButton 
+            data={jamaahData || []} 
+            filename="Semua_Data_Jamaah" 
+            label="Export All Data" 
+            icon="file_download" 
+            className="flex items-center gap-2 bg-primary text-on-primary px-6 py-2.5 rounded-lg font-label-md text-label-md hover:bg-primary-container hover:text-primary transition-colors shadow-sm"
+          />
         </div>
       </section>
 
@@ -279,10 +282,13 @@ export default async function LaporanPage() {
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <button className="px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md flex items-center gap-2 hover:opacity-90 transition-all">
-                <span className="material-symbols-outlined text-[18px]">download</span>
-                Download
-              </button>
+              <DownloadCSVButton 
+                data={jamaahData?.map(j => ({ nama: j.nama_lengkap, status_medis: j.status_medis, kondisi_khusus: j.kondisi_khusus })) || []} 
+                filename="Laporan_Kesehatan" 
+                label="Download" 
+                icon="download" 
+                className="px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md flex items-center gap-2 hover:opacity-90 transition-all"
+              />
             </div>
           </div>
 

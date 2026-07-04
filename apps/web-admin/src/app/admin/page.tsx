@@ -15,7 +15,7 @@ export default async function AdminDashboardPage() {
       nomor_porsi,
       provinsi,
       status_perjalanan,
-      users!inner ( full_name, email ),
+      users ( full_name, email ),
       iot_devices ( battery_level, status, is_panic )
     `)
     .limit(10);
