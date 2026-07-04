@@ -41,7 +41,9 @@ export default async function ArmadaPage() {
           <p className="font-body-lg text-body-lg text-on-surface-variant">Monitoring real-time pergerakan bus jamaah haji Kloter JTG-14.</p>
         </div>
         <div className="flex gap-3">
-          <button className="bg-primary hover:bg-primary-container text-on-primary px-6 py-3 rounded-xl font-bold flex items-center gap-2 transition-all">
+          <button 
+            className="bg-primary hover:bg-primary-container text-on-primary px-6 py-3 rounded-xl font-bold flex items-center gap-2 transition-all"
+          >
             <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>send</span>
             Kirim Notifikasi ke Penumpang Bus
           </button>
@@ -169,7 +171,9 @@ export default async function ArmadaPage() {
             <h3 className="text-headline-lg font-headline-lg mb-2">Kontak Cepat</h3>
             <p className="opacity-80">Hubungi langsung koordinator bus di lapangan untuk instruksi mendadak.</p>
           </div>
-          <button className="mt-8 bg-white text-primary px-6 py-3 rounded-xl font-bold hover:bg-surface-variant transition-all">
+          <button 
+            className="mt-8 bg-white text-primary px-6 py-3 rounded-xl font-bold hover:bg-surface-variant transition-all"
+          >
             Buka Direktori Driver
           </button>
         </div>

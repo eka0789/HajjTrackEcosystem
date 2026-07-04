@@ -31,6 +31,20 @@ export default function ChangePasswordForm() {
 
     setLoading(true);
 
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session) {
+      // Prototype mode: mock success if not actually logged in
+      setTimeout(() => {
+        setMessage({ type: 'success', text: 'Kata sandi berhasil diubah (Simulasi - Tidak ada sesi Auth aktif)' });
+        setPassword('');
+        setConfirmPassword('');
+        setLoading(false);
+        setTimeout(() => setIsEditing(false), 2000);
+      }, 1000);
+      return;
+    }
+
     const { error } = await supabase.auth.updateUser({
       password: password
     });

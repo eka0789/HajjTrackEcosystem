@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import JamaahFormModal from './JamaahFormModal';
 import DeleteConfirmModal from './DeleteConfirmModal';
+import { exportToCsv } from '@/utils/exportCsv';
 
 interface JamaahTableProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -129,8 +130,28 @@ export default function JamaahTable({ jamaahList }: JamaahTableProps) {
           <div className="p-4 bg-surface-container-low border-t border-outline-variant flex justify-between items-center">
             <span className="font-body-sm text-body-sm text-on-surface-variant">Menampilkan {jamaahList.length} jamaah</span>
             <div className="flex gap-2">
-              <button className="p-2 border border-outline-variant rounded hover:bg-surface-container disabled:opacity-50"><span className="material-symbols-outlined">chevron_left</span></button>
-              <button className="p-2 border border-outline-variant rounded hover:bg-surface-container"><span className="material-symbols-outlined">chevron_right</span></button>
+              <button 
+                onClick={() => alert('Fitur filter sedang dalam pengembangan.')}
+                className="px-4 py-2 bg-surface-container text-on-surface-variant rounded-lg font-medium text-label-md flex items-center gap-2 hover:bg-surface-container-high transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]">filter_list</span> Filter
+              </button>
+              <button 
+                onClick={() => {
+                  const formattedData = jamaahList.map(j => ({
+                    ID: j.id,
+                    Nama: j.users?.full_name || j.emergency_contact_name || 'Tanpa Nama',
+                    'No Porsi': j.nomor_porsi,
+                    Provinsi: j.provinsi,
+                    Status: j.status_perjalanan,
+                    'Device MAC': j.iot_devices?.[0]?.device_mac || '-'
+                  }));
+                  exportToCsv('data_jamaah.csv', formattedData);
+                }}
+                className="px-4 py-2 bg-surface-container text-on-surface-variant rounded-lg font-medium text-label-md flex items-center gap-2 hover:bg-surface-container-high transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]">download</span> Ekspor CSV
+              </button>
             </div>
           </div>
         </div>

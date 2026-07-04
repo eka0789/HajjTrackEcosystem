@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import IotFormModal from './IotFormModal';
 import DeleteConfirmDeviceModal from './DeleteConfirmDeviceModal';
+import { exportToCsv } from '@/utils/exportCsv';
 
 interface IotTableProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -26,13 +27,31 @@ export default function IotTable({ devices, jamaahList }: IotTableProps) {
           </div>
           <div className="flex gap-2">
             <button 
+              onClick={() => alert('Fitur filter sedang dalam pengembangan.')}
+              className="px-4 py-2 bg-surface-container text-on-surface-variant rounded-lg font-medium text-label-md flex items-center gap-2 hover:bg-surface-container-high transition-colors"
+            >
+              <span className="material-symbols-outlined text-[18px]">filter_list</span> Filter
+            </button>
+            <button 
               onClick={() => setIsAddOpen(true)}
               className="bg-primary text-white text-label-md font-label-md px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2"
             >
               <span className="material-symbols-outlined text-[18px]">add</span>
               Tambah Perangkat
             </button>
-            <button className="px-4 py-2 bg-surface-container text-on-surface-variant rounded-lg font-medium text-label-md flex items-center gap-2 hover:bg-surface-container-high transition-colors">
+            <button 
+              onClick={() => {
+                const formattedData = devices.map(d => ({
+                  ID: d.id,
+                  'MAC Address': d.device_mac,
+                  Baterai: d.battery_level + '%',
+                  Status: d.status,
+                  Jamaah: d.jamaah_profiles?.users?.full_name || d.jamaah_profiles?.emergency_contact_name || 'Unassigned'
+                }));
+                exportToCsv('data_perangkat_iot.csv', formattedData);
+              }}
+              className="px-4 py-2 bg-surface-container text-on-surface-variant rounded-lg font-medium text-label-md flex items-center gap-2 hover:bg-surface-container-high transition-colors"
+            >
               <span className="material-symbols-outlined text-[18px]">download</span> Ekspor
             </button>
           </div>
