@@ -1,6 +1,7 @@
 import React from 'react';
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
+import ArmadaList from './ArmadaList';
 
 export const dynamic = 'force-dynamic';
 
@@ -76,68 +77,7 @@ export default async function ArmadaPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
         {/* Left Column: Bus Cards */}
         <div className="lg:col-span-2 space-y-6">
-          <h2 className="text-title-md font-title-md text-primary flex items-center gap-2">
-            <span className="material-symbols-outlined">directions_bus</span>
-            Daftar Unit Armada
-          </h2>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {armada && armada.length > 0 ? (
-              armada.map((bus) => {
-                const jamaahCount = bus.jamaah?.[0]?.count || 0;
-                const isFull = jamaahCount >= bus.kapasitas;
-                
-                return (
-                  <div key={bus.id} className="bg-white border border-outline-variant rounded-xl overflow-hidden hover:border-primary transition-all shadow-sm">
-                    <div className="p-5 border-b border-outline-variant flex justify-between items-start">
-                      <div>
-                        <h3 className="font-title-md text-title-md text-on-surface">{bus.nama_bus}</h3>
-                        <p className="text-body-sm font-body-sm text-on-surface-variant">{bus.plat_nomor}</p>
-                      </div>
-                      <span className={`px-3 py-1 rounded-full text-[12px] font-bold ${
-                        bus.status === 'aktif' ? 'bg-[#D4EDDA] text-[#155724]' : 'bg-[#E2E3E5] text-[#383D41]'
-                      }`}>
-                        {bus.status === 'aktif' ? 'Bergerak' : 'Standby'}
-                      </span>
-                    </div>
-                    
-                    <div className="p-5 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center">
-                            <span className="material-symbols-outlined text-primary">person</span>
-                          </div>
-                          <div>
-                            <p className="text-label-md font-label-md text-on-surface-variant uppercase">Driver</p>
-                            <p className="text-body-lg font-body-lg font-semibold">{bus.supir_nama || 'Belum diatur'}</p>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-label-md font-label-md text-on-surface-variant uppercase">Kapasitas</p>
-                          <p className={`text-body-lg font-body-lg font-bold ${isFull ? 'text-error' : 'text-primary'}`}>
-                            {jamaahCount}/{bus.kapasitas} <span className="text-body-sm font-normal">{isFull ? 'Full' : 'Sits'}</span>
-                          </p>
-                        </div>
-                      </div>
-                      
-                      <div className="bg-surface-container-low p-4 rounded-lg flex items-center gap-3">
-                        <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>location_on</span>
-                        <div>
-                          <p className="text-label-md font-label-md text-on-surface-variant">Live GPS Location</p>
-                          <p className="text-body-sm font-body-sm font-medium">Jalan King Abdul Aziz (Simulasi)</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="col-span-full py-10 flex flex-col items-center justify-center text-on-surface-variant border-2 border-dashed border-outline-variant/50 rounded-2xl">
-                <span className="material-symbols-outlined text-4xl mb-2 opacity-50">directions_bus</span>
-                <p>Belum ada armada bus yang terdaftar.</p>
-              </div>
-            )}
-          </div>
+          <ArmadaList armada={armada || []} />
         </div>
 
         {/* Right Column: Timeline & Map Preview */}
