@@ -73,7 +73,7 @@ export default function ChangePasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-sm mt-4 bg-surface-container-lowest p-5 border border-outline-variant rounded-xl">
+    <form onSubmit={handleSubmit} className="space-y-4 max-w-sm mt-4 bg-surface-container-lowest p-5 shadow-sm rounded-xl">
       <h4 className="font-label-md text-label-md font-bold mb-4">Ubah Kata Sandi Baru</h4>
       
       {message && (

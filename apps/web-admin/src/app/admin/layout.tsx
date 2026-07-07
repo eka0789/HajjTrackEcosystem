@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { logout } from '@/app/auth/login/actions';
+import NavLinks from './NavLinks';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -11,23 +12,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <h1 className="text-title-md font-title-md font-bold text-white">
             LogisHajj — KBIH Al-Amin
           </h1>
-          <nav className="hidden md:flex items-center gap-6">
-            <Link href="/admin" className="text-white border-b-2 border-white pb-1 font-bold font-label-md text-label-md">
-              Dashboard
-            </Link>
-            <Link href="/admin/jamaah" className="text-white/80 hover:text-white transition-colors font-label-md text-label-md">
-              Jamaah
-            </Link>
-            <Link href="/admin/iot" className="text-white/80 hover:text-white transition-colors font-label-md text-label-md">
-              Gelang IoT
-            </Link>
-            <Link href="/admin/armada" className="text-white/80 hover:text-white transition-colors font-label-md text-label-md">
-              Bus & Armada
-            </Link>
-            <Link href="/admin/laporan" className="text-white/80 hover:text-white transition-colors font-label-md text-label-md">
-              Laporan
-            </Link>
-          </nav>
+          <NavLinks />
         </div>
         <div className="flex items-center gap-6">
           <div className="relative cursor-pointer group">

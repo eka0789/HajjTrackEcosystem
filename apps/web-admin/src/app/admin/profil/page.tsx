@@ -31,7 +31,7 @@ export default async function ProfilAdminPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="md:col-span-1">
-          <Card className="bg-white shadow-sm border-outline-variant overflow-hidden">
+          <Card className="bg-white shadow-md border-none ring-0 overflow-hidden">
             <div className="bg-primary-container h-24"></div>
             <CardHeader className="relative pt-0 text-center">
               <div className="mx-auto -mt-12 w-24 h-24 bg-white rounded-full p-2 mb-4 border-2 border-surface-container-lowest">
@@ -46,34 +46,43 @@ export default async function ProfilAdminPage() {
         </div>
 
         <div className="md:col-span-2">
-          <Card className="bg-white shadow-sm border-outline-variant">
-            <CardHeader>
-              <CardTitle className="font-title-md text-title-md text-primary">Detail Informasi</CardTitle>
+          <Card className="bg-white shadow-md border-none ring-0 p-2">
+            <CardHeader className="pb-6">
+              <CardTitle className="font-title-lg text-title-lg text-primary">Detail Informasi</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div>
-                <label className="font-label-md text-label-md text-outline block mb-2">Alamat Email</label>
-                <div className="font-body-lg text-body-lg text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg p-3">
-                  {user?.email || 'admin@kbih-alamin.com'}
+              <div className="flex items-center gap-4 p-4 rounded-xl bg-surface-container-lowest hover:bg-surface-container-low transition-colors shadow-sm">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                  <span className="material-symbols-outlined">mail</span>
+                </div>
+                <div>
+                  <p className="font-label-md text-label-md text-outline mb-1">Alamat Email</p>
+                  <p className="font-body-lg text-body-lg text-on-surface font-medium">{user?.email || 'admin@kbih-alamin.com'}</p>
                 </div>
               </div>
 
-              <div>
-                <label className="font-label-md text-label-md text-outline block mb-2">Peran (Role)</label>
-                <div className="font-body-lg text-body-lg text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg p-3">
-                  Pusat Komando (Command Center)
+              <div className="flex items-center gap-4 p-4 rounded-xl bg-surface-container-lowest hover:bg-surface-container-low transition-colors shadow-sm">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                  <span className="material-symbols-outlined">admin_panel_settings</span>
+                </div>
+                <div>
+                  <p className="font-label-md text-label-md text-outline mb-1">Peran (Role)</p>
+                  <p className="font-body-lg text-body-lg text-on-surface font-medium">Pusat Komando (Command Center)</p>
                 </div>
               </div>
 
-              <div>
-                <label className="font-label-md text-label-md text-outline block mb-2">Lembaga / Organisasi</label>
-                <div className="font-body-lg text-body-lg text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg p-3">
-                  KBIH Al-Amin
+              <div className="flex items-center gap-4 p-4 rounded-xl bg-surface-container-lowest hover:bg-surface-container-low transition-colors shadow-sm">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                  <span className="material-symbols-outlined">corporate_fare</span>
+                </div>
+                <div>
+                  <p className="font-label-md text-label-md text-outline mb-1">Lembaga / Organisasi</p>
+                  <p className="font-body-lg text-body-lg text-on-surface font-medium">KBIH Al-Amin</p>
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-outline-variant">
-                <h3 className="font-title-md text-title-md text-on-surface mb-4">Pengaturan Akun</h3>
+              <div className="mt-10 pt-4">
+                <h3 className="font-title-lg text-title-lg text-primary mb-6">Pengaturan Akun</h3>
                 <ChangePasswordForm />
               </div>
             </CardContent>
