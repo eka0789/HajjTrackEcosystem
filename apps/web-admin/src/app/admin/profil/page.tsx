@@ -57,7 +57,7 @@ export default async function ProfilAdminPage() {
                   {user?.email || 'admin@kbih-alamin.com'}
                 </div>
               </div>
-              
+
               <div>
                 <label className="font-label-md text-label-md text-outline block mb-2">Peran (Role)</label>
                 <div className="font-body-lg text-body-lg text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg p-3">
@@ -68,7 +68,7 @@ export default async function ProfilAdminPage() {
               <div>
                 <label className="font-label-md text-label-md text-outline block mb-2">Lembaga / Organisasi</label>
                 <div className="font-body-lg text-body-lg text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg p-3">
-                  KBIH Al-Amin Semarang
+                  KBIH Al-Amin
                 </div>
               </div>
 

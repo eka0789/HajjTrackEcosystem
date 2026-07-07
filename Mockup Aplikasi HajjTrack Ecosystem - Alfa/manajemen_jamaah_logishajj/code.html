@@ -1,13 +1,20 @@
 <!DOCTYPE html>
 
-<html class="light" lang="id"><head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@100..900&amp;display=swap" rel="stylesheet"/>
-<style>
+<html class="light" lang="id">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@100..900&amp;display=swap"
+        rel="stylesheet" />
+    <style>
         .material-symbols-outlined {
             font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
             display: inline-block;
@@ -18,28 +25,33 @@
             white-space: nowrap;
             direction: ltr;
         }
+
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             -webkit-font-smoothing: antialiased;
         }
+
         /* Custom scrollbar for a cleaner look */
         ::-webkit-scrollbar {
             width: 6px;
         }
+
         ::-webkit-scrollbar-track {
             background: #f1f1f1;
         }
+
         ::-webkit-scrollbar-thumb {
             background: #0f6e56;
             border-radius: 10px;
         }
+
         .flat-card {
             background-color: #ffffff;
             border: 1px solid #e9ecef;
             border-radius: 16px;
         }
     </style>
-<script id="tailwind-config">
+    <script id="tailwind-config">
         tailwind.config = {
             darkMode: "class",
             theme: {
@@ -118,289 +130,329 @@
                         "label-md": ["Plus Jakarta Sans"]
                     },
                     "fontSize": {
-                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
-                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
-                        "display-lg": ["40px", {"lineHeight": "48px", "fontWeight": "700"}],
-                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
-                        "headline-lg": ["32px", {"lineHeight": "40px", "fontWeight": "700"}],
-                        "title-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
-                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.5px", "fontWeight": "600"}]
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "display-lg": ["40px", { "lineHeight": "48px", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "700" }],
+                        "title-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.5px", "fontWeight": "600" }]
                     }
                 }
             }
         }
     </script>
 </head>
+
 <body class="bg-background text-on-surface min-h-screen flex flex-col">
-<!-- Top Navigation Bar -->
-<header class="sticky top-0 z-50 flex items-center justify-between px-8 md:px-12 py-4 w-full bg-surface border-b border-outline-variant shadow-sm">
-<div class="flex items-center gap-8">
-<h1 class="text-title-md font-title-md font-bold text-primary">LogisHajj — KBIH Al-Amin Semarang</h1>
-<nav class="hidden md:flex items-center gap-6">
-<a class="text-on-surface-variant pb-2 font-label-md text-label-md hover:text-primary transition-colors" href="#">Dashboard</a>
-<a class="text-primary border-b-2 border-primary pb-2 font-bold font-label-md text-label-md" href="#">Jamaah</a>
-<a class="text-on-surface-variant pb-2 font-label-md text-label-md hover:text-primary transition-colors" href="#">Gelang IoT</a>
-<a class="text-on-surface-variant pb-2 font-label-md text-label-md hover:text-primary transition-colors" href="#">Bus &amp; Armada</a>
-<a class="text-on-surface-variant pb-2 font-label-md text-label-md hover:text-primary transition-colors" href="#">Laporan</a>
-</nav>
-</div>
-<div class="flex items-center gap-4">
-<button class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors">
-<span class="material-symbols-outlined">notifications</span>
-</button>
-<button class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors">
-<span class="material-symbols-outlined">emergency_home</span>
-</button>
-<div class="h-8 w-[1px] bg-outline-variant mx-2"></div>
-<button class="flex items-center gap-2 p-1 pr-3 hover:bg-surface-container rounded-full transition-colors">
-<span class="material-symbols-outlined text-primary">account_circle</span>
-<span class="font-label-md text-label-md text-on-surface">Admin Utama</span>
-</button>
-</div>
-</header>
-<main class="flex-1 flex flex-col md:flex-row overflow-hidden">
-<!-- Left Content: Management Table -->
-<div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-6">
-<!-- Header Section -->
-<div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-<div>
-<h2 class="font-headline-lg text-headline-lg text-primary tracking-tight">Manajemen Jamaah</h2>
-<p class="font-body-lg text-body-lg text-on-surface-variant">Kelola data, dokumen, dan kesehatan seluruh jamaah Kloter Semarang.</p>
-</div>
-<button class="bg-primary-container text-on-primary font-title-md text-body-lg py-3 px-6 rounded-xl flex items-center gap-2 hover:opacity-90 transition-opacity">
-<span class="material-symbols-outlined">person_add</span>
+    <!-- Top Navigation Bar -->
+    <header
+        class="sticky top-0 z-50 flex items-center justify-between px-8 md:px-12 py-4 w-full bg-surface border-b border-outline-variant shadow-sm">
+        <div class="flex items-center gap-8">
+            <h1 class="text-title-md font-title-md font-bold text-primary">LogisHajj — KBIH Al-Amin</h1>
+            <nav class="hidden md:flex items-center gap-6">
+                <a class="text-on-surface-variant pb-2 font-label-md text-label-md hover:text-primary transition-colors"
+                    href="#">Dashboard</a>
+                <a class="text-primary border-b-2 border-primary pb-2 font-bold font-label-md text-label-md"
+                    href="#">Jamaah</a>
+                <a class="text-on-surface-variant pb-2 font-label-md text-label-md hover:text-primary transition-colors"
+                    href="#">Gelang IoT</a>
+                <a class="text-on-surface-variant pb-2 font-label-md text-label-md hover:text-primary transition-colors"
+                    href="#">Bus &amp; Armada</a>
+                <a class="text-on-surface-variant pb-2 font-label-md text-label-md hover:text-primary transition-colors"
+                    href="#">Laporan</a>
+            </nav>
+        </div>
+        <div class="flex items-center gap-4">
+            <button class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors">
+                <span class="material-symbols-outlined">notifications</span>
+            </button>
+            <button class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors">
+                <span class="material-symbols-outlined">emergency_home</span>
+            </button>
+            <div class="h-8 w-[1px] bg-outline-variant mx-2"></div>
+            <button class="flex items-center gap-2 p-1 pr-3 hover:bg-surface-container rounded-full transition-colors">
+                <span class="material-symbols-outlined text-primary">account_circle</span>
+                <span class="font-label-md text-label-md text-on-surface">Admin Utama</span>
+            </button>
+        </div>
+    </header>
+    <main class="flex-1 flex flex-col md:flex-row overflow-hidden">
+        <!-- Left Content: Management Table -->
+        <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-6">
+            <!-- Header Section -->
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <h2 class="font-headline-lg text-headline-lg text-primary tracking-tight">Manajemen Jamaah</h2>
+                    <p class="font-body-lg text-body-lg text-on-surface-variant">Kelola data, dokumen, dan kesehatan
+                        seluruh jamaah Kloter Semarang.</p>
+                </div>
+                <button
+                    class="bg-primary-container text-on-primary font-title-md text-body-lg py-3 px-6 rounded-xl flex items-center gap-2 hover:opacity-90 transition-opacity">
+                    <span class="material-symbols-outlined">person_add</span>
                     Tambah Jamaah
                 </button>
-</div>
-<!-- Filter Bar -->
-<div class="flat-card p-4 flex flex-col md:flex-row gap-4 items-center">
-<div class="relative flex-1 w-full">
-<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
-<input class="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all" placeholder="Cari nama, ID, atau No. Paspor..." type="text"/>
-</div>
-<div class="flex gap-3 w-full md:w-auto">
-<select class="flex-1 md:w-48 px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary outline-none text-body-sm font-body-sm">
-<option>Semua Kloter</option>
-<option>SOC-01 (Semarang)</option>
-<option>SOC-02 (Solo)</option>
-<option>SOC-03 (Demak)</option>
-</select>
-<button class="p-2 border border-outline-variant rounded-lg hover:bg-surface-container transition-colors">
-<span class="material-symbols-outlined text-on-surface-variant">filter_list</span>
-</button>
-</div>
-</div>
-<!-- Data Table -->
-<div class="flat-card overflow-hidden">
-<table class="w-full text-left border-collapse">
-<thead class="bg-surface-container-low border-b border-outline-variant">
-<tr>
-<th class="px-6 py-4 font-label-md text-label-md text-on-surface-variant">Jamaah</th>
-<th class="px-6 py-4 font-label-md text-label-md text-on-surface-variant">Kloter / ID</th>
-<th class="px-6 py-4 font-label-md text-label-md text-on-surface-variant">Kesiapan</th>
-<th class="px-6 py-4 font-label-md text-label-md text-on-surface-variant">Kesehatan</th>
-<th class="px-6 py-4 font-label-md text-label-md text-on-surface-variant text-right">Aksi</th>
-</tr>
-</thead>
-<tbody class="divide-y divide-outline-variant">
-<!-- Row 1 (Selected) -->
-<tr class="hover:bg-primary/5 transition-colors cursor-pointer bg-primary/5">
-<td class="px-6 py-4">
-<div class="flex items-center gap-4">
-<img class="w-10 h-10 rounded-full object-cover border-2 border-primary-fixed" data-alt="A professional portrait of an elderly Indonesian man in his 60s with a warm smile, wearing a white koko shirt. The background is a soft, blurred studio setting with warm, clean lighting that evokes a sense of tranquility and wisdom." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC09N9vJX-O116C17_gHasW-IwwZrD59YDWitSACasgLu5skggCrAd0HlDUd06mMagKrEYKiso8qTdjH_mFJEblRMTXBOeqFI_cj3248-gspk1QzddTtMOq6E4AtsHoFPg1xAooOKByJBCIcj_hFYrBQXDCQx3U1n7UVpp5RkAY-mQLyeRwvAoxpJKYuwzlQzDTmqP9_pVb1T4BfjELUSCrBBgCMhqWFbEZEBTGCRy6Q-xSX4f63rVQyHUaxP8MbXjzAC1e2j3MTr3X"/>
-<div>
-<div class="font-title-md text-body-lg text-primary">Ahmad Hidayat</div>
-<div class="font-body-sm text-body-sm text-outline">Laki-laki, 62 thn</div>
-</div>
-</div>
-</td>
-<td class="px-6 py-4">
-<div class="font-body-lg text-body-lg text-on-surface">SOC-01</div>
-<div class="font-body-sm text-body-sm text-outline">ID: ALM-2024-001</div>
-</td>
-<td class="px-6 py-4">
-<div class="w-full bg-surface-container-highest rounded-full h-2 mb-1">
-<div class="bg-primary h-2 rounded-full" style="width: 85%"></div>
-</div>
-<span class="text-[10px] font-bold text-primary uppercase">85% Lengkap</span>
-</td>
-<td class="px-6 py-4">
-<span class="px-3 py-1 rounded-full bg-error-container text-on-error-container font-label-md text-[11px] flex items-center w-fit gap-1">
-<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">monitor_heart</span>
+            </div>
+            <!-- Filter Bar -->
+            <div class="flat-card p-4 flex flex-col md:flex-row gap-4 items-center">
+                <div class="relative flex-1 w-full">
+                    <span
+                        class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+                    <input
+                        class="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
+                        placeholder="Cari nama, ID, atau No. Paspor..." type="text" />
+                </div>
+                <div class="flex gap-3 w-full md:w-auto">
+                    <select
+                        class="flex-1 md:w-48 px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary outline-none text-body-sm font-body-sm">
+                        <option>Semua Kloter</option>
+                        <option>SOC-01 (Semarang)</option>
+                        <option>SOC-02 (Solo)</option>
+                        <option>SOC-03 (Demak)</option>
+                    </select>
+                    <button
+                        class="p-2 border border-outline-variant rounded-lg hover:bg-surface-container transition-colors">
+                        <span class="material-symbols-outlined text-on-surface-variant">filter_list</span>
+                    </button>
+                </div>
+            </div>
+            <!-- Data Table -->
+            <div class="flat-card overflow-hidden">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-surface-container-low border-b border-outline-variant">
+                        <tr>
+                            <th class="px-6 py-4 font-label-md text-label-md text-on-surface-variant">Jamaah</th>
+                            <th class="px-6 py-4 font-label-md text-label-md text-on-surface-variant">Kloter / ID</th>
+                            <th class="px-6 py-4 font-label-md text-label-md text-on-surface-variant">Kesiapan</th>
+                            <th class="px-6 py-4 font-label-md text-label-md text-on-surface-variant">Kesehatan</th>
+                            <th class="px-6 py-4 font-label-md text-label-md text-on-surface-variant text-right">Aksi
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-outline-variant">
+                        <!-- Row 1 (Selected) -->
+                        <tr class="hover:bg-primary/5 transition-colors cursor-pointer bg-primary/5">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-4">
+                                    <img class="w-10 h-10 rounded-full object-cover border-2 border-primary-fixed"
+                                        data-alt="A professional portrait of an elderly Indonesian man in his 60s with a warm smile, wearing a white koko shirt. The background is a soft, blurred studio setting with warm, clean lighting that evokes a sense of tranquility and wisdom."
+                                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuC09N9vJX-O116C17_gHasW-IwwZrD59YDWitSACasgLu5skggCrAd0HlDUd06mMagKrEYKiso8qTdjH_mFJEblRMTXBOeqFI_cj3248-gspk1QzddTtMOq6E4AtsHoFPg1xAooOKByJBCIcj_hFYrBQXDCQx3U1n7UVpp5RkAY-mQLyeRwvAoxpJKYuwzlQzDTmqP9_pVb1T4BfjELUSCrBBgCMhqWFbEZEBTGCRy6Q-xSX4f63rVQyHUaxP8MbXjzAC1e2j3MTr3X" />
+                                    <div>
+                                        <div class="font-title-md text-body-lg text-primary">Ahmad Hidayat</div>
+                                        <div class="font-body-sm text-body-sm text-outline">Laki-laki, 62 thn</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="font-body-lg text-body-lg text-on-surface">SOC-01</div>
+                                <div class="font-body-sm text-body-sm text-outline">ID: ALM-2024-001</div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="w-full bg-surface-container-highest rounded-full h-2 mb-1">
+                                    <div class="bg-primary h-2 rounded-full" style="width: 85%"></div>
+                                </div>
+                                <span class="text-[10px] font-bold text-primary uppercase">85% Lengkap</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span
+                                    class="px-3 py-1 rounded-full bg-error-container text-on-error-container font-label-md text-[11px] flex items-center w-fit gap-1">
+                                    <span class="material-symbols-outlined text-[14px]"
+                                        style="font-variation-settings: 'FILL' 1;">monitor_heart</span>
                                     Butuh Pantauan
                                 </span>
-</td>
-<td class="px-6 py-4 text-right">
-<button class="text-primary hover:underline font-label-md text-label-md">Detail</button>
-</td>
-</tr>
-<!-- Row 2 -->
-<tr class="hover:bg-primary/5 transition-colors cursor-pointer">
-<td class="px-6 py-4">
-<div class="flex items-center gap-4">
-<img class="w-10 h-10 rounded-full object-cover border border-outline-variant" data-alt="A dignified Indonesian woman in her late 50s wearing a clean white hijab, looking serene and hopeful. The photography is crisp and clear, with soft natural lighting and a neutral, bright background following a modern corporate aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD_dqiWZZIq7W9MrESG2qAL72uzE0HrVPleuzUoVaPTkmTiCQL9y8ZN0SNRdr5JOnDIUsH98p2rfwKuCw4dtd1G1yGaduFPqqyVBjWnklVQlZNRua8wuUoiuvnpZvV88WWynJCBoyPf90VxXGn0_Dd74ZMC00J6qzSkDZZRclnLnKEc-BuEo2UMH1RO2XujSeWKZw8UiiOwmQPo_aW9lQ6NsyWfP86_eP6eqOBqkZotj1kQCi5CCFUNqJjLzJWrbeprxxtf_mQU53Ch"/>
-<div>
-<div class="font-title-md text-body-lg text-on-surface">Siti Aminah</div>
-<div class="font-body-sm text-body-sm text-outline">Perempuan, 58 thn</div>
-</div>
-</div>
-</td>
-<td class="px-6 py-4">
-<div class="font-body-lg text-body-lg text-on-surface">SOC-01</div>
-<div class="font-body-sm text-body-sm text-outline">ID: ALM-2024-042</div>
-</td>
-<td class="px-6 py-4">
-<div class="w-full bg-surface-container-highest rounded-full h-2 mb-1">
-<div class="bg-primary h-2 rounded-full" style="width: 100%"></div>
-</div>
-<span class="text-[10px] font-bold text-primary uppercase">100% Selesai</span>
-</td>
-<td class="px-6 py-4">
-<span class="px-3 py-1 rounded-full bg-[#D4EDDA] text-[#155724] font-label-md text-[11px] flex items-center w-fit gap-1">
-<span class="material-symbols-outlined text-[14px]">check_circle</span>
+                            </td>
+                            <td class="px-6 py-4 text-right">
+                                <button class="text-primary hover:underline font-label-md text-label-md">Detail</button>
+                            </td>
+                        </tr>
+                        <!-- Row 2 -->
+                        <tr class="hover:bg-primary/5 transition-colors cursor-pointer">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-4">
+                                    <img class="w-10 h-10 rounded-full object-cover border border-outline-variant"
+                                        data-alt="A dignified Indonesian woman in her late 50s wearing a clean white hijab, looking serene and hopeful. The photography is crisp and clear, with soft natural lighting and a neutral, bright background following a modern corporate aesthetic."
+                                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuD_dqiWZZIq7W9MrESG2qAL72uzE0HrVPleuzUoVaPTkmTiCQL9y8ZN0SNRdr5JOnDIUsH98p2rfwKuCw4dtd1G1yGaduFPqqyVBjWnklVQlZNRua8wuUoiuvnpZvV88WWynJCBoyPf90VxXGn0_Dd74ZMC00J6qzSkDZZRclnLnKEc-BuEo2UMH1RO2XujSeWKZw8UiiOwmQPo_aW9lQ6NsyWfP86_eP6eqOBqkZotj1kQCi5CCFUNqJjLzJWrbeprxxtf_mQU53Ch" />
+                                    <div>
+                                        <div class="font-title-md text-body-lg text-on-surface">Siti Aminah</div>
+                                        <div class="font-body-sm text-body-sm text-outline">Perempuan, 58 thn</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="font-body-lg text-body-lg text-on-surface">SOC-01</div>
+                                <div class="font-body-sm text-body-sm text-outline">ID: ALM-2024-042</div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="w-full bg-surface-container-highest rounded-full h-2 mb-1">
+                                    <div class="bg-primary h-2 rounded-full" style="width: 100%"></div>
+                                </div>
+                                <span class="text-[10px] font-bold text-primary uppercase">100% Selesai</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span
+                                    class="px-3 py-1 rounded-full bg-[#D4EDDA] text-[#155724] font-label-md text-[11px] flex items-center w-fit gap-1">
+                                    <span class="material-symbols-outlined text-[14px]">check_circle</span>
                                     Sehat
                                 </span>
-</td>
-<td class="px-6 py-4 text-right">
-<button class="text-primary hover:underline font-label-md text-label-md">Detail</button>
-</td>
-</tr>
-<!-- Row 3 -->
-<tr class="hover:bg-primary/5 transition-colors cursor-pointer">
-<td class="px-6 py-4">
-<div class="flex items-center gap-4">
-<img class="w-10 h-10 rounded-full object-cover border border-outline-variant" data-alt="A younger Indonesian man in his 30s, dressed in a professional green shirt. He looks reliable and energetic. The image style is bright, minimal, and high-quality, fitting a clean digital administration interface." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDY098WS-DIExRNFBe551LE0fRLm-HXi2Sos9n7lYnwRXlhBek-tMtfwxCvG0unl3FkEXDgmTnYlJ62yQHNAciXGmQEKSNCy1BNtOD82MhM2JOlVua1g9DHBC39qTeTIpcWfZDRr4mYqm3XbMfAbheo99nOg8AAD4SgJ3I_DPwB0jC9gPxPwuEjmb_zT2UEdw6kf2zUY_gRVorEQIbLptjBZaIVl0PK4cg5sv9fOwNIX9bA5qFbM9S12mq-GDhAuyc4swSd68pXAA--"/>
-<div>
-<div class="font-title-md text-body-lg text-on-surface">Budi Santoso</div>
-<div class="font-body-sm text-body-sm text-outline">Laki-laki, 34 thn</div>
-</div>
-</div>
-</td>
-<td class="px-6 py-4">
-<div class="font-body-lg text-body-lg text-on-surface">SOC-02</div>
-<div class="font-body-sm text-body-sm text-outline">ID: ALM-2024-089</div>
-</td>
-<td class="px-6 py-4">
-<div class="w-full bg-surface-container-highest rounded-full h-2 mb-1">
-<div class="bg-primary h-2 rounded-full" style="width: 60%"></div>
-</div>
-<span class="text-[10px] font-bold text-primary uppercase">60% Proses</span>
-</td>
-<td class="px-6 py-4">
-<span class="px-3 py-1 rounded-full bg-[#D4EDDA] text-[#155724] font-label-md text-[11px] flex items-center w-fit gap-1">
-<span class="material-symbols-outlined text-[14px]">check_circle</span>
+                            </td>
+                            <td class="px-6 py-4 text-right">
+                                <button class="text-primary hover:underline font-label-md text-label-md">Detail</button>
+                            </td>
+                        </tr>
+                        <!-- Row 3 -->
+                        <tr class="hover:bg-primary/5 transition-colors cursor-pointer">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-4">
+                                    <img class="w-10 h-10 rounded-full object-cover border border-outline-variant"
+                                        data-alt="A younger Indonesian man in his 30s, dressed in a professional green shirt. He looks reliable and energetic. The image style is bright, minimal, and high-quality, fitting a clean digital administration interface."
+                                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuDY098WS-DIExRNFBe551LE0fRLm-HXi2Sos9n7lYnwRXlhBek-tMtfwxCvG0unl3FkEXDgmTnYlJ62yQHNAciXGmQEKSNCy1BNtOD82MhM2JOlVua1g9DHBC39qTeTIpcWfZDRr4mYqm3XbMfAbheo99nOg8AAD4SgJ3I_DPwB0jC9gPxPwuEjmb_zT2UEdw6kf2zUY_gRVorEQIbLptjBZaIVl0PK4cg5sv9fOwNIX9bA5qFbM9S12mq-GDhAuyc4swSd68pXAA--" />
+                                    <div>
+                                        <div class="font-title-md text-body-lg text-on-surface">Budi Santoso</div>
+                                        <div class="font-body-sm text-body-sm text-outline">Laki-laki, 34 thn</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="font-body-lg text-body-lg text-on-surface">SOC-02</div>
+                                <div class="font-body-sm text-body-sm text-outline">ID: ALM-2024-089</div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="w-full bg-surface-container-highest rounded-full h-2 mb-1">
+                                    <div class="bg-primary h-2 rounded-full" style="width: 60%"></div>
+                                </div>
+                                <span class="text-[10px] font-bold text-primary uppercase">60% Proses</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span
+                                    class="px-3 py-1 rounded-full bg-[#D4EDDA] text-[#155724] font-label-md text-[11px] flex items-center w-fit gap-1">
+                                    <span class="material-symbols-outlined text-[14px]">check_circle</span>
                                     Sehat
                                 </span>
-</td>
-<td class="px-6 py-4 text-right">
-<button class="text-primary hover:underline font-label-md text-label-md">Detail</button>
-</td>
-</tr>
-</tbody>
-</table>
-<div class="p-4 bg-surface-container-low border-t border-outline-variant flex justify-between items-center">
-<span class="font-body-sm text-body-sm text-on-surface-variant">Menampilkan 3 dari 1,240 jamaah</span>
-<div class="flex gap-2">
-<button class="p-2 border border-outline-variant rounded hover:bg-surface-container disabled:opacity-50" disabled=""><span class="material-symbols-outlined">chevron_left</span></button>
-<button class="p-2 border border-outline-variant rounded hover:bg-surface-container"><span class="material-symbols-outlined">chevron_right</span></button>
-</div>
-</div>
-</div>
-</div>
-<!-- Right Side: Detailed Summary Pane -->
-<aside class="w-full md:w-[400px] bg-white border-l border-outline-variant p-6 space-y-8 overflow-y-auto">
-<!-- Selected Pilgrim Profile -->
-<div class="text-center">
-<div class="relative inline-block mb-4">
-<img class="w-24 h-24 rounded-2xl object-cover border-4 border-primary/10" data-alt="A professional portrait of an elderly Indonesian man in his 60s with a warm smile, wearing a white koko shirt. The background is a soft, blurred studio setting with warm, clean lighting that evokes a sense of tranquility and wisdom." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDXMz205dLxKrzd3zxSdN_273G8OsDMLnqOcmW421it0_oo7FOrPrhorSbPAdxooZp--oRNZ_i57smfV394tMUzmfUdIWbGMHk_xR7H5aGa4XUcCGqJQE6btdAVKY0ISsI-uJMUExTgNMmJGpQLsIvbS_E4gzOjzApBZeJtUKE6XyWXtgrSnU5-OdhPiQcGn1IIJKjV5gl_x4nY-SIXFP359EYVSYQ-94ROCUaz-83Q-gJ8yEqKtr50vaphVl4fu8xFz2Yr6U4h5T7_"/>
-<span class="absolute bottom-0 right-0 bg-error border-2 border-white w-5 h-5 rounded-full flex items-center justify-center" title="Butuh Perhatian">
-<span class="material-symbols-outlined text-[12px] text-white" style="font-variation-settings: 'FILL' 1;">priority_high</span>
-</span>
-</div>
-<h3 class="font-headline-lg text-title-md text-primary">Ahmad Hidayat</h3>
-<p class="font-label-md text-label-md text-outline uppercase tracking-widest">Kloter SOC-01 • Reg: 1200394821</p>
-</div>
-<!-- Stats/Metrics -->
-<div class="grid grid-cols-2 gap-4">
-<div class="p-4 bg-surface-container-low rounded-xl text-center border border-outline-variant/30">
-<p class="font-label-md text-label-md text-on-surface-variant mb-1">Riwayat Medis</p>
-<p class="font-title-md text-body-lg text-error font-bold">Hipertensi</p>
-</div>
-<div class="p-4 bg-surface-container-low rounded-xl text-center border border-outline-variant/30">
-<p class="font-label-md text-label-md text-on-surface-variant mb-1">Vaksinasi</p>
-<p class="font-title-md text-body-lg text-[#155724] font-bold">Lengkap</p>
-</div>
-</div>
-<!-- Documents Checklist -->
-<div>
-<h4 class="font-title-md text-body-lg text-on-surface mb-4 border-b border-outline-variant pb-2">Status Dokumen</h4>
-<ul class="space-y-4">
-<li class="flex items-center justify-between">
-<div class="flex items-center gap-3">
-<div class="w-8 h-8 rounded-lg bg-[#D4EDDA] flex items-center justify-center">
-<span class="material-symbols-outlined text-[#155724] text-[18px]">verified_user</span>
-</div>
-<span class="font-body-lg text-body-lg text-on-surface">Paspor &amp; Visa</span>
-</div>
-<span class="font-label-md text-label-md text-[#155724] font-bold">TERBIT</span>
-</li>
-<li class="flex items-center justify-between">
-<div class="flex items-center gap-3">
-<div class="w-8 h-8 rounded-lg bg-[#D4EDDA] flex items-center justify-center">
-<span class="material-symbols-outlined text-[#155724] text-[18px]">vaccines</span>
-</div>
-<span class="font-body-lg text-body-lg text-on-surface">Buku Kuning (ICV)</span>
-</div>
-<span class="font-label-md text-label-md text-[#155724] font-bold">LENGKAP</span>
-</li>
-<li class="flex items-center justify-between">
-<div class="flex items-center gap-3">
-<div class="w-8 h-8 rounded-lg bg-error-container/40 flex items-center justify-center">
-<span class="material-symbols-outlined text-error text-[18px]">pending_actions</span>
-</div>
-<span class="font-body-lg text-body-lg text-on-surface">Pemeriksaan Tahap II</span>
-</div>
-<span class="font-label-md text-label-md text-error font-bold">BELUM</span>
-</li>
-</ul>
-</div>
-<!-- Health Snapshot Card -->
-<div class="bg-primary text-on-primary p-6 rounded-2xl space-y-4 shadow-lg shadow-primary/20">
-<div class="flex justify-between items-center">
-<h4 class="font-title-md text-body-lg font-bold">Pantauan Terakhir</h4>
-<span class="bg-white/20 px-2 py-1 rounded text-[10px] font-bold">12 MENIT LALU</span>
-</div>
-<div class="flex justify-around items-center py-2">
-<div class="text-center">
-<span class="material-symbols-outlined text-[32px] block mb-1">favorite</span>
-<p class="font-title-md text-title-md">88</p>
-<p class="font-label-md text-[10px] opacity-80 uppercase">Heart Rate</p>
-</div>
-<div class="h-10 w-[1px] bg-white/20"></div>
-<div class="text-center">
-<span class="material-symbols-outlined text-[32px] block mb-1">thermostat</span>
-<p class="font-title-md text-title-md">36.5°</p>
-<p class="font-label-md text-[10px] opacity-80 uppercase">Suhu</p>
-</div>
-</div>
-<button class="w-full py-2 bg-white text-primary rounded-xl font-bold font-label-md text-label-md hover:bg-white/90 transition-colors">
+                            </td>
+                            <td class="px-6 py-4 text-right">
+                                <button class="text-primary hover:underline font-label-md text-label-md">Detail</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div
+                    class="p-4 bg-surface-container-low border-t border-outline-variant flex justify-between items-center">
+                    <span class="font-body-sm text-body-sm text-on-surface-variant">Menampilkan 3 dari 1,240
+                        jamaah</span>
+                    <div class="flex gap-2">
+                        <button
+                            class="p-2 border border-outline-variant rounded hover:bg-surface-container disabled:opacity-50"
+                            disabled=""><span class="material-symbols-outlined">chevron_left</span></button>
+                        <button class="p-2 border border-outline-variant rounded hover:bg-surface-container"><span
+                                class="material-symbols-outlined">chevron_right</span></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Right Side: Detailed Summary Pane -->
+        <aside class="w-full md:w-[400px] bg-white border-l border-outline-variant p-6 space-y-8 overflow-y-auto">
+            <!-- Selected Pilgrim Profile -->
+            <div class="text-center">
+                <div class="relative inline-block mb-4">
+                    <img class="w-24 h-24 rounded-2xl object-cover border-4 border-primary/10"
+                        data-alt="A professional portrait of an elderly Indonesian man in his 60s with a warm smile, wearing a white koko shirt. The background is a soft, blurred studio setting with warm, clean lighting that evokes a sense of tranquility and wisdom."
+                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuDXMz205dLxKrzd3zxSdN_273G8OsDMLnqOcmW421it0_oo7FOrPrhorSbPAdxooZp--oRNZ_i57smfV394tMUzmfUdIWbGMHk_xR7H5aGa4XUcCGqJQE6btdAVKY0ISsI-uJMUExTgNMmJGpQLsIvbS_E4gzOjzApBZeJtUKE6XyWXtgrSnU5-OdhPiQcGn1IIJKjV5gl_x4nY-SIXFP359EYVSYQ-94ROCUaz-83Q-gJ8yEqKtr50vaphVl4fu8xFz2Yr6U4h5T7_" />
+                    <span
+                        class="absolute bottom-0 right-0 bg-error border-2 border-white w-5 h-5 rounded-full flex items-center justify-center"
+                        title="Butuh Perhatian">
+                        <span class="material-symbols-outlined text-[12px] text-white"
+                            style="font-variation-settings: 'FILL' 1;">priority_high</span>
+                    </span>
+                </div>
+                <h3 class="font-headline-lg text-title-md text-primary">Ahmad Hidayat</h3>
+                <p class="font-label-md text-label-md text-outline uppercase tracking-widest">Kloter SOC-01 • Reg:
+                    1200394821</p>
+            </div>
+            <!-- Stats/Metrics -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="p-4 bg-surface-container-low rounded-xl text-center border border-outline-variant/30">
+                    <p class="font-label-md text-label-md text-on-surface-variant mb-1">Riwayat Medis</p>
+                    <p class="font-title-md text-body-lg text-error font-bold">Hipertensi</p>
+                </div>
+                <div class="p-4 bg-surface-container-low rounded-xl text-center border border-outline-variant/30">
+                    <p class="font-label-md text-label-md text-on-surface-variant mb-1">Vaksinasi</p>
+                    <p class="font-title-md text-body-lg text-[#155724] font-bold">Lengkap</p>
+                </div>
+            </div>
+            <!-- Documents Checklist -->
+            <div>
+                <h4 class="font-title-md text-body-lg text-on-surface mb-4 border-b border-outline-variant pb-2">Status
+                    Dokumen</h4>
+                <ul class="space-y-4">
+                    <li class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-[#D4EDDA] flex items-center justify-center">
+                                <span class="material-symbols-outlined text-[#155724] text-[18px]">verified_user</span>
+                            </div>
+                            <span class="font-body-lg text-body-lg text-on-surface">Paspor &amp; Visa</span>
+                        </div>
+                        <span class="font-label-md text-label-md text-[#155724] font-bold">TERBIT</span>
+                    </li>
+                    <li class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-[#D4EDDA] flex items-center justify-center">
+                                <span class="material-symbols-outlined text-[#155724] text-[18px]">vaccines</span>
+                            </div>
+                            <span class="font-body-lg text-body-lg text-on-surface">Buku Kuning (ICV)</span>
+                        </div>
+                        <span class="font-label-md text-label-md text-[#155724] font-bold">LENGKAP</span>
+                    </li>
+                    <li class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-error-container/40 flex items-center justify-center">
+                                <span class="material-symbols-outlined text-error text-[18px]">pending_actions</span>
+                            </div>
+                            <span class="font-body-lg text-body-lg text-on-surface">Pemeriksaan Tahap II</span>
+                        </div>
+                        <span class="font-label-md text-label-md text-error font-bold">BELUM</span>
+                    </li>
+                </ul>
+            </div>
+            <!-- Health Snapshot Card -->
+            <div class="bg-primary text-on-primary p-6 rounded-2xl space-y-4 shadow-lg shadow-primary/20">
+                <div class="flex justify-between items-center">
+                    <h4 class="font-title-md text-body-lg font-bold">Pantauan Terakhir</h4>
+                    <span class="bg-white/20 px-2 py-1 rounded text-[10px] font-bold">12 MENIT LALU</span>
+                </div>
+                <div class="flex justify-around items-center py-2">
+                    <div class="text-center">
+                        <span class="material-symbols-outlined text-[32px] block mb-1">favorite</span>
+                        <p class="font-title-md text-title-md">88</p>
+                        <p class="font-label-md text-[10px] opacity-80 uppercase">Heart Rate</p>
+                    </div>
+                    <div class="h-10 w-[1px] bg-white/20"></div>
+                    <div class="text-center">
+                        <span class="material-symbols-outlined text-[32px] block mb-1">thermostat</span>
+                        <p class="font-title-md text-title-md">36.5°</p>
+                        <p class="font-label-md text-[10px] opacity-80 uppercase">Suhu</p>
+                    </div>
+                </div>
+                <button
+                    class="w-full py-2 bg-white text-primary rounded-xl font-bold font-label-md text-label-md hover:bg-white/90 transition-colors">
                     HUBUNGI PETUGAS LAPANGAN
                 </button>
-</div>
-<!-- Action Buttons -->
-<div class="pt-4 flex flex-col gap-3">
-<button class="w-full border border-primary text-primary py-3 rounded-xl font-bold font-label-md text-label-md hover:bg-primary/5 transition-colors">
+            </div>
+            <!-- Action Buttons -->
+            <div class="pt-4 flex flex-col gap-3">
+                <button
+                    class="w-full border border-primary text-primary py-3 rounded-xl font-bold font-label-md text-label-md hover:bg-primary/5 transition-colors">
                     CETAK KARTU JAMAHAH
                 </button>
-<button class="w-full text-on-surface-variant py-3 font-label-md text-label-md hover:text-on-surface transition-colors flex items-center justify-center gap-2">
-<span class="material-symbols-outlined text-[18px]">history</span>
+                <button
+                    class="w-full text-on-surface-variant py-3 font-label-md text-label-md hover:text-on-surface transition-colors flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-[18px]">history</span>
                     Lihat Histori Aktivitas
                 </button>
-</div>
-</aside>
-</main>
-<!-- Interactive Layer -->
-<script>
+            </div>
+        </aside>
+    </main>
+    <!-- Interactive Layer -->
+    <script>
         // Micro-interaction for table rows
         document.querySelectorAll('tbody tr').forEach(row => {
             row.addEventListener('click', () => {
@@ -409,14 +461,14 @@
                     r.classList.remove('bg-primary/5');
                     r.querySelector('div.text-primary')?.classList.replace('text-primary', 'text-on-surface');
                 });
-                
+
                 // Set active class
                 row.classList.add('bg-primary/5');
                 const nameDiv = row.querySelector('div.text-on-surface');
                 if (nameDiv) {
                     nameDiv.classList.replace('text-on-surface', 'text-primary');
                 }
-                
+
                 // Animation for sidebar change
                 const sidebar = document.querySelector('aside');
                 sidebar.style.opacity = '0.5';
@@ -426,4 +478,6 @@
             });
         });
     </script>
-</body></html>
+</body>
+
+</html>

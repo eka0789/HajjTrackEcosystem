@@ -9,7 +9,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <header className="sticky top-0 z-50 flex items-center justify-between px-10 py-4 w-full bg-primary-container text-white border-b border-outline-variant/20">
         <div className="flex items-center gap-8">
           <h1 className="text-title-md font-title-md font-bold text-white">
-            LogisHajj — KBIH Al-Amin Semarang
+            LogisHajj — KBIH Al-Amin
           </h1>
           <nav className="hidden md:flex items-center gap-6">
             <Link href="/admin" className="text-white border-b-2 border-white pb-1 font-bold font-label-md text-label-md">
@@ -61,7 +61,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <span className="material-symbols-outlined text-[20px]">verified_user</span>
             <span>Sistem Monitoring LogisHajj Versi 4.2.1-Live</span>
           </div>
-          <p>© 2024 KBIH Al-Amin Semarang. Dipantau oleh Pusat Komando Haji Indonesia.</p>
+          <p>© 2026 KBIH Al-Amin. Dipantau oleh Pusat Komando Haji Indonesia.</p>
         </div>
       </footer>
     </div>
