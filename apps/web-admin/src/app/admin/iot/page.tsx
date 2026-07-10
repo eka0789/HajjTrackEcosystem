@@ -1,6 +1,7 @@
 import React from 'react';
 import { createClient } from '@/utils/supabase/server';
 import IotTable from './IotTable';
+import MapPreview from '@/components/MapPreview';
 
 export default async function IotDashboardPage() {
   const supabase = createClient();
@@ -93,10 +94,9 @@ export default async function IotDashboardPage() {
 
       {/* Map & Action Area */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
-        {/* Interactive Map (Simulated) */}
+        {/* Interactive Map */}
         <div className="xl:col-span-9 bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden relative min-h-[500px] shadow-sm">
-          <div className="absolute inset-0 bg-[radial-gradient(#0f6e56_1px,transparent_1px)] [background-size:24px_24px] bg-surface-container-low opacity-40"></div>
-          <div className="absolute inset-0 w-full h-full bg-[#e5eadd] flex items-center justify-center grayscale opacity-30 bg-[url('https://www.transparenttextures.com/patterns/cartographer.png')]"></div>
+          <MapPreview />
           
           {/* UI Overlays for Map */}
           <div className="absolute top-4 left-4 z-10 flex flex-col gap-2">
@@ -125,18 +125,6 @@ export default async function IotDashboardPage() {
             </button>
           </div>
           
-          {/* Clustered Data Points (Simulated) */}
-          <div className="absolute inset-0 pointer-events-none">
-            <div className="absolute top-[40%] left-[50%] w-6 h-6 bg-primary/40 rounded-full flex items-center justify-center border border-primary/60">
-              <div className="w-2 h-2 bg-primary rounded-full"></div>
-            </div>
-            <div className="absolute top-[42%] left-[48%] w-8 h-8 bg-primary/20 rounded-full flex items-center justify-center border border-primary/30">
-              <div className="w-2 h-2 bg-primary rounded-full"></div>
-            </div>
-            <div className="absolute top-[38%] left-[52%] w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center border border-primary/20">
-              <span className="text-[10px] font-bold text-primary">{deviceList.length}</span>
-            </div>
-          </div>
         </div>
         
         {/* Action Panel */}

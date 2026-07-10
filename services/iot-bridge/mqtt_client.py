@@ -39,7 +39,7 @@ def on_message(client, userdata, msg):
                     supabase_client.table('iot_devices').update({
                         'battery_level': payload.get('battery'),
                         'last_location_name': f"Lat: {payload.get('location', {}).get('lat')}, Lng: {payload.get('location', {}).get('lng')}"
-                    }).eq('id', payload.get('device_id')).execute()
+                    }).eq('device_mac', payload.get('device_id')).execute()
                 except Exception as db_e:
                     logger.error(f"Gagal update telemetry ke Supabase: {db_e}")
 
@@ -47,7 +47,7 @@ def on_message(client, userdata, msg):
             logger.warning(f"🚨 PANIC BUTTON DITEKAN! Device: {payload.get('device_id')}")
             # Dapatkan informasi jamaah_id dan tenant_id dari tabel iot_devices
             try:
-                device_res = supabase_client.table('iot_devices').select('*').eq('id', payload.get('device_id')).execute()
+                device_res = supabase_client.table('iot_devices').select('*').eq('device_mac', payload.get('device_id')).execute()
                 if device_res.data and len(device_res.data) > 0:
                     device_info = device_res.data[0]
                     jamaah_id = device_info.get('jamaah_id')
@@ -68,7 +68,7 @@ def on_message(client, userdata, msg):
                         }).execute()
                         
                         # Set is_panic = True di iot_devices
-                        supabase_client.table('iot_devices').update({'is_panic': True}).eq('id', payload.get('device_id')).execute()
+                        supabase_client.table('iot_devices').update({'is_panic': True}).eq('device_mac', payload.get('device_id')).execute()
                 else:
                     logger.warning(f"Device ID {payload.get('device_id')} tidak ditemukan di database.")
             except Exception as db_e:

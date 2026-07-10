@@ -3,6 +3,7 @@ import { createClient } from '@/utils/supabase/server';
 import IncidentCard from './IncidentCard';
 import BroadcastForm from './BroadcastForm';
 import DashboardTableActions from './DashboardTableActions';
+import MapPreview from '@/components/MapPreview';
 
 
 export default async function AdminDashboardPage() {
@@ -256,9 +257,7 @@ export default async function AdminDashboardPage() {
 
           {/* IoT Map Preview (Bonus) */}
           <div className="bg-surface border border-outline-variant rounded-xl p-6 h-[300px] relative overflow-hidden flex flex-col justify-end">
-            <div className="absolute inset-0 w-full h-full bg-surface-variant opacity-30 flex items-center justify-center">
-              <span className="material-symbols-outlined text-[150px] text-outline">map</span>
-            </div>
+            <MapPreview />
             <div className="relative z-10 bg-white/90 backdrop-blur-sm p-4 rounded-lg border border-outline-variant inline-flex items-center gap-4 max-w-fit">
               <div className="flex items-center gap-2">
                 <span className="flex h-3 w-3 rounded-full bg-primary"></span>
