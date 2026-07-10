@@ -46,7 +46,7 @@ def get_dashboard(current_user: UserSchema = Depends(get_current_user)):
     
     # 1. Fetch profil
     response = supabase_client.table("jamaah_profiles").select("*, users(full_name, email)").eq("id", jamaah_id).single().execute()
-    jamaah = response.data
+    jamaah = response.data or {}
     
     # 2. Fetch device info
     device_response = supabase_client.table("iot_devices").select("*").eq("jamaah_id", jamaah_id).execute()
@@ -65,7 +65,7 @@ def get_dashboard(current_user: UserSchema = Depends(get_current_user)):
         "success": True,
         "data": {
             "profil": {
-                "nama": jamaah.get("users", {}).get("full_name", "Unknown"),
+                "nama": (jamaah.get("users") or {}).get("full_name", "Unknown") if isinstance(jamaah.get("users"), dict) else "Unknown",
                 "nomor_porsi": jamaah.get("nomor_porsi"),
                 "provinsi": jamaah.get("provinsi"),
                 "status_perjalanan": jamaah.get("status_perjalanan")

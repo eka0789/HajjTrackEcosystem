@@ -2,6 +2,7 @@ import React from 'react';
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 import ArmadaList from './ArmadaList';
+import ArmadaMapPreview from '@/components/ArmadaMapPreview';
 
 export const dynamic = 'force-dynamic';
 
@@ -148,17 +149,7 @@ export default async function ArmadaPage() {
               <button className="text-primary text-label-md font-bold hover:underline">Full Screen</button>
             </div>
             <div className="h-64 relative bg-surface-container">
-              <div className="w-full h-full bg-[#e5eadd] flex items-center justify-center relative">
-                <div className="w-full h-full opacity-30 bg-[url('https://www.transparenttextures.com/patterns/cartographer.png')] absolute inset-0"></div>
-                <span className="absolute material-symbols-outlined text-[100px] text-primary/10">map</span>
-                
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="bg-white px-4 py-2 rounded-full border border-primary shadow-lg flex items-center gap-2">
-                    <span className="w-2 h-2 bg-primary rounded-full animate-pulse"></span>
-                    <span className="text-body-sm font-bold text-primary">Monitoring Jalur Aktif</span>
-                  </div>
-                </div>
-              </div>
+              <ArmadaMapPreview />
             </div>
           </div>
         </div>
