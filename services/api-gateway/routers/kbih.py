@@ -55,11 +55,11 @@ def get_jamaah_list(admin: UserSchema = Depends(verify_kbih_admin)):
 @router.get("/jamaah/{jamaah_id}")
 def get_jamaah_detail(jamaah_id: str, admin: UserSchema = Depends(verify_kbih_admin)):
     tenant_id = admin.tenant_id
-    res = supabase_client.table("jamaah_profiles").select("*, users(full_name, email, phone)").eq("id", jamaah_id).eq("tenant_id", tenant_id).single().execute()
+    res = supabase_client.table("jamaah_profiles").select("*, users(full_name, email, phone)").eq("id", jamaah_id).eq("tenant_id", tenant_id).execute()
     if not res.data:
         raise HTTPException(status_code=404, detail="Jamaah tidak ditemukan di KBIH ini")
         
-    return {"success": True, "data": res.data}
+    return {"success": True, "data": res.data[0]}
 
 @router.get("/incidents")
 def get_incidents(admin: UserSchema = Depends(verify_kbih_admin)):

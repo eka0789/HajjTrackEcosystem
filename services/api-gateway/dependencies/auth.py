@@ -37,8 +37,8 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Security(securi
         role = user.user_metadata.get("role", "jamaah")
         
         # Fetch tambahan tenant_id dari tabel public.users (karena auth.users mungkin tidak punya)
-        user_record = supabase_client.table("users").select("tenant_id").eq("id", user.id).single().execute()
-        tenant_id = user_record.data.get("tenant_id") if user_record.data else None
+        user_record = supabase_client.table("users").select("tenant_id").eq("id", user.id).execute()
+        tenant_id = user_record.data[0].get("tenant_id") if user_record.data else None
         
         return UserSchema(
             id=user.id,
