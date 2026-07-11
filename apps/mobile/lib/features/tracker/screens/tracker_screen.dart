@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../../core/theme/app_theme.dart';
 
 class TrackerScreen extends StatelessWidget {
@@ -155,35 +157,50 @@ class TrackerScreen extends StatelessWidget {
             ),
           ),
           const Divider(height: 1, thickness: 1),
-          // Map Placeholder
-          Container(
-            height: 200,
+          // Live Map
+          SizedBox(
+            height: 250,
             width: double.infinity,
-            color: AppTheme.primaryFixed.withValues(alpha: 0.2),
             child: Stack(
               children: [
-                Center(
-                  child: Icon(Icons.map, size: 80, color: AppTheme.primary.withValues(alpha: 0.1)),
-                ),
-                // User Pin
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryContainer,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 4),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.2),
-                          blurRadius: 8,
-                          offset: const Offset(0, 4),
+                FlutterMap(
+                  options: const MapOptions(
+                    initialCenter: LatLng(21.4225, 39.8262), // Masjidil Haram
+                    initialZoom: 15.0,
+                    interactionOptions: InteractionOptions(
+                      flags: InteractiveFlag.all,
+                    ),
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'com.hajjtrack.mobile',
+                    ),
+                    MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: const LatLng(21.4225, 39.8262),
+                          width: 40,
+                          height: 40,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryContainer,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 3),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.3),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(Icons.person, color: Colors.white, size: 24),
+                          ),
                         ),
                       ],
                     ),
-                    child: const Icon(Icons.person, color: Colors.white, size: 20),
-                  ),
+                  ],
                 ),
                 // Overlay Info
                 Positioned(
