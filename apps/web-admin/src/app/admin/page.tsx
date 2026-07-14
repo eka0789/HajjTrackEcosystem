@@ -4,7 +4,10 @@ import IncidentCard from './IncidentCard';
 import BroadcastForm from './BroadcastForm';
 import DashboardTableActions from './DashboardTableActions';
 import MapPreview from '@/components/MapPreview';
+import AutoRefresh from '@/components/AutoRefresh';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export default async function AdminDashboardPage() {
   // Inisialisasi Supabase Server Client
@@ -34,6 +37,8 @@ export default async function AdminDashboardPage() {
       status,
       deskripsi,
       lokasi_nama,
+      lokasi_lat,
+      lokasi_lng,
       created_at,
       jamaah_profiles!inner ( users!inner(full_name) )
     `)
@@ -70,6 +75,7 @@ export default async function AdminDashboardPage() {
 
   return (
     <>
+      <AutoRefresh intervalMs={3000} />
       <div className="flex justify-between items-center mb-2">
         <div>
           <h2 className="text-headline-lg font-headline-lg font-bold text-on-surface">Overview Hari Ini</h2>
@@ -257,7 +263,7 @@ export default async function AdminDashboardPage() {
 
           {/* IoT Map Preview (Bonus) */}
           <div className="bg-surface border border-outline-variant rounded-xl p-6 h-[300px] relative overflow-hidden flex flex-col justify-end">
-            <MapPreview />
+            <MapPreview incidents={incidents} />
             <div className="relative z-10 bg-white/90 backdrop-blur-sm p-4 rounded-lg border border-outline-variant inline-flex items-center gap-4 max-w-fit">
               <div className="flex items-center gap-2">
                 <span className="flex h-3 w-3 rounded-full bg-primary"></span>

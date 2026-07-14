@@ -9,7 +9,7 @@ const MapContainer = dynamic(() => import('react-leaflet').then(mod => mod.MapCo
 const TileLayer = dynamic(() => import('react-leaflet').then(mod => mod.TileLayer), { ssr: false });
 const Marker = dynamic(() => import('react-leaflet').then(mod => mod.Marker), { ssr: false });
 
-export default function MapPreview() {
+export default function MapPreview({ incidents = [] }: { incidents?: any[] }) {
   const [L, setL] = useState<any>(null);
 
   useEffect(() => {
@@ -72,8 +72,14 @@ export default function MapPreview() {
         <Marker position={[21.4235, 39.8275]} icon={dekatIcon} />
         <Marker position={[21.4220, 39.8280]} icon={dekatIcon} />
 
-        {/* Separated marker blinking */}
-        <Marker position={[21.4180, 39.8200]} icon={terpisahIcon} />
+        {/* Separated marker blinking based on dynamic incidents */}
+        {incidents.filter(inc => inc.jenis === 'panic').map((inc, i) => (
+          <Marker 
+            key={i} 
+            position={[inc.lokasi_lat || 21.4180, inc.lokasi_lng || 39.8200]} 
+            icon={terpisahIcon} 
+          />
+        ))}
       </MapContainer>
     </div>
   );
