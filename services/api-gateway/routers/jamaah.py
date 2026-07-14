@@ -60,6 +60,7 @@ def get_dashboard(current_user: UserSchema = Depends(get_current_user)):
     if devices and len(devices) > 0:
         device_info = {
             "terpasang": True,
+            "device_id": devices[0].get("device_mac"),
             "baterai": devices[0].get("battery_level"),
             "status": devices[0].get("status"),
             "is_panic": devices[0].get("is_panic")
@@ -69,6 +70,7 @@ def get_dashboard(current_user: UserSchema = Depends(get_current_user)):
         "success": True,
         "data": {
             "profil": {
+                "id": jamaah.get("id"),
                 "nama": (jamaah.get("users") or {}).get("full_name", "Unknown") if isinstance(jamaah.get("users"), dict) else "Unknown",
                 "nomor_porsi": jamaah.get("nomor_porsi"),
                 "provinsi": jamaah.get("provinsi"),

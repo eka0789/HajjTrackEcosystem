@@ -510,8 +510,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const SnackBar(content: Text('Mengirim sinyal SOS...')),
               );
 
-              final deviceId = dashboardData?['iot']?['device_id'] ?? 'GL-1029'; // Mock ID
-              final jamaahId = dashboardData?['profil']?['id'] ?? '0a53b2be-28d8-4682-9ed8-f8674d81cd2e';
+              final deviceId = dashboardData?['iot']?['device_id'] ?? 'AA:BB:CC:DD:EE:01'; // Fallback to seed data
+              final jamaahId = dashboardData?['profil']?['id'] ?? '22222222-2222-2222-2222-222222222221';
               
               // Kordinat statis sekitar Mina/Makkah untuk keperluan demo
               final success = await ApiClient.sendPanicAlert(deviceId, jamaahId, 21.4225, 39.8262);
