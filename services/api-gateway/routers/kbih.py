@@ -61,10 +61,36 @@ def get_jamaah_detail(jamaah_id: str, admin: UserSchema = Depends(verify_kbih_ad
         
     return {"success": True, "data": res.data[0]}
 
+class IncidentUpdate(BaseModel):
+    status: str = "resolved"
+    resolved_notes: Optional[str] = None
+
 @router.get("/incidents")
 def get_incidents(admin: UserSchema = Depends(verify_kbih_admin)):
     tenant_id = admin.tenant_id
     res = supabase_client.table("incidents").select("*, jamaah_profiles(users(full_name))").eq("tenant_id", tenant_id).order("created_at", desc=True).execute()
+    return {"success": True, "data": res.data}
+
+@router.patch("/incidents/{incident_id}")
+def update_incident(incident_id: str, data: IncidentUpdate, admin: UserSchema = Depends(verify_kbih_admin)):
+    tenant_id = admin.tenant_id
+    inc_res = supabase_client.table("incidents").select("*").eq("id", incident_id).eq("tenant_id", tenant_id).execute()
+    if not inc_res.data:
+        raise HTTPException(status_code=404, detail="Insiden tidak ditemukan")
+    
+    incident = inc_res.data[0]
+    update_payload = {"status": data.status}
+    if data.resolved_notes:
+        update_payload["resolved_notes"] = data.resolved_notes
+    if data.status in ["resolved", "false_alarm"]:
+        from datetime import datetime, timezone
+        update_payload["resolved_at"] = datetime.now(timezone.utc).isoformat()
+        
+    res = supabase_client.table("incidents").update(update_payload).eq("id", incident_id).execute()
+    
+    if data.status in ["resolved", "false_alarm"] and incident.get("jamaah_id"):
+        supabase_client.table("iot_devices").update({"is_panic": False}).eq("jamaah_id", incident.get("jamaah_id")).execute()
+
     return {"success": True, "data": res.data}
 
 @router.post("/broadcast")
