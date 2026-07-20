@@ -1,0 +1,145 @@
+# Environment Variables Reference
+
+Daftar lengkap environment variables per service, sifatnya (secret / public), dan sumbernya. Dokumen ini melengkapi temuan **Fase 0 — Secret Leak** di `implementation_plan.md`.
+
+> ⚠️ **Aturan mutlak:** file `.env` **TIDAK BOLEH** di-commit ke Git. Hanya `.env.example` (nilai placeholder) yang boleh di repo.
+
+---
+
+## 1. Status Saat Ini (per 2026-07-14)
+
+| File | Di-track Git? | Berisi secret? |
+|---|---|---|
+| `services/api-gateway/.env` | ❌ YA (masih ter-track) | ✅ `service_role` |
+| `services/iot-bridge/.env` | ❌ YA (masih ter-track) | ✅ `service_role` |
+| `apps/web-admin/.env` | ❌ YA (masih ter-track) | ⚠️ `anon` (publik, tapi tetap jangan di-commit) |
+| `services/iot-bridge/.env.example` | ✅ Ada | placeholder |
+| `services/api-gateway/.env.example` | ❌ Belum ada | - |
+| `apps/web-admin/.env.example` | ❌ Belum ada | - |
+
+Aksi: lihat Fase 0 di [`production_readiness_checklist.md`](./production_readiness_checklist.md).
+
+---
+
+## 2. `apps/web-admin/.env`
+
+| Var | Wajib | Sifat | Contoh | Catatan |
+|---|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | ✅ | public | `https://xxx.supabase.co` | Diekspos ke browser (prefix `NEXT_PUBLIC_`) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ | public | `eyJ...` | Anon key, aman diekspos **selama RLS aktif & ketat** |
+| `SUPABASE_SERVICE_ROLE_KEY` | opsional | 🔒 secret | `eyJ...` | **Hanya** untuk Server Actions admin; jangan pernah ke browser |
+
+Template `.env.example`:
+```
+NEXT_PUBLIC_SUPABASE_URL="https://your-project.supabase.co"
+NEXT_PUBLIC_SUPABASE_ANON_KEY="your-anon-key"
+# Optional, only if Server Actions need admin bypass:
+# SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
+```
+
+---
+
+## 3. `services/api-gateway/.env`
+
+| Var | Wajib | Sifat | Contoh | Catatan |
+|---|---|---|---|---|
+| `SUPABASE_URL` | ✅ | internal | `https://xxx.supabase.co` | - |
+| `SUPABASE_SERVICE_ROLE_KEY` | ✅ | 🔒 secret | `eyJ...` | Full admin, bypass RLS. Target: ganti dengan anon+JWT user bila memungkinkan |
+| `MQTT_BROKER_HOST` | opsional | internal | `localhost` | Jika gateway publish ke MQTT |
+| `MQTT_BROKER_PORT` | opsional | internal | `1883` | - |
+| `CORS_ORIGINS` | opsional | internal | `http://localhost:3000` | Web admin origin |
+
+Template `.env.example`:
+```
+SUPABASE_URL="https://your-project.supabase.co"
+SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
+MQTT_BROKER_HOST="localhost"
+MQTT_BROKER_PORT="1883"
+CORS_ORIGINS="http://localhost:3000"
+```
+
+---
+
+## 4. `services/iot-bridge/.env`
+
+| Var | Wajib | Sifat | Contoh | Catatan |
+|---|---|---|---|---|
+| `SUPABASE_URL` | ✅ | internal | `https://xxx.supabase.co` | - |
+| `SUPABASE_SERVICE_ROLE_KEY` | ✅ | 🔒 secret | `eyJ...` | Untuk insert telemetry/panic |
+| `MQTT_BROKER_HOST` | ✅ | internal | `localhost` | Mosquitto |
+| `MQTT_BROKER_PORT` | ✅ | internal | `1883` | - |
+| `MQTT_USERNAME` | opsional | 🔒 secret | `hajj` | Target: wajib di produksi |
+| `MQTT_PASSWORD` | opsional | 🔒 secret | `***` | Target: wajib di produksi |
+| `MQTT_USE_TLS` | opsional | internal | `false` | `true` di produksi |
+
+Template (sudah ada `services/iot-bridge/.env.example`):
+```
+SUPABASE_URL="https://your-project.supabase.co"
+SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
+MQTT_BROKER_HOST="localhost"
+MQTT_BROKER_PORT="1883"
+```
+
+---
+
+## 5. `apps/mobile` (Flutter)
+
+Mobile app memanggil `api-gateway` & Supabase. Konfigurasi via kode (tidak pakai `.env` native saat ini). Target: gunakan `--dart-define` atau `flutter_dotenv`.
+
+```bash
+flutter run \
+  --dart-define=API_BASE_URL=http://10.0.2.2:8001 \
+  --dart-define=SUPABASE_URL=https://xxx.supabase.co \
+  --dart-define=SUPABASE_ANON_KEY=eyJ...
+```
+
+| Var | Sifat | Catatan |
+|---|---|---|
+| `API_BASE_URL` | public | Base URL api-gateway |
+| `SUPABASE_URL` | public | - |
+| `SUPABASE_ANON_KEY` | public | Anon only |
+
+---
+
+## 6. `.gitignore` yang Disarankan (root)
+
+```
+# Env files — JANGAN commit
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node
+node_modules/
+.next/
+
+# Flutter
+.dart_tool/
+build/
+
+# OS
+.DS_Store
+Thumbs.db
+```
+
+> Catatan: pola `.env*` di-reject kecuali `.env.example` (dengan `!.env.example`).
+
+## 7. Manajemen Secret di Produksi
+
+- **Vercel** (web-admin): Project Settings → Environment Variables.
+- **VPS / Docker** (api-gateway, iot-bridge): file `.env` di server (chmod 600) atau secrets manager.
+- **Supabase**: rotasi key via dashboard bila terindikasi bocor.
+- Jangan simpan secret di CI sebagai plain text — gunakan GitHub Actions Secrets.
+
+## 8. Rotasi Secret
+
+Jika secret terbocor (seperti temuan Fase 0):
+1. Dashboard Supabase → Settings → API → **Reset** key.
+2. Update semua environment yang memakai key lama.
+3. Hapus key lama dari Git history (`git filter-repo`).
+4. Catat insiden di changelog/ops log.
