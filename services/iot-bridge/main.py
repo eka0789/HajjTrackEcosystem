@@ -1,17 +1,23 @@
-from fastapi import FastAPI, BackgroundTasks, HTTPException
+from fastapi import FastAPI, BackgroundTasks, HTTPException, Header, Depends
 from contextlib import asynccontextmanager
 from pydantic import BaseModel
 import time
+import os
 
 # Import MQTT Client
 from mqtt_client import start_mqtt, stop_mqtt, publish_message, TOPIC_PANIC, TOPIC_TELEMETRY
 
+IOT_API_KEY = os.getenv("IOT_API_KEY", "hajjtrack-secret-device-key")
+
+def verify_api_key(x_api_key: str = Header(...)):
+    if x_api_key != IOT_API_KEY:
+        raise HTTPException(status_code=401, detail="Invalid API Key credentials")
+    return x_api_key
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: Mulai MQTT Client saat server FastAPI jalan
     start_mqtt()
     yield
-    # Shutdown: Matikan MQTT Client
     stop_mqtt()
 
 app = FastAPI(
@@ -44,7 +50,7 @@ def health_check():
     return {"status": "ok", "service": "iot-bridge"}
 
 # Endpoint untuk simulasi PUSH Panic Alert dari Mobile App atau Device ke MQTT
-@app.post("/api/v1/iot/panic")
+@app.post("/api/v1/iot/panic", dependencies=[Depends(verify_api_key)])
 def trigger_panic(alert: PanicAlert):
     payload = {
         "event": "panic_button_pressed",
@@ -54,13 +60,11 @@ def trigger_panic(alert: PanicAlert):
         "timestamp": int(time.time())
     }
     
-    # Publish ke Mosquitto MQTT agar didengar oleh Web Admin / Pekerja lainnya
     publish_message(TOPIC_PANIC, payload)
-    
     return {"status": "success", "message": "Panic alert broadcasted to MQTT broker."}
 
 # Endpoint untuk simulasi Telemetry dari IoT Gateway
-@app.post("/api/v1/iot/telemetry")
+@app.post("/api/v1/iot/telemetry", dependencies=[Depends(verify_api_key)])
 def send_telemetry(data: TelemetryData):
     payload = {
         "event": "telemetry_update",
@@ -72,5 +76,4 @@ def send_telemetry(data: TelemetryData):
     }
     
     publish_message(TOPIC_TELEMETRY, payload)
-    
     return {"status": "success", "message": "Telemetry broadcasted to MQTT broker."}

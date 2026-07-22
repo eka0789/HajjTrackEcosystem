@@ -32,9 +32,6 @@ class UpdateCreate(BaseModel):
 
 def get_jamaah_profile_id(user_id: str) -> str:
     # Helper to get jamaah_profile.id from auth users.id
-    if user_id == "22222222-2222-2222-2222-222222222221":
-        return user_id # Dummy token bypass
-
     if not supabase_client:
         raise HTTPException(status_code=500, detail="Database not configured")
     
