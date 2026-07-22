@@ -9,6 +9,8 @@ class AppTheme {
   static const Color secondaryContainer = Color(0xFFFCC340);
   static const Color emergency = Color(0xFFBA1A1A); // Error
   static const Color error = emergency;
+  static const Color errorContainer = Color(0xFFFFDAD6);
+  static const Color onErrorContainer = Color(0xFF410002);
   static const Color success = Color(0xFF16A34A); 
   
   // Neutral Colors

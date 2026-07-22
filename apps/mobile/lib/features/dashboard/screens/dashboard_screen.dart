@@ -63,7 +63,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     final profil = Map<String, dynamic>.from(dashboardData?['profil'] ?? {});
-    final iot = Map<String, dynamic>.from(dashboardData?['iot'] ?? {});
     final estimasi = Map<String, dynamic>.from(dashboardData?['estimasi'] ?? {});
 
     return Scaffold(
@@ -537,8 +536,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               final deviceId = dashboardData?['iot']?['device_id'] ?? 'AA:BB:CC:DD:EE:01'; // Fallback to seed data
               final jamaahId = dashboardData?['profil']?['id'] ?? '22222222-2222-2222-2222-222222222221';
               
-              // Kordinat statis sekitar Mina/Makkah untuk keperluan demo
-              final success = await ApiClient.sendPanicAlert(deviceId, jamaahId, 21.4225, 39.8262);
+              final success = await ApiClient.sendPanicAlert(
+                deviceId: deviceId,
+                jamaahId: jamaahId,
+                lat: 21.4225,
+                lng: 39.8262,
+              );
               
               if (mounted) {
                 if (success) {
