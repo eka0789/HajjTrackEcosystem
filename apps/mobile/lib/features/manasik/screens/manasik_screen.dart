@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/auth_service.dart';
+import 'modul_detail_screen.dart';
 
 class ManasikScreen extends StatefulWidget {
   const ManasikScreen({super.key});
@@ -198,9 +199,20 @@ class _ManasikScreenState extends State<ManasikScreen> {
                       final mod = _modules[index];
                       final isCompleted = mod['is_completed'] == true;
 
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        elevation: 0,
+                      return InkWell(
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => ModulDetailScreen(
+                                judul: mod['judul'] ?? 'Modul Manasik',
+                                deskripsi: mod['deskripsi'] ?? '',
+                              ),
+                            ),
+                          );
+                        },
+                        child: Card(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                           side: BorderSide(
@@ -264,8 +276,9 @@ class _ManasikScreenState extends State<ManasikScreen> {
                             ],
                           ),
                         ),
-                      );
-                    },
+                      ),
+                    );
+                  },
                   ),
                 ],
               ),

@@ -3,6 +3,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/services/auth_service.dart';
 import '../../auth/screens/login_screen.dart';
 import 'dokumen_screen.dart';
+import 'keluarga_screen.dart';
+import 'pusat_bantuan_screen.dart';
 
 class ProfilScreen extends StatefulWidget {
   const ProfilScreen({super.key});
@@ -187,7 +189,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Status: Siap Berangkat (JTG-14)',
+                'Status: Siap Berangkat (Kloter JTG-14)',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: AppTheme.onSurfaceVariant,
                     ),
@@ -206,7 +208,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
         Padding(
           padding: const EdgeInsets.only(left: 4.0, bottom: 8.0),
           child: Text(
-            'PENGATURAN & DOKUMEN',
+            'PENGATURAN & INFORMASI',
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   color: AppTheme.onSurfaceVariant,
                   fontWeight: FontWeight.bold,
@@ -235,43 +237,50 @@ class _ProfilScreenState extends State<ProfilScreen> {
               const Divider(height: 1, indent: 64),
               _buildMenuItem(
                 context,
-                icon: Icons.watch,
-                title: 'Gelang IoT HajjCare-Link',
+                icon: Icons.family_restroom,
+                title: 'Data Keluarga Terhubung',
                 color: AppTheme.primary,
                 onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Gelang HC-GLG-8821 Terhubung')),
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const KeluargaScreen()),
                   );
                 },
               ),
               const Divider(height: 1, indent: 64),
               _buildMenuItem(
                 context,
-                icon: Icons.support_agent,
-                title: 'Kontak Darurat Petugas KBIH',
+                icon: Icons.help_outline,
+                title: 'Pusat Bantuan & FAQ',
                 color: AppTheme.primary,
                 onTap: () {
-                  showModalBottomSheet(
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PusatBantuanScreen()),
+                  );
+                },
+              ),
+              const Divider(height: 1, indent: 64),
+              _buildMenuItem(
+                context,
+                icon: Icons.watch,
+                title: 'Gelang IoT HajjCare-Link',
+                color: AppTheme.primary,
+                onTap: () {
+                  showDialog(
                     context: context,
-                    builder: (ctx) => Container(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
+                    builder: (ctx) => AlertDialog(
+                      title: const Row(
                         children: [
-                          const Text('Kontak Darurat Petugas', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 16),
-                          const ListTile(
-                            leading: Icon(Icons.person, color: AppTheme.primary),
-                            title: Text('Ketua Rombongan (Ustadz Ridwan)'),
-                            subtitle: Text('+966-500-111-222'),
-                          ),
-                          const ListTile(
-                            leading: Icon(Icons.local_hospital, color: Colors.red),
-                            title: Text('Tim Medis Kloter'),
-                            subtitle: Text('+966-500-333-444'),
-                          ),
+                          Icon(Icons.watch, color: AppTheme.primaryContainer),
+                          SizedBox(width: 8),
+                          Text('Gelang HajjCare-Link'),
                         ],
                       ),
+                      content: const Text(
+                        'Device ID: HC-GLG-8821\nMAC Address: 88:21:A4:FE:91\nStatus: Aktif & Terhubung Sinyal GPS/MQTT\nBaterai: 92%',
+                      ),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+                      ],
                     ),
                   );
                 },

@@ -1,89 +1,86 @@
-# Rencana Integrasi & Perbaikan Aplikasi Mobile HajjTrack (Flutter Mobile App)
+# Rencana Overhaul UI/UX & Sub-Halaman Lengkap (Flutter Mobile App)
 
-Dokumen ini berisi rencana aksi untuk menuntaskan integrasi aplikasi mobile **HajjTrack** (`apps/mobile`) dengan **API Gateway** (`services/api-gateway`), **IoT Bridge** (`services/iot-bridge`), dan **Web Admin** (`apps/web-admin`) agar berstatus **100% Production Ready**.
+Dokumen ini berisi rencana aksi untuk menyempurnakan **UI/UX**, menambahkan seluruh sub-halaman yang belum ada, serta memastikan **semua fungsi dan navigasi** pada aplikasi mobile **HajjTrack** (`apps/mobile`) berjalan 100% interaktif tanpa halaman kosong.
 
 ---
 
 ## User Review Required
 
 > [!IMPORTANT]
-> **Poin Utama Integrasi Aplikasi Mobile:**
-> 1. **Pemasangan Alur Login & Session Token:** Menambahkan `LoginScreen` (`lib/features/auth/screens/login_screen.dart`) dan `AuthService` (`SharedPreferences`) untuk menyimpan token otentikasi JWT secara aman.
-> 2. **Koreksi API Client Base URL & Headers:**
->    - `api-gateway` (Port 8000): Untuk endpoint `/auth/login`, `/jamaah/dashboard`, `/jamaah/checklist`, `/jamaah/manasik`, dan `/jamaah/documents`.
->    - `iot-bridge` (Port 8001): Untuk endpoint `/iot/panic` dan `/iot/telemetry` yang membutuhkan header `X-API-Key: hajjtrack-secret-device-key`.
-> 3. **Integrasi Data Real-Time Per Layar:**
->    - **Dashboard Screen:** Menghapus `'dummy_token'` dan menggunakan token asli hasil login.
->    - **Checklist Screen:** Mengambil & memperbarui checklist ibadah secara live via API Gateway (`PATCH /jamaah/checklist/{id}`).
->    - **Manasik Screen:** Mengambil modul & memperbarui progres quiz via API Gateway (`POST /jamaah/manasik/{id}/complete`).
->    - **Tracker Screen (Panic SOS):** Mengirim sinyal darurat *Panic Alert* nyata ke IoT Bridge (Port 8001) dengan header `X-API-Key` dan koordinat real-time.
->    - **Profil Screen:** Menampilkan profil jamaah yang sedang login, kontak darurat, serta aksi *Logout*.
-> 4. **Penambahan Layar Baru (Dokumen Jamaah):** Menambahkan `DokumenScreen` (`lib/features/profil/screens/dokumen_screen.dart`) untuk melihat paspor, visa, dan sertifikat kesehatan.
+> **Rencana Peningkatan UI/UX & Sub-Halaman Baru:**
+> 1. **Daftar Sub-Halaman Baru yang Akan Dibuat:**
+>    - **`KabarJamaahScreen`** (`lib/features/dashboard/screens/kabar_jamaah_screen.dart`): Menampilkan pengumuman resmi, jadwal kegiatan, & kabar terkini dari Web Admin KBIH.
+>    - **`JadwalHajiScreen`** (`lib/features/dashboard/screens/jadwal_haji_screen.dart`): Detail *Rangkaian Perjalanan Ibadah Haji (RPIH)* harian (Makkah, Madinah, Arafah, Muzdalifah, Mina).
+>    - **`ModulDetailScreen`** (`lib/features/manasik/screens/modul_detail_screen.dart`): Teks panduan lengkap manasik, step-by-step ibadah, dan kuis pilihan ganda interaktif per modul.
+>    - **`KeluargaScreen`** (`lib/features/profil/screens/keluarga_screen.dart`): Daftar anggota keluarga terhubung & fitur bagikan lokasi live ke keluarga di tanah air.
+>    - **`PusatBantuanScreen`** (`lib/features/profil/screens/pusat_bantuan_screen.dart`): FAQ, Layanan Pengaduan, Kontak Hotline Kemenag, dan Syarikah.
+> 2. **Peningkatan Interaktivitas Halaman Utama:**
+>    - **Checklist:** Menambahkan Tab Filter kategori (*Dokumen, Kesehatan, Perlengkapan, Ibadah*) dan Dialog Modal **"Tambah Item Checklist Pribadi"**.
+>    - **Tracker:** Menyempurnakan kontrol peta Leaflet (tombol *Recenter*, indikator sinyal) dan dialog konfirmasi Panic SOS.
+>    - **Profil:** Mengaktifkan seluruh tombol menu tanpa ada yang pasif/kosong.
 
 ---
 
 ## Open Questions
 
 > [!QUESTION]
-> 1. **Fallback Mode Offline:** Apakah aplikasi mobile perlu mendukung *Mock/Offline Mode* otomatis apabila koneksi internet ke API Gateway lokal tidak dapat terjangkau? (Direkomendasikan agar aplikasi tidak *crash* saat demonstrasi tanpa backend aktif).
+> 1. **Materi Kuis Manasik:** Apakah kuis pada `ModulDetailScreen` ingin menggunakan format pilihan ganda interaktif dengan skor instant 100? (Direkomendasikan agar jamaah mendapatkan respon visual langsung).
 
 ---
 
 ## Proposed Changes
 
-### 1. Core Network & Auth Services
+### 1. Sub-Halaman Dashboard
 
-#### [NEW] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/core/services/auth_service.dart)
-- Mengelola simpan/baca/hapus JWT auth token, `jamaah_id`, nama user, dan email di `SharedPreferences`.
+#### [NEW] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/features/dashboard/screens/kabar_jamaah_screen.dart)
+- Layar berita & pengumuman perjalanan haji dengan gambar hero, tanggal, kategori, dan tombol bagikan.
 
-#### [MODIFY] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/core/network/api_client.dart)
-- Memisahkan `apiGatewayUrl` (`http://10.0.2.2:8000/api/v1`) dan `iotBridgeUrl` (`http://10.0.2.2:8001/api/v1`).
-- Menambahkan header `X-API-Key` pada panggilan ke `iot-bridge`.
-- Menambahkan method `updateChecklistStatus`, `completeManasikModule`, dan `getDocuments`.
-
----
-
-### 2. Authentication Feature
-
-#### [NEW] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/features/auth/screens/login_screen.dart)
-- Tampilan login presisi dengan Material 3 theme, validasi input, dan tombol login yang memanggil `ApiClient.login`.
-
-#### [MODIFY] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/main.dart)
-- Memeriksa ketersediaan session token saat app pertama kali dibuka. Jika belum login -> arahkan ke `LoginScreen`, jika sudah login -> masuk ke `MainScreen`.
-
----
-
-### 3. Screen Integrations & Polish
+#### [NEW] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/features/dashboard/screens/jadwal_haji_screen.dart)
+- Timeline itinerary perjalanan haji lengkap dari Gelombang 1 Madinah hingga Puncak Armuzna.
 
 #### [MODIFY] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/features/dashboard/screens/dashboard_screen.dart)
-- Mengganti `'dummy_token'` dengan token JWT dari `AuthService`.
-- Menampilkan data profil, status gelang IoT, dan estimasi keberangkatan real.
+- Menghubungkan seluruh kartu dan tombol aksi di Dashboard ke `KabarJamaahScreen` dan `JadwalHajiScreen`.
 
-#### [MODIFY] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/features/checklist/screens/checklist_screen.dart)
-- Mengambil item checklist dari backend dan mendukung centang item secara interaktif.
+---
+
+### 2. Sub-Halaman & Fitur Manasik
+
+#### [NEW] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/features/manasik/screens/modul_detail_screen.dart)
+- Tampilan detail bacaan doa, tata cara ibadah (misal Tawaf 7 Putaran / Sa'i), audio/video placeholder, dan kuis interaktif 3 soal pilihan ganda.
 
 #### [MODIFY] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/features/manasik/screens/manasik_screen.dart)
-- Mengisi daftar modul manasik dari backend dan meng-update skor quiz ketika selesai.
+- Navigasi tap setiap modul menuju `ModulDetailScreen`.
 
-#### [MODIFY] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/features/tracker/screens/tracker_screen.dart)
-- Pemicu tombol *Panic Button SOS* yang langsung mengirim `POST /api/v1/iot/panic` ke `iot-bridge` dengan header `X-API-Key` dan menginfokan pengguna via SnackBar.
+---
+
+### 3. Peningkatan Checklist & Modal Tambah
+
+#### [MODIFY] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/features/checklist/screens/checklist_screen.dart)
+- Menambahkan tombol Floating Action Button (FAB) **"Tambah Item"** dengan modal dialog input item kustom.
+
+---
+
+### 4. Sub-Halaman Profil & Bantuan
+
+#### [NEW] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/features/profil/screens/keluarga_screen.dart)
+- Manajemen keluarga terhubung dengan opsi bagikan lokasi via WhatsApp/URL.
+
+#### [NEW] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/features/profil/screens/pusat_bantuan_screen.dart)
+- Pertanyaan umum (FAQ) seputar ibadah haji, masalah gelang IoT, dan nomor darurat Kemenag / Pertolongan Pertama.
 
 #### [MODIFY] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/features/profil/screens/profil_screen.dart)
-#### [NEW] [file basename](file:///C:/Users/Admin/HajjTrackEcosystem/apps/mobile/lib/features/profil/screens/dokumen_screen.dart)
-- Menampilkan info akun jamaah yang terotentikasi, tombol menuju *Dokumen Saya*, dan tombol *Keluar (Logout)*.
+- Mengaitkan seluruh item menu ke sub-halaman terkait.
 
 ---
 
 ## Verification Plan
 
-### Automated / Code Tests
-- Menjalankan static analysis Dart/Flutter untuk memastikan 0 syntax/type errors:
+### Automated Tests / Static Analysis
+- Menjalankan `flutter analyze` untuk memastikan tidak ada compilation error:
   ```bash
-  flutter analyze (atau dart analyze)
+  flutter analyze
   ```
 
 ### Manual Verification
-1. **Pengecekan Alur Login & Logout:**
-   - Buka aplikasi -> Login dengan kredensial -> Masuk ke Beranda -> Buka Profil -> Klik Logout -> Kembali ke Halaman Login.
-2. **Pengecekan Integrasi SOS Panic Alert ke Command Center Web Admin:**
-   - Tekan tombol Panic di Mobile App -> Buka Dasbor Web Admin (`/admin`) -> Pastikan kartu insiden darurat P0 muncul secara real-time.
+1. **Navigasi 100% Tanpa Dead-End:**
+   - Tap setiap tombol di Dashboard, Checklist, Manasik, Tracker, dan Profil -> pastikan seluruhnya membuka layar aktif dengan UI/UX modern.

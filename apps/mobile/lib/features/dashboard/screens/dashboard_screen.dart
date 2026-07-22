@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/services/auth_service.dart';
+import 'kabar_jamaah_screen.dart';
+import 'jadwal_haji_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -161,7 +163,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       actions: [
         IconButton(
           icon: const Icon(Icons.notifications, color: Colors.white),
-          onPressed: () {},
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const KabarJamaahScreen()),
+            );
+          },
         ),
         const SizedBox(width: 8),
       ],
@@ -170,13 +176,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildReadinessCard(BuildContext context, Map<String, dynamic> estimasi) {
     final hariLagi = estimasi['hari_lagi'] ?? 0;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.primaryContainer,
-        borderRadius: BorderRadius.circular(16),
-      ),
+    return InkWell(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const JadwalHajiScreen()),
+        );
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppTheme.primaryContainer,
+          borderRadius: BorderRadius.circular(16),
+        ),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -240,8 +252,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildPreparationChecklist(BuildContext context) {
     return Column(

@@ -12,7 +12,10 @@ class ChecklistScreen extends StatefulWidget {
 
 class _ChecklistScreenState extends State<ChecklistScreen> {
   bool _isLoading = true;
+  String _selectedCategory = 'Semua';
   List<Map<String, dynamic>> _checklistItems = [];
+
+  final List<String> _categories = ['Semua', 'Dokumen & Administrasi', 'Kesehatan', 'Perlengkapan'];
 
   @override
   void initState() {
@@ -29,7 +32,6 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
         if (liveData.isNotEmpty) {
           _checklistItems = liveData.map((e) => Map<String, dynamic>.from(e)).toList();
         } else {
-          // Default initial checklist items
           _checklistItems = [
             {'id': '1', 'title': 'Paspor RI', 'desc': 'Masa berlaku min. 6 bulan saat berangkat', 'status': 'selesai', 'category': 'Dokumen & Administrasi'},
             {'id': '2', 'title': 'Visa Haji 1447H', 'desc': 'Visa penerbitan resmi Kemenag & Syarikah', 'status': 'selesai', 'category': 'Dokumen & Administrasi'},
@@ -37,6 +39,8 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
             {'id': '4', 'title': 'Vaksin Meningitis', 'desc': 'Buku Kuning Sertifikat Internasional', 'status': 'selesai', 'category': 'Kesehatan'},
             {'id': '5', 'title': 'Pemeriksaan Kesehatan', 'desc': 'Pemeriksaan Istithaah di Puskesmas', 'status': 'selesai', 'category': 'Kesehatan'},
             {'id': '6', 'title': 'Vaksin Polio & Influenza', 'desc': 'Perlindungan kesehatan tambahan', 'status': 'belum', 'category': 'Kesehatan'},
+            {'id': '7', 'title': 'Kain Ihram 2 Set', 'desc': 'Pakaian ihram tanpa jahitan bagi pria', 'status': 'belum', 'category': 'Perlengkapan'},
+            {'id': '8', 'title': 'Obat-obatan Pribadi', 'desc': 'Vitamin, suplemen, obat rutin dokter', 'status': 'selesai', 'category': 'Perlengkapan'},
           ];
         }
         _isLoading = false;
@@ -59,8 +63,64 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     }
   }
 
+  void _showAddItemDialog() {
+    final titleController = TextEditingController();
+    final descController = TextEditingController();
+    String category = 'Perlengkapan';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Tambah Checklist Pribadi'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleController,
+              decoration: const InputDecoration(labelText: 'Nama Item (Misal: Obat Tetes Mata)'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: descController,
+              decoration: const InputDecoration(labelText: 'Catatan Singkat'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          ElevatedButton(
+            onPressed: () {
+              final title = titleController.text.trim();
+              if (title.isNotEmpty) {
+                setState(() {
+                  _checklistItems.add({
+                    'id': DateTime.now().millisecondsSinceEpoch.toString(),
+                    'title': title,
+                    'desc': descController.text.trim().isEmpty ? 'Catatan pribadi' : descController.text.trim(),
+                    'status': 'belum',
+                    'category': category,
+                  });
+                });
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Item checklist berhasil ditambahkan!')),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryContainer),
+            child: const Text('TAMBAH', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final filteredItems = _selectedCategory == 'Semua'
+        ? _checklistItems
+        : _checklistItems.where((i) => (i['category'] ?? 'Dokumen & Administrasi') == _selectedCategory).toList();
+
     final total = _checklistItems.length;
     final done = _checklistItems.where((i) => i['status'] == 'selesai').length;
     final progress = total > 0 ? (done / total) : 0.0;
@@ -96,6 +156,12 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
             ),
           ],
         ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _showAddItemDialog,
+        backgroundColor: AppTheme.primaryContainer,
+        icon: const Icon(Icons.add, color: Colors.white),
+        label: const Text('Tambah Item', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryContainer))
@@ -168,16 +234,51 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
+
+                  // Category Filter Chips
+                  SizedBox(
+                    height: 40,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _categories.length,
+                      itemBuilder: (context, index) {
+                        final cat = _categories[index];
+                        final isSelected = _selectedCategory == cat;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(cat),
+                            selected: isSelected,
+                            selectedColor: AppTheme.primaryContainer,
+                            labelStyle: TextStyle(
+                              color: isSelected ? Colors.white : AppTheme.onSurface,
+                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                              fontSize: 12,
+                            ),
+                            onSelected: (selected) {
+                              if (selected) {
+                                setState(() {
+                                  _selectedCategory = cat;
+                                });
+                              }
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
 
                   // List items
                   ListView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    itemCount: _checklistItems.length,
+                    itemCount: filteredItems.length,
                     itemBuilder: (context, index) {
-                      final item = _checklistItems[index];
+                      final item = filteredItems[index];
                       final isDone = item['status'] == 'selesai';
+                      final originalIndex = _checklistItems.indexOf(item);
 
                       return Card(
                         margin: const EdgeInsets.only(bottom: 12),
@@ -191,7 +292,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                         child: CheckboxListTile(
                           value: isDone,
                           activeColor: AppTheme.primaryContainer,
-                          onChanged: (_) => _toggleItem(index),
+                          onChanged: (_) => _toggleItem(originalIndex != -1 ? originalIndex : index),
                           title: Text(
                             item['title'] ?? item['nama_item'] ?? 'Checklist Item',
                             style: TextStyle(
@@ -224,6 +325,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                       );
                     },
                   ),
+                  const SizedBox(height: 64),
                 ],
               ),
             ),

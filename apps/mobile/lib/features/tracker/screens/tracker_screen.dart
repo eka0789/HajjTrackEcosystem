@@ -97,6 +97,8 @@ class _TrackerScreenState extends State<TrackerScreen> {
             _buildPanicAlertBanner(context),
             const SizedBox(height: 16),
             _buildProfileAndMapCard(context),
+            const SizedBox(height: 20),
+            _buildTelemetryCardsSection(context),
             const SizedBox(height: 24),
             _buildTimelineSection(context),
             const SizedBox(height: 24),
@@ -333,6 +335,129 @@ class _TrackerScreenState extends State<TrackerScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildTelemetryCardsSection(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Metrik Vital & Status Gelang IoT',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: AppTheme.onSurface,
+                fontWeight: FontWeight.bold,
+              ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            // Card 1: Suhu Tubuh
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppTheme.outlineVariant.withValues(alpha: 0.5)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.02),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.orange[50],
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.thermostat, color: Colors.orange, size: 22),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.green[50],
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text('Normal', style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    const Text('Suhu Tubuh', style: TextStyle(fontSize: 12, color: AppTheme.onSurfaceVariant)),
+                    const SizedBox(height: 2),
+                    const Text(
+                      '36.6 °C',
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.primary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            // Card 2: Status Baterai
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppTheme.outlineVariant.withValues(alpha: 0.5)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.02),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.green[50],
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.battery_charging_full, color: Colors.green, size: 22),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryContainer.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text('Aktif', style: TextStyle(color: AppTheme.primaryContainer, fontSize: 11, fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    const Text('Baterai Gelang', style: TextStyle(fontSize: 12, color: AppTheme.onSurfaceVariant)),
+                    const SizedBox(height: 2),
+                    const Text(
+                      '92 %',
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.primary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
