@@ -3,16 +3,26 @@ import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 
 class ApiClient {
-  // Gunakan localhost 127.0.0.1 untuk Web, 10.0.2.2 untuk emulator Android
-  static const String baseUrl = kIsWeb ? 'http://127.0.0.1:8001/api/v1' : 'http://10.0.2.2:8001/api/v1';
+  // Host resolution for Android emulator vs Web/Desktop/iOS
+  static const String _host = kIsWeb ? '127.0.0.1' : '10.0.2.2';
+  
+  // API Gateway runs on Port 8000
+  static const String apiGatewayUrl = 'http://$_host:8000/api/v1';
+  
+  // IoT Bridge runs on Port 8001
+  static const String iotBridgeUrl = 'http://$_host:8001/api/v1';
+
+  // Secret Header Key for IoT Bridge Endpoints
+  static const String iotApiKey = 'hajjtrack-secret-device-key';
 
   static Future<Map<String, dynamic>?> login(String email, String password) async {
     try {
       final response = await http.post(
-        Uri.parse('$baseUrl/auth/login'),
+        Uri.parse('$apiGatewayUrl/auth/login'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'email': email, 'password': password}),
-      );
+      ).timeout(const Duration(seconds: 5));
+
       if (response.statusCode == 200) {
         return json.decode(response.body);
       }
@@ -26,73 +36,138 @@ class ApiClient {
   static Future<Map<String, dynamic>?> getDashboard(String token) async {
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/jamaah/dashboard'),
-        headers: {'Authorization': 'Bearer $token'},
-      );
+        Uri.parse('$apiGatewayUrl/jamaah/dashboard'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 5));
+
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         return data['data'];
       }
       return null;
     } catch (e) {
-      debugPrint('Error dashboard: $e');
+      debugPrint('Error fetching dashboard: $e');
       return null;
     }
   }
 
-  static Future<List<dynamic>> getChecklist(String jamaahId, String token) async {
+  static Future<List<dynamic>> getChecklist(String token) async {
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/jamaah/checklist'),
+        Uri.parse('$apiGatewayUrl/jamaah/checklist'),
         headers: {'Authorization': 'Bearer $token'},
-      );
+      ).timeout(const Duration(seconds: 5));
+
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         return data['data'] ?? [];
-      } else {
-        debugPrint('Failed to load checklist: ${response.statusCode}');
-        return [];
       }
+      return [];
     } catch (e) {
       debugPrint('Error fetching checklist: $e');
       return [];
     }
   }
 
+  static Future<bool> updateChecklist(String itemId, String status, String token) async {
+    try {
+      final response = await http.patch(
+        Uri.parse('$apiGatewayUrl/jamaah/checklist/$itemId'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: json.encode({'status': status}),
+      ).timeout(const Duration(seconds: 5));
+
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Error updating checklist: $e');
+      return false;
+    }
+  }
+
   static Future<List<dynamic>> getManasikModules(String token) async {
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/jamaah/manasik'),
+        Uri.parse('$apiGatewayUrl/jamaah/manasik'),
         headers: {'Authorization': 'Bearer $token'},
-      );
+      ).timeout(const Duration(seconds: 5));
+
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         return data['data'] ?? [];
-      } else {
-        debugPrint('Failed to load manasik modules: ${response.statusCode}');
-        return [];
       }
+      return [];
     } catch (e) {
       debugPrint('Error fetching manasik modules: $e');
       return [];
     }
   }
 
-  static Future<bool> sendPanicAlert(String deviceId, String jamaahId, double lat, double lng) async {
+  static Future<bool> completeManasik(String moduleId, int score, String token) async {
     try {
       final response = await http.post(
-        Uri.parse('$baseUrl/iot/panic'),
-        headers: {'Content-Type': 'application/json'},
+        Uri.parse('$apiGatewayUrl/jamaah/manasik/$moduleId/complete'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: json.encode({'skor_quiz': score}),
+      ).timeout(const Duration(seconds: 5));
+
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Error completing manasik: $e');
+      return false;
+    }
+  }
+
+  static Future<List<dynamic>> getDocuments(String token) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$apiGatewayUrl/jamaah/documents'),
+        headers: {'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 5));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return data['data'] ?? [];
+      }
+      return [];
+    } catch (e) {
+      debugPrint('Error fetching documents: $e');
+      return [];
+    }
+  }
+
+  static Future<bool> sendPanicAlert({
+    required String deviceId,
+    required String jamaahId,
+    required double lat,
+    required double lng,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$iotBridgeUrl/iot/panic'),
+        headers: {
+          'Content-Type': 'application/json',
+          'X-API-KEY': iotApiKey,
+        },
         body: json.encode({
           'device_id': deviceId,
           'jamaah_id': jamaahId,
           'latitude': lat,
           'longitude': lng,
         }),
-      );
+      ).timeout(const Duration(seconds: 5));
+
       return response.statusCode == 200;
     } catch (e) {
-      debugPrint('Error sending panic alert: $e');
+      debugPrint('Error sending panic alert to IoT Bridge: $e');
       return false;
     }
   }

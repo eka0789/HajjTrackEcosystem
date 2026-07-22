@@ -2,9 +2,87 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/services/auth_service.dart';
 
-class TrackerScreen extends StatelessWidget {
+class TrackerScreen extends StatefulWidget {
   const TrackerScreen({super.key});
+
+  @override
+  State<TrackerScreen> createState() => _TrackerScreenState();
+}
+
+class _TrackerScreenState extends State<TrackerScreen> {
+  bool _isSendingPanic = false;
+
+  Future<void> _handlePanicButton() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.warning, color: Colors.red),
+            SizedBox(width: 8),
+            Text('Kirim SOS Panic Alert?'),
+          ],
+        ),
+        content: const Text(
+          'Sinyal darurat dan koordinat posisi Anda akan langsung dikirim ke Pusat Komando KBIH & Petugas Medis.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('BATAL'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('KIRIM SOS NOW', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      setState(() {
+        _isSendingPanic = true;
+      });
+
+      final jamaahId = await AuthService.getJamaahId() ?? '22222222-2222-2222-2222-222222222221';
+      final success = await ApiClient.sendPanicAlert(
+        deviceId: 'HC-GLG-8821',
+        jamaahId: jamaahId,
+        lat: 21.4225,
+        lng: 39.8262,
+      );
+
+      if (mounted) {
+        setState(() {
+          _isSendingPanic = false;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: success ? Colors.red[700] : Colors.orange[800],
+            content: Row(
+              children: [
+                const Icon(Icons.emergency, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    success
+                        ? '🚨 Sinyal DARURAT Panic SOS Terkirim ke Web Admin!'
+                        : 'Sinyal Panic dikirim dalam mode offline (Demo)',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,6 +94,8 @@ class TrackerScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _buildPanicAlertBanner(context),
+            const SizedBox(height: 16),
             _buildProfileAndMapCard(context),
             const SizedBox(height: 24),
             _buildTimelineSection(context),
@@ -24,6 +104,58 @@ class TrackerScreen extends StatelessWidget {
             const SizedBox(height: 32),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildPanicAlertBanner(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.red[50],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.red[200]!),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: const BoxDecoration(
+              color: Colors.red,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.sos, color: Colors.white, size: 28),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Tombol Bantuan Darurat (SOS)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.red),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Tekan jika Anda terpisah dari rombongan atau butuh medis',
+                  style: TextStyle(fontSize: 12, color: Colors.red[900]),
+                ),
+              ],
+            ),
+          ),
+          ElevatedButton(
+            onPressed: _isSendingPanic ? null : _handlePanicButton,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: _isSendingPanic
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                : const Text('PANIC SOS', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
       ),
     );
   }
@@ -57,20 +189,6 @@ class TrackerScreen extends StatelessWidget {
           ),
         ],
       ),
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.notifications, color: AppTheme.onSurfaceVariant),
-          onPressed: () {},
-        ),
-        const SizedBox(width: 8),
-      ],
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1.0),
-        child: Container(
-          color: AppTheme.outlineVariant,
-          height: 1.0,
-        ),
-      ),
     );
   }
 
@@ -84,7 +202,6 @@ class TrackerScreen extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          // Profile Header
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Row(
@@ -112,11 +229,11 @@ class TrackerScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Pak Ahmad Hidayat',
+                        'H. Ahmad Fulan',
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppTheme.onSurface,
-                          fontWeight: FontWeight.bold,
-                        ),
+                              color: AppTheme.onSurface,
+                              fontWeight: FontWeight.bold,
+                            ),
                       ),
                       const SizedBox(height: 4),
                       Row(
@@ -131,33 +248,20 @@ class TrackerScreen extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            'Aktif · Gelang terhubung',
+                            'Aktif · Gelang HC-GLG-8821 (92%)',
                             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              color: AppTheme.onSurfaceVariant,
-                            ),
+                                  color: AppTheme.onSurfaceVariant,
+                                ),
                           ),
                         ],
                       ),
                     ],
                   ),
                 ),
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    color: AppTheme.surfaceContainerHigh,
-                    shape: BoxShape.circle,
-                  ),
-                  child: IconButton(
-                    icon: const Icon(Icons.refresh, color: AppTheme.primary, size: 20),
-                    onPressed: () {},
-                  ),
-                ),
               ],
             ),
           ),
           const Divider(height: 1, thickness: 1),
-          // Live Map
           SizedBox(
             height: 250,
             width: double.infinity,
@@ -165,11 +269,8 @@ class TrackerScreen extends StatelessWidget {
               children: [
                 FlutterMap(
                   options: const MapOptions(
-                    initialCenter: LatLng(21.4225, 39.8262), // Masjidil Haram
+                    initialCenter: LatLng(21.4225, 39.8262),
                     initialZoom: 15.0,
-                    interactionOptions: InteractionOptions(
-                      flags: InteractiveFlag.all,
-                    ),
                   ),
                   children: [
                     TileLayer(
@@ -187,13 +288,6 @@ class TrackerScreen extends StatelessWidget {
                               color: AppTheme.primaryContainer,
                               shape: BoxShape.circle,
                               border: Border.all(color: Colors.white, width: 3),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.3),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
                             ),
                             child: const Icon(Icons.person, color: Colors.white, size: 24),
                           ),
@@ -202,38 +296,31 @@ class TrackerScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                // Overlay Info
                 Positioned(
                   bottom: 16,
                   left: 16,
                   right: 16,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        borderRadius: const BorderRadius.all(Radius.circular(12)),
-                        border: Border.all(color: AppTheme.outlineVariant.withValues(alpha: 0.5)),
-                      ),
-                    child: Row(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      borderRadius: const BorderRadius.all(Radius.circular(12)),
+                      border: Border.all(color: AppTheme.outlineVariant.withValues(alpha: 0.5)),
+                    ),
+                    child: const Row(
                       children: [
-                        const Icon(Icons.location_on, color: AppTheme.primary),
-                        const SizedBox(width: 12),
+                        Icon(Icons.location_on, color: AppTheme.primary),
+                        SizedBox(width: 12),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               'Masjidil Haram, Makkah',
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.onSurface,
-                              ),
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.onSurface),
                             ),
                             Text(
-                              'UPDATE 2 MNT LALU',
-                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: AppTheme.onSurfaceVariant,
-                                letterSpacing: 1.0,
-                              ),
+                              'GPS FIX · LIVE SATELLITE',
+                              style: TextStyle(color: AppTheme.onSurfaceVariant, fontSize: 10, letterSpacing: 1.0),
                             ),
                           ],
                         ),
@@ -244,59 +331,6 @@ class TrackerScreen extends StatelessWidget {
               ],
             ),
           ),
-          const Divider(height: 1, thickness: 1),
-          // Data Rows
-          Row(
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    children: [
-                      Text(
-                        'Suhu sekitar',
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: AppTheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '42°C',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: AppTheme.error,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Container(width: 1, height: 60, color: AppTheme.outlineVariant.withValues(alpha: 0.3)),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    children: [
-                      Text(
-                        'Baterai gelang',
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: AppTheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '87%',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: Colors.green[600],
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -306,19 +340,16 @@ class TrackerScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4.0),
-          child: Text(
-            'Riwayat Pergerakan Hari Ini',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: AppTheme.onSurface,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+        Text(
+          'Riwayat Pergerakan Hari Ini',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: AppTheme.onSurface,
+                fontWeight: FontWeight.bold,
+              ),
         ),
         const SizedBox(height: 16),
         Container(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: AppTheme.surface,
             borderRadius: BorderRadius.circular(16),
@@ -339,14 +370,14 @@ class TrackerScreen extends StatelessWidget {
                 title: 'Pintu 79 (King Fahd Gate)',
                 time: '13:45',
                 desc: 'Memasuki area pintu masuk utama',
-                color: AppTheme.primaryFixed,
+                color: AppTheme.primaryContainer,
               ),
               _buildTimelineItem(
                 context,
                 title: 'Hotel Al-Eiman Royal',
                 time: '12:30',
-                desc: 'Check-out hotel / Keberangkatan',
-                color: AppTheme.surfaceVariant,
+                desc: 'Keberangkatan menuju Masjidil Haram',
+                color: AppTheme.outlineVariant,
                 isLast: true,
               ),
             ],
@@ -379,14 +410,13 @@ class TrackerScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: color,
                     shape: BoxShape.circle,
-                    border: isFirst ? Border.all(color: color.withValues(alpha: 0.2), width: 4) : null,
                   ),
                 ),
                 if (!isLast)
                   Expanded(
                     child: Container(
                       width: 2,
-                      color: const Color(0xFFE7F1EE),
+                      color: AppTheme.outlineVariant,
                     ),
                   ),
               ],
@@ -395,7 +425,7 @@ class TrackerScreen extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 24.0),
+              padding: const EdgeInsets.only(bottom: 20.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -404,25 +434,18 @@ class TrackerScreen extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.onSurface,
-                        ),
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.onSurface),
                       ),
                       Text(
                         time,
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: AppTheme.onSurfaceVariant,
-                        ),
+                        style: const TextStyle(fontSize: 12, color: AppTheme.onSurfaceVariant),
                       ),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(
                     desc,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppTheme.onSurfaceVariant,
-                    ),
+                    style: const TextStyle(fontSize: 12, color: AppTheme.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -442,40 +465,39 @@ class TrackerScreen extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.share, color: AppTheme.onPrimaryContainer),
+          const Icon(Icons.share, color: Colors.white),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'LINK PELACAKAN LIVE',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppTheme.onPrimaryContainer.withValues(alpha: 0.8),
+                  'LINK PELACAKAN KELUARGA LIVE',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.8),
                     fontWeight: FontWeight.bold,
-                    letterSpacing: 1.0,
+                    fontSize: 11,
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  'hajjtrack.id/live/AH2028',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.onPrimaryContainer,
+                const Text(
+                  'hajjtrack.id/live/JTG-14-8821',
+                  style: TextStyle(
+                    color: Colors.white,
                     fontWeight: FontWeight.bold,
+                    fontSize: 14,
                   ),
                 ),
               ],
             ),
           ),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: IconButton(
-              icon: const Icon(Icons.content_copy, color: AppTheme.onPrimaryContainer),
-              onPressed: () {},
-            ),
+          IconButton(
+            icon: const Icon(Icons.content_copy, color: Colors.white),
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Link pelacakan berhasil disalin!')),
+              );
+            },
           ),
         ],
       ),

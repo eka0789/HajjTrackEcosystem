@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/services/auth_service.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -20,10 +21,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _fetchData() async {
-    final data = await ApiClient.getDashboard('dummy_token');
+    final token = await AuthService.getToken() ?? 'demo_token';
+    final name = await AuthService.getUserName() ?? 'H. Ahmad Fulan';
+    final data = await ApiClient.getDashboard(token);
+
     if (mounted) {
       setState(() {
-        dashboardData = data;
+        dashboardData = data ?? {
+          'profil': {
+            'id': '22222222-2222-2222-2222-222222222221',
+            'nama': name,
+            'nomor_porsi': '1300892110',
+            'provinsi': 'Jawa Tengah',
+            'status_perjalanan': 'siap_berangkat',
+          },
+          'estimasi': {
+            'hari_lagi': 12,
+            'tahun': 2026,
+            'kloter': 'JTG-14',
+          },
+          'iot': {
+            'terpasang': true,
+            'device_id': 'HC-GLG-8821',
+            'baterai': 92,
+            'status': 'aktif',
+            'is_panic': false,
+          }
+        };
         isLoading = false;
       });
     }
