@@ -3,69 +3,97 @@
 import { createClient } from '@/utils/supabase/server';
 import { revalidatePath } from 'next/cache';
 
-export async function addDevice(formData: FormData) {
+async function verifyAuth() {
   const supabase = createClient();
-  
-  const device_mac = formData.get('device_mac') as string;
-  const battery_level = parseInt(formData.get('battery_level') as string, 10);
-  const status = formData.get('status') as string;
-  const jamaah_id = formData.get('jamaah_id') as string;
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) {
+    throw new Error('Unauthorized access');
+  }
+  return { supabase, user };
+}
 
-  const { error } = await supabase
-    .from('iot_devices')
-    .insert({
-      device_mac,
-      battery_level: isNaN(battery_level) ? 100 : battery_level,
-      status: status || 'offline',
-      ...(jamaah_id && { jamaah_id }),
-    });
+export async function addDevice(formData: FormData) {
+  try {
+    const { supabase, user } = await verifyAuth();
+    
+    const device_mac = formData.get('device_mac') as string;
+    const battery_level = parseInt(formData.get('battery_level') as string, 10);
+    const status = formData.get('status') as string;
+    const jamaah_id = formData.get('jamaah_id') as string;
 
-  if (error) {
+    const { data: userData } = await supabase
+      .from('users')
+      .select('tenant_id')
+      .eq('id', user.id)
+      .single();
+
+    const { error } = await supabase
+      .from('iot_devices')
+      .insert({
+        device_mac,
+        battery_level: isNaN(battery_level) ? 100 : battery_level,
+        status: status || 'offline',
+        tenant_id: userData?.tenant_id || null,
+        ...(jamaah_id && { jamaah_id }),
+      });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath('/admin/iot');
+    return { success: true };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
-
-  revalidatePath('/admin/iot');
-  return { success: true };
 }
 
 export async function updateDevice(id: string, formData: FormData) {
-  const supabase = createClient();
-  
-  const device_mac = formData.get('device_mac') as string;
-  const battery_level = parseInt(formData.get('battery_level') as string, 10);
-  const status = formData.get('status') as string;
-  const jamaah_id = formData.get('jamaah_id') as string;
+  try {
+    const { supabase } = await verifyAuth();
+    
+    const device_mac = formData.get('device_mac') as string;
+    const battery_level = parseInt(formData.get('battery_level') as string, 10);
+    const status = formData.get('status') as string;
+    const jamaah_id = formData.get('jamaah_id') as string;
 
-  const { error } = await supabase
-    .from('iot_devices')
-    .update({
-      device_mac,
-      battery_level: isNaN(battery_level) ? 100 : battery_level,
-      status: status || 'offline',
-      jamaah_id: jamaah_id || null, // Allow unassigning
-    })
-    .eq('id', id);
+    const { error } = await supabase
+      .from('iot_devices')
+      .update({
+        device_mac,
+        battery_level: isNaN(battery_level) ? 100 : battery_level,
+        status: status || 'offline',
+        jamaah_id: jamaah_id || null,
+      })
+      .eq('id', id);
 
-  if (error) {
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath('/admin/iot');
+    return { success: true };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
-
-  revalidatePath('/admin/iot');
-  return { success: true };
 }
 
 export async function deleteDevice(id: string) {
-  const supabase = createClient();
-  
-  const { error } = await supabase
-    .from('iot_devices')
-    .delete()
-    .eq('id', id);
+  try {
+    const { supabase } = await verifyAuth();
+    
+    const { error } = await supabase
+      .from('iot_devices')
+      .delete()
+      .eq('id', id);
 
-  if (error) {
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath('/admin/iot');
+    return { success: true };
+  } catch (error: any) {
     return { success: false, error: error.message };
   }
-
-  revalidatePath('/admin/iot');
-  return { success: true };
 }
