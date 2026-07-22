@@ -38,8 +38,9 @@ export async function addArmada(formData: FormData) {
 
     revalidatePath('/admin/armada');
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return { success: false, error: msg };
   }
 }
 
@@ -70,8 +71,9 @@ export async function updateArmada(id: string, formData: FormData) {
 
     revalidatePath('/admin/armada');
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return { success: false, error: msg };
   }
 }
 
@@ -90,7 +92,8 @@ export async function deleteArmada(id: string) {
 
     revalidatePath('/admin/armada');
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return { success: false, error: msg };
   }
 }

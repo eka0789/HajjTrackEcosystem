@@ -23,7 +23,6 @@ export async function addJamaah(formData: FormData) {
     const provinsi = formData.get('provinsi') as string;
     const statusPerjalanan = formData.get('statusPerjalanan') as string;
 
-    // Ambil tenant_id pengguna yang sedang login
     const { data: userData } = await supabase
       .from('users')
       .select('tenant_id')
@@ -52,8 +51,9 @@ export async function addJamaah(formData: FormData) {
 
     revalidatePath('/admin/jamaah');
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return { success: false, error: msg };
   }
 }
 
@@ -86,8 +86,9 @@ export async function updateJamaah(id: string, formData: FormData) {
 
     revalidatePath('/admin/jamaah');
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return { success: false, error: msg };
   }
 }
 
@@ -106,7 +107,8 @@ export async function deleteJamaah(id: string) {
 
     revalidatePath('/admin/jamaah');
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return { success: false, error: msg };
   }
 }

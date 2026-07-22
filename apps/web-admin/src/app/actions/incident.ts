@@ -46,20 +46,21 @@ export async function resolveIncident(id: string) {
 
     revalidatePath('/admin');
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return { success: false, error: msg };
   }
 }
 
 export async function sendBroadcast(message: string) {
   try {
-    const { supabase } = await verifyAuth();
-    
-    // Simulasi pengiriman pesan broadcast dengan auth guard
+    await verifyAuth();
+    console.log('Sending broadcast message:', message);
     await new Promise(resolve => setTimeout(resolve, 500));
     
     return { success: true, message: 'Broadcast queued successfully' };
-  } catch (error: any) {
-    return { success: false, error: error.message };
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return { success: false, error: msg };
   }
 }

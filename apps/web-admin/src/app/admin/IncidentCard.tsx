@@ -22,7 +22,7 @@ export default function IncidentCard({ incident, timeAgoText }: IncidentCardProp
     const result = await resolveIncident(incident.id);
     setLoading(false);
     if (!result.success) {
-      setError(result.error);
+      setError(result.error || 'Terjadi kesalahan saat memproses insiden');
     }
   };
 

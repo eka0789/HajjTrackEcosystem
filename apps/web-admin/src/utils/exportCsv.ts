@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function exportToCsv(filename: string, rows: Record<string, any>[]) {
   if (!rows || !rows.length) {
     alert('Tidak ada data untuk diekspor.');

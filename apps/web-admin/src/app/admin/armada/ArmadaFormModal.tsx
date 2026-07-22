@@ -36,7 +36,7 @@ export default function ArmadaFormModal({ isOpen, onClose, armada }: ArmadaFormM
     if (result.success) {
       onClose();
     } else {
-      setError(result.error);
+      setError(result.error || 'Terjadi kesalahan saat menyimpan data');
     }
   };
 

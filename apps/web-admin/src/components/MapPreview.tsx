@@ -9,7 +9,9 @@ const MapContainer = dynamic(() => import('react-leaflet').then(mod => mod.MapCo
 const TileLayer = dynamic(() => import('react-leaflet').then(mod => mod.TileLayer), { ssr: false });
 const Marker = dynamic(() => import('react-leaflet').then(mod => mod.Marker), { ssr: false });
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default function MapPreview({ incidents = [] }: { incidents?: any[] }) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [L, setL] = useState<any>(null);
 
   useEffect(() => {
