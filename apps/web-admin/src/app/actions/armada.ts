@@ -6,16 +6,24 @@ import { revalidatePath } from 'next/cache';
 async function verifyAuth() {
   const supabase = createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) {
-    throw new Error('Unauthorized access');
-  }
+  if (error || !user) throw new Error('Unauthorized access');
+  const { data: admin } = await supabase
+    .from('users')
+    .select('id')
+    .eq('id', user.id)
+    .eq('is_active', true)
+    .in('role', ['kbih_admin', 'petugas', 'super_admin'])
+    .maybeSingle();
+  if (!admin) throw new Error('Forbidden');
   return { supabase, user };
 }
 
 export async function addArmada(formData: FormData) {
   try {
-    const { supabase } = await verifyAuth();
-    
+    const { supabase, user } = await verifyAuth();
+    const { data: userData } = await supabase.from('users').select('tenant_id').eq('id', user.id).single();
+    if (!userData?.tenant_id) return { success: false, error: 'Admin tenant is required' };
+
     const nama_bus = formData.get('nama_bus') as string;
     const plat_nomor = formData.get('plat_nomor') as string;
     const kapasitas = parseInt(formData.get('kapasitas') as string, 10);
@@ -25,6 +33,7 @@ export async function addArmada(formData: FormData) {
     const { error } = await supabase
       .from('armada')
       .insert({
+        tenant_id: userData.tenant_id,
         nama_bus,
         plat_nomor,
         kapasitas,

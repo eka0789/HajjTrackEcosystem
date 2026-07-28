@@ -2,8 +2,22 @@ import React from 'react';
 import Link from 'next/link';
 import { logout } from '@/app/auth/login/actions';
 import NavLinks from './NavLinks';
+import { createClient } from '@/utils/supabase/server';
+import { redirect } from 'next/navigation';
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth/login');
+
+  const { data: admin } = await supabase
+    .from('users')
+    .select('id')
+    .eq('id', user.id)
+    .eq('is_active', true)
+    .in('role', ['kbih_admin', 'petugas', 'super_admin'])
+    .maybeSingle();
+  if (!admin) redirect('/auth/login?error=forbidden');
   return (
     <div className="min-h-screen text-on-surface bg-surface-container-lowest font-body-lg">
       {/* Top Navigation Bar */}

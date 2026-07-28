@@ -35,10 +35,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final res = await ApiClient.login(email, password);
 
-    if (res != null && res['token'] != null) {
-      final token = res['token'] as String;
-      final user = res['user'] ?? {};
-      final jamaahId = res['jamaah_id'] ?? '22222222-2222-2222-2222-222222222221';
+    final data = res?['data'] as Map<String, dynamic>?;
+    if (data != null && data['access_token'] is String) {
+      final token = data['access_token'] as String;
+      final user = data['user'] as Map<String, dynamic>? ?? {};
+      final jamaahId = user['jamaah_id'] as String?;
 
       await AuthService.saveSession(
         token: token,
@@ -52,23 +53,10 @@ class _LoginScreenState extends State<LoginScreen> {
           MaterialPageRoute(builder: (_) => const MainScreen()),
         );
       }
-    } else {
-      // Fallback offline / demo login
-      await AuthService.saveSession(
-        token: 'demo_auth_token_${DateTime.now().millisecondsSinceEpoch}',
-        email: email,
-        userName: 'Jamaah Haji (Demo)',
-        jamaahId: '22222222-2222-2222-2222-222222222221',
-      );
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Login berhasil dalam mode offline/demo')),
-        );
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const MainScreen()),
-        );
-      }
+    } else if (mounted) {
+      setState(() {
+        _errorMessage = 'Email atau kata sandi salah, atau layanan tidak tersedia';
+      });
     }
 
     if (mounted) {

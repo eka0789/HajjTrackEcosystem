@@ -6,9 +6,15 @@ import { revalidatePath } from 'next/cache';
 async function verifyAuth() {
   const supabase = createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) {
-    throw new Error('Unauthorized access');
-  }
+  if (error || !user) throw new Error('Unauthorized access');
+  const { data: admin } = await supabase
+    .from('users')
+    .select('id')
+    .eq('id', user.id)
+    .eq('is_active', true)
+    .in('role', ['kbih_admin', 'petugas', 'super_admin'])
+    .maybeSingle();
+  if (!admin) throw new Error('Forbidden');
   return { supabase, user };
 }
 

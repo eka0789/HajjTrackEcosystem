@@ -23,18 +23,16 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Security(securi
         if not user:
             raise HTTPException(status_code=401, detail="Invalid or expired token")
         
-        # Ambil role dari user_metadata (default 'jamaah')
-        role = user.user_metadata.get("role", "jamaah") if user.user_metadata else "jamaah"
-        
-        # Fetch tenant_id dari tabel public.users
-        user_record = supabase_client.table("users").select("tenant_id").eq("id", user.id).execute()
-        tenant_id = user_record.data[0].get("tenant_id") if user_record.data and len(user_record.data) > 0 else None
-        
+        user_record = supabase_client.table("users").select("role, tenant_id, is_active").eq("id", user.id).limit(1).execute()
+        if not user_record.data or not user_record.data[0].get("is_active", False):
+            raise HTTPException(status_code=403, detail="User is inactive or not provisioned")
+
+        record = user_record.data[0]
         return UserSchema(
             id=user.id,
             email=user.email or "",
-            role=role,
-            tenant_id=tenant_id
+            role=record["role"],
+            tenant_id=record.get("tenant_id")
         )
     except HTTPException:
         raise

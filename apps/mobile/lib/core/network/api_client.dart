@@ -9,11 +9,6 @@ class ApiClient {
   // API Gateway runs on Port 8000
   static const String apiGatewayUrl = 'http://$_host:8000/api/v1';
   
-  // IoT Bridge runs on Port 8001
-  static const String iotBridgeUrl = 'http://$_host:8001/api/v1';
-
-  // Secret Header Key for IoT Bridge Endpoints
-  static const String iotApiKey = 'hajjtrack-secret-device-key';
 
   static Future<Map<String, dynamic>?> login(String email, String password) async {
     try {
@@ -149,13 +144,14 @@ class ApiClient {
     required String jamaahId,
     required double lat,
     required double lng,
+    required String token,
   }) async {
     try {
       final response = await http.post(
-        Uri.parse('$iotBridgeUrl/iot/panic'),
+        Uri.parse('$apiGatewayUrl/iot/panic'),
         headers: {
           'Content-Type': 'application/json',
-          'X-API-KEY': iotApiKey,
+          'Authorization': 'Bearer $token',
         },
         body: json.encode({
           'device_id': deviceId,

@@ -14,7 +14,7 @@ logger = logging.getLogger("IoTBridgeMQTT")
 
 MQTT_BROKER = os.getenv("MQTT_BROKER", "localhost")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
-MQTT_USE_TLS = os.getenv("MQTT_USE_TLS", "false").lower() in ("true", "1", "yes")
+MQTT_USE_TLS = os.getenv("MQTT_USE_TLS", "true").lower() in ("true", "1", "yes")
 MQTT_USERNAME = os.getenv("MQTT_USERNAME", None)
 MQTT_PASSWORD = os.getenv("MQTT_PASSWORD", None)
 MQTT_CLIENT_ID = os.getenv("MQTT_CLIENT_ID", f"HajjTrack_IoTBridge_{uuid.uuid4().hex[:8]}")
@@ -135,9 +135,11 @@ if MQTT_USE_TLS or MQTT_PORT == 8883:
 worker_thread = threading.Thread(target=telemetry_batch_worker, daemon=True)
 
 def start_mqtt():
-    global batch_worker_running
+    global batch_worker_running, worker_thread
     batch_worker_running = True
-    worker_thread.start()
+    if not worker_thread.is_alive():
+        worker_thread = threading.Thread(target=telemetry_batch_worker, daemon=True)
+        worker_thread.start()
     try:
         logger.info(f"Mencoba menyambungkan MQTT Client ke {MQTT_BROKER}:{MQTT_PORT}...")
         mqtt_client.connect(MQTT_BROKER, MQTT_PORT, 60)
@@ -153,8 +155,7 @@ def stop_mqtt():
     mqtt_client.disconnect()
 
 def publish_message(topic: str, payload: dict):
-    try:
-        mqtt_client.publish(topic, json.dumps(payload))
-        logger.info(f"Published ke {topic}: {payload}")
-    except Exception as e:
-        logger.error(f"Gagal publish: {e}")
+    result = mqtt_client.publish(topic, json.dumps(payload), qos=1)
+    if result.rc != mqtt.MQTT_ERR_SUCCESS:
+        raise RuntimeError(f"MQTT publish failed with code {result.rc}")
+    logger.info("Published event to %s for device %s", topic, payload.get("device_id"))

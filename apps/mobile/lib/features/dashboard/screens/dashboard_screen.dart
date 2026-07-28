@@ -547,16 +547,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
               );
 
               final deviceId = dashboardData?['iot']?['device_id'] ?? 'AA:BB:CC:DD:EE:01'; // Fallback to seed data
-              final jamaahId = dashboardData?['profil']?['id'] ?? '22222222-2222-2222-2222-222222222221';
-              
+              final jamaahId = dashboardData?['profil']?['id'] as String?;
+              final token = await AuthService.getToken();
+              if (jamaahId == null || token == null) return;
+
               final success = await ApiClient.sendPanicAlert(
                 deviceId: deviceId,
                 jamaahId: jamaahId,
                 lat: 21.4225,
                 lng: 39.8262,
+                token: token,
               );
               
-              if (mounted) {
+              if (context.mounted) {
                 if (success) {
                   showDialog(
                     context: context,

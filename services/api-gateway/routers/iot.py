@@ -1,8 +1,10 @@
 import json
-import paho.mqtt.publish as publish
-from fastapi import APIRouter, HTTPException, BackgroundTasks
-from pydantic import BaseModel
 import logging
+import os
+import paho.mqtt.publish as publish
+from fastapi import APIRouter, HTTPException, BackgroundTasks, Depends
+from pydantic import BaseModel, Field
+from dependencies.auth import get_current_user, UserSchema
 
 router = APIRouter(
     prefix="/api/v1/iot",
@@ -11,33 +13,40 @@ router = APIRouter(
 
 logger = logging.getLogger("API-Gateway-IoT")
 
-# MQTT Configuration
-MQTT_BROKER = "test.mosquitto.org"
-MQTT_PORT = 1883
-TOPIC_PANIC = "hajjtrack/iot/panic"
+MQTT_BROKER = os.getenv("MQTT_BROKER", "")
+MQTT_PORT = int(os.getenv("MQTT_PORT", "8883"))
+MQTT_USERNAME = os.getenv("MQTT_USERNAME", "")
+MQTT_PASSWORD = os.getenv("MQTT_PASSWORD", "")
+TOPIC_PANIC = os.getenv("MQTT_TOPIC_PANIC", "hajjtrack/iot/panic")
 
 class PanicRequest(BaseModel):
     device_id: str
     jamaah_id: str
-    latitude: float
-    longitude: float
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
 
 def publish_panic_mqtt(payload: dict):
+    if not all((MQTT_BROKER, MQTT_USERNAME, MQTT_PASSWORD)):
+        logger.error("MQTT secure configuration is incomplete")
+        return
     try:
         publish.single(
             TOPIC_PANIC,
             payload=json.dumps(payload),
             hostname=MQTT_BROKER,
-            port=MQTT_PORT
+            port=MQTT_PORT,
+            auth={"username": MQTT_USERNAME, "password": MQTT_PASSWORD},
+            tls={}
         )
-        logger.info(f"Berhasil mempublish pesan Panic ke MQTT: {payload}")
-    except Exception as e:
-        logger.error(f"Gagal mempublish ke MQTT: {e}")
+        logger.info("Panic event published for device %s", payload["device_id"])
+    except Exception:
+        logger.exception("Failed to publish panic event")
 
 @router.post("/panic")
-async def trigger_panic(request: PanicRequest, background_tasks: BackgroundTasks):
+async def trigger_panic(request: PanicRequest, background_tasks: BackgroundTasks, current_user: UserSchema = Depends(get_current_user)):
     try:
-        # Konversi payload menjadi format yang dimengerti oleh iot-bridge
+        if not current_user.tenant_id:
+            raise HTTPException(status_code=403, detail="User is not assigned to a tenant")
         mqtt_payload = {
             "device_id": request.device_id,
             "jamaah_id": request.jamaah_id,
@@ -55,5 +64,8 @@ async def trigger_panic(request: PanicRequest, background_tasks: BackgroundTasks
             "message": "Sinyal darurat berhasil dikirim ke Command Center.",
             "data": None
         }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Terjadi kesalahan: {str(e)}")
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Failed to queue panic event")
+        raise HTTPException(status_code=500, detail="Failed to process panic event")

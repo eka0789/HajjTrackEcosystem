@@ -1,16 +1,19 @@
 from fastapi import FastAPI, BackgroundTasks, HTTPException, Header, Depends
 from contextlib import asynccontextmanager
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import time
 import os
+from secrets import compare_digest
 
 # Import MQTT Client
 from mqtt_client import start_mqtt, stop_mqtt, publish_message, TOPIC_PANIC, TOPIC_TELEMETRY
 
-IOT_API_KEY = os.getenv("IOT_API_KEY", "hajjtrack-secret-device-key")
+IOT_API_KEY = os.getenv("IOT_API_KEY", "")
 
 def verify_api_key(x_api_key: str = Header(...)):
-    if x_api_key != IOT_API_KEY:
+    if not IOT_API_KEY:
+        raise HTTPException(status_code=503, detail="IoT API is not configured")
+    if not compare_digest(x_api_key, IOT_API_KEY):
         raise HTTPException(status_code=401, detail="Invalid API Key credentials")
     return x_api_key
 
@@ -31,15 +34,15 @@ app = FastAPI(
 class PanicAlert(BaseModel):
     device_id: str
     jamaah_id: str
-    latitude: float
-    longitude: float
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
 
 class TelemetryData(BaseModel):
     device_id: str
-    battery_level: int
-    temperature: float
-    latitude: float
-    longitude: float
+    battery_level: int = Field(ge=0, le=100)
+    temperature: float = Field(ge=-50, le=100)
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
 
 @app.get("/")
 def read_root():

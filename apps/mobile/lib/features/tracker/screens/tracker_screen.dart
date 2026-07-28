@@ -48,12 +48,18 @@ class _TrackerScreenState extends State<TrackerScreen> {
         _isSendingPanic = true;
       });
 
-      final jamaahId = await AuthService.getJamaahId() ?? '22222222-2222-2222-2222-222222222221';
+      final jamaahId = await AuthService.getJamaahId();
+      final token = await AuthService.getToken();
+      if (jamaahId == null || token == null) {
+        if (mounted) setState(() => _isSendingPanic = false);
+        return;
+      }
       final success = await ApiClient.sendPanicAlert(
         deviceId: 'HC-GLG-8821',
         jamaahId: jamaahId,
         lat: 21.4225,
         lng: 39.8262,
+        token: token,
       );
 
       if (mounted) {

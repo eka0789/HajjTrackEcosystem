@@ -11,8 +11,6 @@ class UserRegister(BaseModel):
     email: EmailStr
     password: str
     full_name: str
-    role: str = "jamaah"
-    tenant_id: str | None = None
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -31,7 +29,7 @@ def register(user: UserRegister):
             "options": {
                 "data": {
                     "full_name": user.full_name,
-                    "role": user.role
+                    "role": "jamaah"
                 }
             }
         })
@@ -45,8 +43,8 @@ def register(user: UserRegister):
                 "id": res.user.id,
                 "email": user.email,
                 "full_name": user.full_name,
-                "role": user.role,
-                "tenant_id": user.tenant_id
+                "role": "jamaah",
+                "tenant_id": None
             }).execute()
 
         return {"success": True, "data": {"user_id": res.user.id if res.user else None}}
