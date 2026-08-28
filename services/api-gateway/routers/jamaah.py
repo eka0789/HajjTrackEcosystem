@@ -3,6 +3,7 @@ from dependencies.database import supabase_client
 from dependencies.auth import get_current_user, UserSchema
 from pydantic import BaseModel
 from typing import List, Optional
+from datetime import datetime, timezone
 
 router = APIRouter(
     prefix="/api/v1/jamaah",
@@ -123,7 +124,7 @@ def complete_manasik(module_id: str, data: ManasikComplete, current_user: UserSc
         "module_id": module_id,
         "is_completed": True,
         "skor_quiz": data.skor_quiz,
-        "completed_at": "now()"
+        "completed_at": datetime.now(timezone.utc).isoformat()
     }).execute()
     return {"success": True, "data": res.data}
 

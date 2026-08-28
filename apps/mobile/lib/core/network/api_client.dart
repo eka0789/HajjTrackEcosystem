@@ -3,11 +3,16 @@ import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 
 class ApiClient {
-  // Host resolution for Android emulator vs Web/Desktop/iOS
+  // Override via: flutter run --dart-define=API_BASE_URL=https://api.hajjtrack.id/api/v1
+  static const String _apiBaseUrlOverride = String.fromEnvironment('API_BASE_URL');
+
+  // Host resolution untuk Android emulator vs Web/Desktop/iOS
   static const String _host = kIsWeb ? '127.0.0.1' : '10.0.2.2';
-  
+
   // API Gateway runs on Port 8000
-  static const String apiGatewayUrl = 'http://$_host:8000/api/v1';
+  static const String apiGatewayUrl = _apiBaseUrlOverride != ''
+      ? _apiBaseUrlOverride
+      : 'http://$_host:8000/api/v1';
   
 
   static Future<Map<String, dynamic>?> login(String email, String password) async {

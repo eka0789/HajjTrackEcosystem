@@ -7,6 +7,7 @@ import ssl
 import queue
 import threading
 import time
+from datetime import datetime, timezone
 from database import supabase_client, get_supabase_client
 
 logging.basicConfig(level=logging.INFO)
@@ -52,10 +53,11 @@ def telemetry_batch_worker():
                                 lng = payload.get("location", {}).get("lng")
                                 db_client.table('iot_devices').update({
                                     'battery_level': payload.get('battery'),
+                                    'temperature_celsius': payload.get('temp'),
                                     'last_location_name': f"Lat: {lat}, Lng: {lng}" if lat and lng else None,
                                     'last_lat': lat,
                                     'last_lng': lng,
-                                    'last_seen_at': 'now()'
+                                    'last_seen_at': datetime.now(timezone.utc).isoformat()
                                 }).eq('device_mac', device_id).execute()
                             except Exception as db_e:
                                 logger.error(f"Gagal update telemetry untuk {device_id}: {db_e}")

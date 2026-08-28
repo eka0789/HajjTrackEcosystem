@@ -25,15 +25,18 @@ services:
       - ALLOWED_ORIGINS=http://localhost:3000,http://localhost:8000
       - SUPABASE_URL=${SUPABASE_URL}
       - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
-      - MQTT_BROKER=${MQTT_BROKER:?MQTT_BROKER is required}
-      - MQTT_PORT=${MQTT_PORT:-8883}
-      - MQTT_USERNAME=${MQTT_USERNAME:?MQTT_USERNAME is required}
-      - MQTT_PASSWORD=${MQTT_PASSWORD:?MQTT_PASSWORD is required}
+      - MQTT_BROKER=${MQTT_BROKER:-mqtt-broker}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - MQTT_USERNAME=${MQTT_USERNAME:-}
+      - MQTT_PASSWORD=${MQTT_PASSWORD:-}
+      - MQTT_USE_TLS=${MQTT_USE_TLS:-false}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 15s
       timeout: 5s
       retries: 3
+    depends_on:
+      - mqtt-broker
 
   iot-bridge:
     build:
@@ -47,9 +50,9 @@ services:
       - MQTT_BROKER=mqtt-broker
       - MQTT_PORT=1883
       - IOT_API_KEY=${IOT_API_KEY:?IOT_API_KEY is required}
-      - MQTT_USERNAME=${MQTT_USERNAME:?MQTT_USERNAME is required}
-      - MQTT_PASSWORD=${MQTT_PASSWORD:?MQTT_PASSWORD is required}
-      - MQTT_USE_TLS=${MQTT_USE_TLS:-true}
+      - MQTT_USERNAME=${MQTT_USERNAME:-}
+      - MQTT_PASSWORD=${MQTT_PASSWORD:-}
+      - MQTT_USE_TLS=false
       - SUPABASE_URL=${SUPABASE_URL}
       - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
     depends_on:

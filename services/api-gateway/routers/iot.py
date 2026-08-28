@@ -2,9 +2,10 @@ import json
 import logging
 import os
 import paho.mqtt.publish as publish
-from fastapi import APIRouter, HTTPException, BackgroundTasks, Depends
+from fastapi import APIRouter, HTTPException, BackgroundTasks, Depends, Request
 from pydantic import BaseModel, Field
 from dependencies.auth import get_current_user, UserSchema
+from dependencies.ratelimit import limiter
 
 router = APIRouter(
     prefix="/api/v1/iot",
@@ -17,6 +18,7 @@ MQTT_BROKER = os.getenv("MQTT_BROKER", "")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "8883"))
 MQTT_USERNAME = os.getenv("MQTT_USERNAME", "")
 MQTT_PASSWORD = os.getenv("MQTT_PASSWORD", "")
+MQTT_USE_TLS = os.getenv("MQTT_USE_TLS", "true").lower() in ("true", "1", "yes")
 TOPIC_PANIC = os.getenv("MQTT_TOPIC_PANIC", "hajjtrack/iot/panic")
 
 class PanicRequest(BaseModel):
@@ -36,14 +38,15 @@ def publish_panic_mqtt(payload: dict):
             hostname=MQTT_BROKER,
             port=MQTT_PORT,
             auth={"username": MQTT_USERNAME, "password": MQTT_PASSWORD},
-            tls={}
+            tls={} if MQTT_USE_TLS else None
         )
         logger.info("Panic event published for device %s", payload["device_id"])
     except Exception:
         logger.exception("Failed to publish panic event")
 
 @router.post("/panic")
-async def trigger_panic(request: PanicRequest, background_tasks: BackgroundTasks, current_user: UserSchema = Depends(get_current_user)):
+@limiter.limit("5/minute")
+async def trigger_panic(request: Request, panic_request: PanicRequest, background_tasks: BackgroundTasks, current_user: UserSchema = Depends(get_current_user)):
     try:
         if not current_user.tenant_id:
             raise HTTPException(status_code=403, detail="User is not assigned to a tenant")

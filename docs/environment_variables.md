@@ -6,16 +6,16 @@ Daftar lengkap environment variables per service, sifatnya (secret / public), da
 
 ---
 
-## 1. Status Saat Ini (per 2026-07-14)
+## 1. Status Saat Ini (per 2026-08-28)
 
 | File | Di-track Git? | Berisi secret? |
 |---|---|---|
-| `services/api-gateway/.env` | ❌ YA (masih ter-track) | ✅ `service_role` |
-| `services/iot-bridge/.env` | ❌ YA (masih ter-track) | ✅ `service_role` |
-| `apps/web-admin/.env` | ❌ YA (masih ter-track) | ⚠️ `anon` (publik, tapi tetap jangan di-commit) |
+| `services/api-gateway/.env` | ❌ Tidak | ✅ `service_role` (hanya lokal) |
+| `services/iot-bridge/.env` | ❌ Tidak | ✅ `service_role` (hanya lokal) |
+| `apps/web-admin/.env` | ❌ Tidak | ⚠️ `anon` (publik, tapi jangan di-commit) |
 | `services/iot-bridge/.env.example` | ✅ Ada | placeholder |
-| `services/api-gateway/.env.example` | ❌ Belum ada | - |
-| `apps/web-admin/.env.example` | ❌ Belum ada | - |
+| `services/api-gateway/.env.example` | ✅ Ada | placeholder |
+| `apps/web-admin/.env.example` | ✅ Ada | placeholder |
 
 Aksi: lihat Fase 0 di [`production_readiness_checklist.md`](./production_readiness_checklist.md).
 
@@ -45,17 +45,25 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY="your-anon-key"
 |---|---|---|---|---|
 | `SUPABASE_URL` | ✅ | internal | `https://xxx.supabase.co` | - |
 | `SUPABASE_SERVICE_ROLE_KEY` | ✅ | 🔒 secret | `eyJ...` | Full admin, bypass RLS. Target: ganti dengan anon+JWT user bila memungkinkan |
-| `MQTT_BROKER_HOST` | opsional | internal | `localhost` | Jika gateway publish ke MQTT |
-| `MQTT_BROKER_PORT` | opsional | internal | `1883` | - |
-| `CORS_ORIGINS` | opsional | internal | `http://localhost:3000` | Web admin origin |
+| `ALLOWED_ORIGINS` | opsional | internal | `http://localhost:3000,http://localhost:8000` | Origin CORS, pisahkan dengan koma |
+| `MQTT_BROKER` | opsional | internal | `localhost` | Broker MQTT untuk publish panic event |
+| `MQTT_PORT` | opsional | internal | `8883` | Default TLS (8883); `1883` untuk broker lokal tanpa TLS |
+| `MQTT_USERNAME` | opsional | 🔒 secret | `hajj` | Target: wajib di produksi |
+| `MQTT_PASSWORD` | opsional | 🔒 secret | `***` | Target: wajib di produksi |
+| `MQTT_USE_TLS` | opsional | internal | `true` | `false` hanya untuk broker lokal tanpa TLS (dev) |
+| `MQTT_TOPIC_PANIC` | opsional | internal | `hajjtrack/iot/panic` | Topik MQTT untuk event panic |
 
 Template `.env.example`:
 ```
 SUPABASE_URL="https://your-project.supabase.co"
 SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
-MQTT_BROKER_HOST="localhost"
-MQTT_BROKER_PORT="1883"
-CORS_ORIGINS="http://localhost:3000"
+ALLOWED_ORIGINS="http://localhost:3000,http://localhost:8000"
+MQTT_BROKER="localhost"
+MQTT_PORT="8883"
+MQTT_USERNAME=""
+MQTT_PASSWORD=""
+MQTT_USE_TLS="true"
+MQTT_TOPIC_PANIC="hajjtrack/iot/panic"
 ```
 
 ---
@@ -66,18 +74,21 @@ CORS_ORIGINS="http://localhost:3000"
 |---|---|---|---|---|
 | `SUPABASE_URL` | ✅ | internal | `https://xxx.supabase.co` | - |
 | `SUPABASE_SERVICE_ROLE_KEY` | ✅ | 🔒 secret | `eyJ...` | Untuk insert telemetry/panic |
-| `MQTT_BROKER_HOST` | ✅ | internal | `localhost` | Mosquitto |
-| `MQTT_BROKER_PORT` | ✅ | internal | `1883` | - |
+| `MQTT_BROKER` | ✅ | internal | `localhost` | Mosquitto |
+| `MQTT_PORT` | ✅ | internal | `1883` | - |
 | `MQTT_USERNAME` | opsional | 🔒 secret | `hajj` | Target: wajib di produksi |
 | `MQTT_PASSWORD` | opsional | 🔒 secret | `***` | Target: wajib di produksi |
 | `MQTT_USE_TLS` | opsional | internal | `false` | `true` di produksi |
+| `IOT_API_KEY` | ✅ | 🔒 secret | `random-string` | API key device → iot-bridge |
 
 Template (sudah ada `services/iot-bridge/.env.example`):
 ```
 SUPABASE_URL="https://your-project.supabase.co"
 SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
-MQTT_BROKER_HOST="localhost"
-MQTT_BROKER_PORT="1883"
+MQTT_BROKER="localhost"
+MQTT_PORT="1883"
+MQTT_USE_TLS="false"
+IOT_API_KEY="ganti-dengan-random-string"
 ```
 
 ---
