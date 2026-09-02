@@ -1,5 +1,10 @@
 fastapi==0.111.0
 uvicorn==0.29.0
-pydantic==2.7.1
+gunicorn==22.0.0
+pydantic>=2.7.1
+pydantic-settings==2.2.1
 paho-mqtt==2.1.0
 python-dotenv==1.0.1
+supabase==2.5.1
+sentry-sdk[fastapi]==2.0.0
+slowapi==0.1.9

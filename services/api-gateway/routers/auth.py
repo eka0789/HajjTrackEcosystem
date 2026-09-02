@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel, EmailStr
 from dependencies.database import supabase_client
+from dependencies.ratelimit import limiter
 
 router = APIRouter(
     prefix="/api/v1/auth",
@@ -11,8 +12,6 @@ class UserRegister(BaseModel):
     email: EmailStr
     password: str
     full_name: str
-    role: str = "jamaah"
-    tenant_id: str | None = None
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -31,7 +30,7 @@ def register(user: UserRegister):
             "options": {
                 "data": {
                     "full_name": user.full_name,
-                    "role": user.role
+                    "role": "jamaah"
                 }
             }
         })
@@ -45,8 +44,8 @@ def register(user: UserRegister):
                 "id": res.user.id,
                 "email": user.email,
                 "full_name": user.full_name,
-                "role": user.role,
-                "tenant_id": user.tenant_id
+                "role": "jamaah",
+                "tenant_id": None
             }).execute()
 
         return {"success": True, "data": {"user_id": res.user.id if res.user else None}}
@@ -54,7 +53,8 @@ def register(user: UserRegister):
         raise HTTPException(status_code=400, detail=str(e))
 
 @router.post("/login")
-def login(user: UserLogin):
+@limiter.limit("10/minute")
+def login(request: Request, user: UserLogin):
     if not supabase_client:
         raise HTTPException(status_code=500, detail="Database not configured")
     

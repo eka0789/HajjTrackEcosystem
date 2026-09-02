@@ -1,0 +1,149 @@
+version: '3.8'
+
+services:
+  mqtt-broker:
+    image: eclipse-mosquitto:2
+    container_name: hajjtrack-mqtt-production
+    restart: unless-stopped
+    ports:
+      - "8883:8883"  # MQTT over TLS
+      - "9001:9001"  # WebSocket over TLS
+    volumes:
+      - ./infra/mosquitto/config/mosquitto-production.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./infra/mosquitto/config/passwd:/mosquitto/config/passwd:ro
+      - ./infra/mosquitto/config/acl.conf:/mosquitto/config/acl.conf:ro
+      - ./infra/mosquitto/certs:/mosquitto/certs:ro
+      - mosquitto-data:/mosquitto/data
+      - mosquitto-logs:/mosquitto/log
+    healthcheck:
+      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/#", "-C", "1", "-i", "health", "-W", "3"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - hajjtrack-network
+
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+      dockerfile: Dockerfile
+    container_name: hajjtrack-api-gateway
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./services/api-gateway/.env
+    environment:
+      - MQTT_BROKER=mqtt-broker
+      - MQTT_PORT=8883
+    volumes:
+      - ./infra/mosquitto/certs/ca.crt:/certs/ca.crt:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      mqtt-broker:
+        condition: service_healthy
+    networks:
+      - hajjtrack-network
+
+  iot-bridge:
+    build:
+      context: ./services/iot-bridge
+      dockerfile: Dockerfile
+    container_name: hajjtrack-iot-bridge
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    env_file:
+      - ./services/iot-bridge/.env
+    environment:
+      - MQTT_BROKER=mqtt-broker
+      - MQTT_PORT=8883
+    volumes:
+      - ./infra/mosquitto/certs/ca.crt:/certs/ca.crt:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      mqtt-broker:
+        condition: service_healthy
+    networks:
+      - hajjtrack-network
+
+  web-admin:
+    build:
+      context: ./apps/web-admin
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+        - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+    container_name: hajjtrack-web-admin
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      - api-gateway
+    networks:
+      - hajjtrack-network
+
+  # Prometheus for metrics collection
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: hajjtrack-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+    networks:
+      - hajjtrack-network
+
+  # Grafana for visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: hajjtrack-grafana
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_SERVER_ROOT_URL=http://localhost:3001
+    depends_on:
+      - prometheus
+    networks:
+      - hajjtrack-network
+
+networks:
+  hajjtrack-network:
+    driver: bridge
+
+volumes:
+  mosquitto-data:
+  mosquitto-logs:
+  prometheus-data:
+  grafana-data:

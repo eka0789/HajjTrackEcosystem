@@ -1,0 +1,49 @@
+# Prometheus Configuration for HajjTrack Ecosystem
+# Scrape metrics from all services
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'hajjtrack-production'
+    environment: 'production'
+
+# Alertmanager configuration (optional)
+# alerting:
+#   alertmanagers:
+#     - static_configs:
+#         - targets:
+#           - alertmanager:9093
+
+# Scrape configurations
+scrape_configs:
+  # Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # API Gateway
+  - job_name: 'api-gateway'
+    static_configs:
+      - targets: ['api-gateway:8000']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # IoT Bridge
+  - job_name: 'iot-bridge'
+    static_configs:
+      - targets: ['iot-bridge:8001']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # MQTT Broker (if exporter is added)
+  # - job_name: 'mqtt-broker'
+  #   static_configs:
+  #     - targets: ['mqtt-exporter:9234']
+
+  # Web Admin (Node.js metrics if implemented)
+  - job_name: 'web-admin'
+    static_configs:
+      - targets: ['web-admin:3000']
+    metrics_path: '/api/metrics'
+    scrape_interval: 30s

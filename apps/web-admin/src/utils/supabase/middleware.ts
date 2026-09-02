@@ -32,7 +32,7 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  // Contoh proteksi rute: Jika tidak ada user dan sedang mengakses halaman /admin
+  // Proteksi rute: Jika tidak ada user dan sedang mengakses halaman /admin
   if (!user && request.nextUrl.pathname.startsWith('/admin')) {
     const url = request.nextUrl.clone()
     url.pathname = '/auth/login'

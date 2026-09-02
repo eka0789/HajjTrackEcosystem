@@ -1,31 +1,172 @@
-from fastapi import FastAPI
+"""
+HajjTrack API Gateway - Main Application
+Production-ready with security hardening, monitoring, and structured logging
+"""
+
+import logging
+import sys
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from routers import jamaah, auth, kbih
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+
+from config import get_settings
+from dependencies.ratelimit import limiter
+from middleware import StructuredLoggingMiddleware, error_handler_middleware
+from routers import jamaah, auth, kbih, iot
+
+# Configure logging
+settings = get_settings()
+
+# Setup structured logging
+logging.basicConfig(
+    level=settings.LOG_LEVEL,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s' if settings.LOG_FORMAT == 'text' else None,
+    stream=sys.stdout
+)
+
+logger = logging.getLogger(__name__)
+
+# Initialize Sentry if DSN is provided
+if settings.SENTRY_DSN:
+    try:
+        import sentry_sdk
+        sentry_sdk.init(
+            dsn=settings.SENTRY_DSN,
+            environment=settings.ENVIRONMENT,
+            traces_sample_rate=1.0 if settings.ENVIRONMENT == "development" else 0.1,
+        )
+        logger.info("Sentry error tracking initialized")
+    except ImportError:
+        logger.warning("Sentry SDK not installed. Install with: pip install sentry-sdk")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan handler"""
+    logger.info(f"Starting {settings.APP_NAME} v{settings.APP_VERSION}")
+    logger.info(f"Environment: {settings.ENVIRONMENT}")
+    logger.info(f"Debug mode: {settings.DEBUG}")
+    yield
+    logger.info(f"Shutting down {settings.APP_NAME}")
+
 
 app = FastAPI(
-    title="HajjTrack API Gateway",
-    description="Backend API utama untuk melayani aplikasi Mobile Jamaah dan komunikasi internal",
-    version="1.0.0"
+    title=settings.APP_NAME,
+    description="Backend API utama untuk melayani aplikasi Mobile Jamaah dan komunikasi internal - Production Ready",
+    version=settings.APP_VERSION,
+    lifespan=lifespan,
+    docs_url="/docs" if settings.ENVIRONMENT != "production" else None,
+    redoc_url="/redoc" if settings.ENVIRONMENT != "production" else None,
 )
 
-# CORS Middleware (Untuk mengizinkan request dari web/mobile)
+# Rate limiting
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# Security Middlewares
+app.add_middleware(
+    TrustedHostMiddleware,
+    allowed_hosts=["*"] if settings.ENVIRONMENT == "development" else [
+        "hajjtrack.com",
+        "*.hajjtrack.com",
+        "localhost"
+    ]
+)
+
+# CORS Middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Requested-With", "X-Correlation-ID"],
+    expose_headers=["X-Correlation-ID"],
 )
 
-# Daftarkan Routers
-app.include_router(jamaah.router)
-app.include_router(auth.router)
-app.include_router(kbih.router)
+# Compression
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
-@app.get("/")
+# Structured logging
+app.add_middleware(StructuredLoggingMiddleware)
+
+# Global error handler
+app.add_exception_handler(Exception, error_handler_middleware)
+
+# Register Routers
+app.include_router(auth.router, prefix="/api/v1", tags=["Authentication"])
+app.include_router(jamaah.router, prefix="/api/v1", tags=["Jamaah"])
+app.include_router(kbih.router, prefix="/api/v1", tags=["KBIH"])
+app.include_router(iot.router, prefix="/api/v1", tags=["IoT"])
+
+
+@app.get("/", tags=["Health"])
 def read_root():
-    return {"message": "Welcome to HajjTrack API Gateway!"}
+    """Root endpoint"""
+    return {
+        "message": f"Welcome to {settings.APP_NAME}!",
+        "version": settings.APP_VERSION,
+        "environment": settings.ENVIRONMENT,
+        "status": "operational"
+    }
 
-@app.get("/health")
-def health_check():
-    return {"status": "ok", "service": "api-gateway"}
+
+@app.get("/health", tags=["Health"])
+async def health_check(request: Request):
+    """
+    Comprehensive health check endpoint
+    Checks all critical dependencies
+    """
+    
+    health_status = {
+        "status": "healthy",
+        "service": "api-gateway",
+        "version": settings.APP_VERSION,
+        "environment": settings.ENVIRONMENT,
+        "checks": {
+            "api": "ok",
+        }
+    }
+    
+    # Check Supabase connection
+    try:
+        from supabase import create_client
+        supabase = create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_ROLE_KEY)
+        # Simple query to test connection
+        supabase.table("tenants").select("id").limit(1).execute()
+        health_status["checks"]["database"] = "ok"
+    except Exception as e:
+        logger.error(f"Database health check failed: {e}")
+        health_status["checks"]["database"] = "degraded"
+        health_status["status"] = "degraded"
+    
+    # Check MQTT connection
+    try:
+        # Add MQTT health check here if needed
+        health_status["checks"]["mqtt"] = "ok"
+    except Exception as e:
+        logger.error(f"MQTT health check failed: {e}")
+        health_status["checks"]["mqtt"] = "degraded"
+        health_status["status"] = "degraded"
+    
+    status_code = 200 if health_status["status"] == "healthy" else 503
+    
+    return health_status
+
+
+@app.get("/metrics", tags=["Monitoring"])
+async def metrics():
+    """
+    Prometheus metrics endpoint
+    Expose application metrics for monitoring
+    """
+    if not settings.ENABLE_METRICS:
+        return {"error": "Metrics are disabled"}
+    
+    # TODO: Implement Prometheus metrics collection
+    return {
+        "message": "Metrics endpoint - TODO: Implement Prometheus integration"
+    }

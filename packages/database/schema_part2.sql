@@ -76,9 +76,39 @@ ALTER TABLE manasik_progress ENABLE ROW LEVEL SECURITY;
 ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE travel_updates ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Allow All Public" ON checklist_items FOR ALL USING (true);
-CREATE POLICY "Allow All Public" ON jamaah_checklist FOR ALL USING (true);
-CREATE POLICY "Allow All Public" ON manasik_modules FOR ALL USING (true);
-CREATE POLICY "Allow All Public" ON manasik_progress FOR ALL USING (true);
-CREATE POLICY "Allow All Public" ON documents FOR ALL USING (true);
-CREATE POLICY "Allow All Public" ON travel_updates FOR ALL USING (true);
+CREATE POLICY "Authenticated users read checklist items" ON checklist_items FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Admins manage checklist items" ON checklist_items FOR ALL TO authenticated
+    USING (current_user_role() IN ('kbih_admin', 'petugas', 'super_admin'))
+    WITH CHECK (current_user_role() IN ('kbih_admin', 'petugas', 'super_admin'));
+
+CREATE POLICY "Jamaah manage own checklist" ON jamaah_checklist FOR ALL TO authenticated
+    USING (jamaah_id IN (SELECT id FROM jamaah_profiles WHERE user_id = auth.uid()))
+    WITH CHECK (jamaah_id IN (SELECT id FROM jamaah_profiles WHERE user_id = auth.uid()));
+CREATE POLICY "Admins manage tenant checklist" ON jamaah_checklist FOR ALL TO authenticated
+    USING (jamaah_id IN (SELECT id FROM jamaah_profiles WHERE tenant_id = current_user_tenant_id()) AND current_user_role() IN ('kbih_admin', 'petugas', 'super_admin'))
+    WITH CHECK (jamaah_id IN (SELECT id FROM jamaah_profiles WHERE tenant_id = current_user_tenant_id()) AND current_user_role() IN ('kbih_admin', 'petugas', 'super_admin'));
+
+CREATE POLICY "Authenticated users read manasik modules" ON manasik_modules FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Admins manage manasik modules" ON manasik_modules FOR ALL TO authenticated
+    USING (current_user_role() IN ('kbih_admin', 'petugas', 'super_admin'))
+    WITH CHECK (current_user_role() IN ('kbih_admin', 'petugas', 'super_admin'));
+
+CREATE POLICY "Jamaah manage own manasik progress" ON manasik_progress FOR ALL TO authenticated
+    USING (jamaah_id IN (SELECT id FROM jamaah_profiles WHERE user_id = auth.uid()))
+    WITH CHECK (jamaah_id IN (SELECT id FROM jamaah_profiles WHERE user_id = auth.uid()));
+CREATE POLICY "Admins manage tenant manasik progress" ON manasik_progress FOR ALL TO authenticated
+    USING (jamaah_id IN (SELECT id FROM jamaah_profiles WHERE tenant_id = current_user_tenant_id()) AND current_user_role() IN ('kbih_admin', 'petugas', 'super_admin'))
+    WITH CHECK (jamaah_id IN (SELECT id FROM jamaah_profiles WHERE tenant_id = current_user_tenant_id()) AND current_user_role() IN ('kbih_admin', 'petugas', 'super_admin'));
+
+CREATE POLICY "Jamaah manage own documents" ON documents FOR ALL TO authenticated
+    USING (jamaah_id IN (SELECT id FROM jamaah_profiles WHERE user_id = auth.uid()))
+    WITH CHECK (jamaah_id IN (SELECT id FROM jamaah_profiles WHERE user_id = auth.uid()));
+CREATE POLICY "Admins manage tenant documents" ON documents FOR ALL TO authenticated
+    USING (jamaah_id IN (SELECT id FROM jamaah_profiles WHERE tenant_id = current_user_tenant_id()) AND current_user_role() IN ('kbih_admin', 'petugas', 'super_admin'))
+    WITH CHECK (jamaah_id IN (SELECT id FROM jamaah_profiles WHERE tenant_id = current_user_tenant_id()) AND current_user_role() IN ('kbih_admin', 'petugas', 'super_admin'));
+
+CREATE POLICY "Users read relevant travel updates" ON travel_updates FOR SELECT TO authenticated
+    USING (is_public OR jamaah_id IN (SELECT id FROM jamaah_profiles WHERE user_id = auth.uid()) OR tenant_id = current_user_tenant_id() OR current_user_role() = 'super_admin');
+CREATE POLICY "Admins manage tenant travel updates" ON travel_updates FOR ALL TO authenticated
+    USING (tenant_id = current_user_tenant_id() AND current_user_role() IN ('kbih_admin', 'petugas', 'super_admin'))
+    WITH CHECK (tenant_id = current_user_tenant_id() AND posted_by = auth.uid() AND current_user_role() IN ('kbih_admin', 'petugas', 'super_admin'));

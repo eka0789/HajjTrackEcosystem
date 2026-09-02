@@ -34,4 +34,5 @@ ON CONFLICT (device_mac) DO NOTHING;
 -- 5. Insert Dummy Incident (Panic Button Simulation)
 INSERT INTO incidents (id, jamaah_id, tenant_id, jenis, status, deskripsi, lokasi_nama, lokasi_lat, lokasi_lng)
 VALUES
-  ('44444444-4444-4444-4444-444444444441', '22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 'panic', 'open', 'Jamaah menekan tombol darurat gelang', 'Mina (Jamarat)', 21.413333, 39.873333);
+  ('44444444-4444-4444-4444-444444444441', '22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 'panic', 'open', 'Jamaah menekan tombol darurat gelang', 'Mina (Jamarat)', 21.413333, 39.873333)
+ON CONFLICT (id) DO NOTHING;

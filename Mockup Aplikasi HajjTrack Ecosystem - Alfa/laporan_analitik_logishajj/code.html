@@ -1,381 +1,446 @@
 <!DOCTYPE html>
 
-<html lang="id"><head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>LogisHajj — Laporan &amp; Analytics</title>
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@100..900&amp;display=swap" rel="stylesheet"/>
-<script id="tailwind-config">
+<html lang="id">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>LogisHajj — Laporan &amp; Analytics</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@100..900&amp;display=swap"
+        rel="stylesheet" />
+    <script id="tailwind-config">
         tailwind.config = {
-          darkMode: "class",
-          theme: {
-            extend: {
-              "colors": {
-                      "inverse-on-surface": "#f0f1f2",
-                      "tertiary-fixed": "#9af6b8",
-                      "secondary-fixed-dim": "#f6be3b",
-                      "on-primary": "#ffffff",
-                      "inverse-primary": "#84d6b9",
-                      "surface": "#f8f9fa",
-                      "error": "#ba1a1a",
-                      "on-primary-fixed-variant": "#00513e",
-                      "surface-tint": "#086b53",
-                      "surface-container-highest": "#e1e3e4",
-                      "outline": "#6f7a74",
-                      "secondary-fixed": "#ffdea0",
-                      "on-tertiary": "#ffffff",
-                      "on-surface-variant": "#3f4944",
-                      "error-container": "#ffdad6",
-                      "on-error": "#ffffff",
-                      "primary": "#005440",
-                      "tertiary": "#00552f",
-                      "secondary": "#795900",
-                      "outline-variant": "#bec9c3",
-                      "on-tertiary-fixed-variant": "#00522d",
-                      "tertiary-fixed-dim": "#7ed99e",
-                      "surface-container-high": "#e7e8e9",
-                      "surface-container-lowest": "#ffffff",
-                      "primary-fixed": "#a0f3d4",
-                      "on-tertiary-fixed": "#00210f",
-                      "tertiary-container": "#00703f",
-                      "surface-container": "#edeeef",
-                      "secondary-container": "#fcc340",
-                      "inverse-surface": "#2e3132",
-                      "surface-dim": "#d9dadb",
-                      "on-secondary": "#ffffff",
-                      "on-background": "#191c1d",
-                      "on-primary-fixed": "#002117",
-                      "on-secondary-container": "#6f5100",
-                      "surface-container-low": "#f3f4f5",
-                      "primary-fixed-dim": "#84d6b9",
-                      "surface-bright": "#f8f9fa",
-                      "on-secondary-fixed-variant": "#5c4300",
-                      "on-error-container": "#93000a",
-                      "on-secondary-fixed": "#261900",
-                      "background": "#f8f9fa",
-                      "primary-container": "#0f6e56",
-                      "on-tertiary-container": "#94f0b3",
-                      "on-surface": "#191c1d",
-                      "on-primary-container": "#9aedcf",
-                      "surface-variant": "#e1e3e4"
-              },
-              "borderRadius": {
-                      "DEFAULT": "0.25rem",
-                      "lg": "0.5rem",
-                      "xl": "0.75rem",
-                      "full": "9999px"
-              },
-              "spacing": {
-                      "margin-tablet": "32px",
-                      "margin-mobile": "16px",
-                      "grid-gutter": "12px",
-                      "margin-desktop": "auto",
-                      "stack-gap": "16px",
-                      "base": "8px",
-                      "container-padding": "20px"
-              },
-              "fontFamily": {
-                      "headline-lg-mobile": ["Plus Jakarta Sans"],
-                      "body-sm": ["Plus Jakarta Sans"],
-                      "display-lg": ["Plus Jakarta Sans"],
-                      "body-lg": ["Plus Jakarta Sans"],
-                      "headline-lg": ["Plus Jakarta Sans"],
-                      "title-md": ["Plus Jakarta Sans"],
-                      "label-md": ["Plus Jakarta Sans"]
-              },
-              "fontSize": {
-                      "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
-                      "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
-                      "display-lg": ["40px", {"lineHeight": "48px", "fontWeight": "700"}],
-                      "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
-                      "headline-lg": ["32px", {"lineHeight": "40px", "fontWeight": "700"}],
-                      "title-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
-                      "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.5px", "fontWeight": "600"}]
-              }
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "inverse-on-surface": "#f0f1f2",
+                        "tertiary-fixed": "#9af6b8",
+                        "secondary-fixed-dim": "#f6be3b",
+                        "on-primary": "#ffffff",
+                        "inverse-primary": "#84d6b9",
+                        "surface": "#f8f9fa",
+                        "error": "#ba1a1a",
+                        "on-primary-fixed-variant": "#00513e",
+                        "surface-tint": "#086b53",
+                        "surface-container-highest": "#e1e3e4",
+                        "outline": "#6f7a74",
+                        "secondary-fixed": "#ffdea0",
+                        "on-tertiary": "#ffffff",
+                        "on-surface-variant": "#3f4944",
+                        "error-container": "#ffdad6",
+                        "on-error": "#ffffff",
+                        "primary": "#005440",
+                        "tertiary": "#00552f",
+                        "secondary": "#795900",
+                        "outline-variant": "#bec9c3",
+                        "on-tertiary-fixed-variant": "#00522d",
+                        "tertiary-fixed-dim": "#7ed99e",
+                        "surface-container-high": "#e7e8e9",
+                        "surface-container-lowest": "#ffffff",
+                        "primary-fixed": "#a0f3d4",
+                        "on-tertiary-fixed": "#00210f",
+                        "tertiary-container": "#00703f",
+                        "surface-container": "#edeeef",
+                        "secondary-container": "#fcc340",
+                        "inverse-surface": "#2e3132",
+                        "surface-dim": "#d9dadb",
+                        "on-secondary": "#ffffff",
+                        "on-background": "#191c1d",
+                        "on-primary-fixed": "#002117",
+                        "on-secondary-container": "#6f5100",
+                        "surface-container-low": "#f3f4f5",
+                        "primary-fixed-dim": "#84d6b9",
+                        "surface-bright": "#f8f9fa",
+                        "on-secondary-fixed-variant": "#5c4300",
+                        "on-error-container": "#93000a",
+                        "on-secondary-fixed": "#261900",
+                        "background": "#f8f9fa",
+                        "primary-container": "#0f6e56",
+                        "on-tertiary-container": "#94f0b3",
+                        "on-surface": "#191c1d",
+                        "on-primary-container": "#9aedcf",
+                        "surface-variant": "#e1e3e4"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "margin-tablet": "32px",
+                        "margin-mobile": "16px",
+                        "grid-gutter": "12px",
+                        "margin-desktop": "auto",
+                        "stack-gap": "16px",
+                        "base": "8px",
+                        "container-padding": "20px"
+                    },
+                    "fontFamily": {
+                        "headline-lg-mobile": ["Plus Jakarta Sans"],
+                        "body-sm": ["Plus Jakarta Sans"],
+                        "display-lg": ["Plus Jakarta Sans"],
+                        "body-lg": ["Plus Jakarta Sans"],
+                        "headline-lg": ["Plus Jakarta Sans"],
+                        "title-md": ["Plus Jakarta Sans"],
+                        "label-md": ["Plus Jakarta Sans"]
+                    },
+                    "fontSize": {
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "display-lg": ["40px", { "lineHeight": "48px", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "700" }],
+                        "title-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.5px", "fontWeight": "600" }]
+                    }
+                },
             },
-          },
         }
     </script>
-<style>
+    <style>
         .material-symbols-outlined {
             font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
             vertical-align: middle;
         }
+
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             background-color: #f8f9fa;
         }
+
         .chart-container {
             position: relative;
             width: 100%;
             height: 200px;
         }
+
         .custom-scrollbar::-webkit-scrollbar {
             width: 4px;
         }
+
         .custom-scrollbar::-webkit-scrollbar-track {
             background: transparent;
         }
+
         .custom-scrollbar::-webkit-scrollbar-thumb {
             background: #bec9c3;
             border-radius: 10px;
         }
     </style>
 </head>
+
 <body class="bg-surface text-on-surface">
-<!-- TopNavBar -->
-<header class="sticky top-0 z-50 flex items-center justify-between px-6 md:px-20 py-4 w-full bg-surface dark:bg-inverse-surface border-b border-outline-variant dark:border-outline shadow-none">
-<div class="flex items-center gap-8">
-<span class="text-title-md font-title-md font-bold text-primary dark:text-primary-fixed">LogisHajj — KBIH Al-Amin Semarang</span>
-<nav class="hidden md:flex items-center gap-6">
-<a class="text-on-surface-variant dark:text-surface-variant pb-2 font-label-md text-label-md hover:text-primary-container transition-colors" href="#">Dashboard</a>
-<a class="text-on-surface-variant dark:text-surface-variant pb-2 font-label-md text-label-md hover:text-primary-container transition-colors" href="#">Jamaah</a>
-<a class="text-on-surface-variant dark:text-surface-variant pb-2 font-label-md text-label-md hover:text-primary-container transition-colors" href="#">Gelang IoT</a>
-<a class="text-on-surface-variant dark:text-surface-variant pb-2 font-label-md text-label-md hover:text-primary-container transition-colors" href="#">Bus &amp; Armada</a>
-<a class="text-primary dark:text-inverse-primary border-b-2 border-primary dark:border-inverse-primary pb-2 font-bold font-label-md text-label-md" href="#">Laporan</a>
-</nav>
-</div>
-<div class="flex items-center gap-4">
-<div class="hidden lg:flex items-center bg-surface-container rounded-full px-4 py-2 border border-outline-variant">
-<span class="material-symbols-outlined text-outline">search</span>
-<input class="bg-transparent border-none focus:ring-0 text-body-sm px-2 w-48" placeholder="Cari laporan..." type="text"/>
-</div>
-<button class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors">
-<span class="material-symbols-outlined">notifications</span>
-</button>
-<button class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors">
-<span class="material-symbols-outlined">emergency_home</span>
-</button>
-<button class="flex items-center gap-2 p-1 pl-3 bg-primary text-on-primary rounded-full hover:opacity-90 transition-opacity">
-<span class="text-label-md font-label-md">Admin Admin</span>
-<span class="material-symbols-outlined text-[32px]">account_circle</span>
-</button>
-</div>
-</header>
-<main class="max-w-7xl mx-auto px-6 py-8">
-<!-- Header Section -->
-<section class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
-<div>
-<h1 class="font-headline-lg text-headline-lg text-primary mb-2">Pusat Analitik &amp; Laporan</h1>
-<p class="font-body-lg text-body-lg text-on-surface-variant">Pantau kesiapan, kesehatan, dan operasional seluruh kloter secara real-time.</p>
-</div>
-<div class="flex flex-wrap items-center gap-3">
-<div class="flex items-center bg-white border border-outline-variant rounded-lg px-4 py-2.5">
-<span class="material-symbols-outlined text-outline mr-2">calendar_today</span>
-<input class="bg-transparent border-none focus:ring-0 text-label-md font-label-md w-44" type="text" value="01 Jan 2024 - 31 Jan 2024"/>
-</div>
-<button class="flex items-center gap-2 bg-primary text-on-primary px-6 py-2.5 rounded-lg font-label-md text-label-md hover:bg-primary-container transition-colors">
-<span class="material-symbols-outlined">file_download</span>
+    <!-- TopNavBar -->
+    <header
+        class="sticky top-0 z-50 flex items-center justify-between px-6 md:px-20 py-4 w-full bg-surface dark:bg-inverse-surface border-b border-outline-variant dark:border-outline shadow-none">
+        <div class="flex items-center gap-8">
+            <span class="text-title-md font-title-md font-bold text-primary dark:text-primary-fixed">LogisHajj — KBIH
+                Al-Amin</span>
+            <nav class="hidden md:flex items-center gap-6">
+                <a class="text-on-surface-variant dark:text-surface-variant pb-2 font-label-md text-label-md hover:text-primary-container transition-colors"
+                    href="#">Dashboard</a>
+                <a class="text-on-surface-variant dark:text-surface-variant pb-2 font-label-md text-label-md hover:text-primary-container transition-colors"
+                    href="#">Jamaah</a>
+                <a class="text-on-surface-variant dark:text-surface-variant pb-2 font-label-md text-label-md hover:text-primary-container transition-colors"
+                    href="#">Gelang IoT</a>
+                <a class="text-on-surface-variant dark:text-surface-variant pb-2 font-label-md text-label-md hover:text-primary-container transition-colors"
+                    href="#">Bus &amp; Armada</a>
+                <a class="text-primary dark:text-inverse-primary border-b-2 border-primary dark:border-inverse-primary pb-2 font-bold font-label-md text-label-md"
+                    href="#">Laporan</a>
+            </nav>
+        </div>
+        <div class="flex items-center gap-4">
+            <div
+                class="hidden lg:flex items-center bg-surface-container rounded-full px-4 py-2 border border-outline-variant">
+                <span class="material-symbols-outlined text-outline">search</span>
+                <input class="bg-transparent border-none focus:ring-0 text-body-sm px-2 w-48"
+                    placeholder="Cari laporan..." type="text" />
+            </div>
+            <button class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors">
+                <span class="material-symbols-outlined">notifications</span>
+            </button>
+            <button class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors">
+                <span class="material-symbols-outlined">emergency_home</span>
+            </button>
+            <button
+                class="flex items-center gap-2 p-1 pl-3 bg-primary text-on-primary rounded-full hover:opacity-90 transition-opacity">
+                <span class="text-label-md font-label-md">Admin Admin</span>
+                <span class="material-symbols-outlined text-[32px]">account_circle</span>
+            </button>
+        </div>
+    </header>
+    <main class="max-w-7xl mx-auto px-6 py-8">
+        <!-- Header Section -->
+        <section class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div>
+                <h1 class="font-headline-lg text-headline-lg text-primary mb-2">Pusat Analitik &amp; Laporan</h1>
+                <p class="font-body-lg text-body-lg text-on-surface-variant">Pantau kesiapan, kesehatan, dan operasional
+                    seluruh kloter secara real-time.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center bg-white border border-outline-variant rounded-lg px-4 py-2.5">
+                    <span class="material-symbols-outlined text-outline mr-2">calendar_today</span>
+                    <input class="bg-transparent border-none focus:ring-0 text-label-md font-label-md w-44" type="text"
+                        value="01 Jan 2024 - 31 Jan 2024" />
+                </div>
+                <button
+                    class="flex items-center gap-2 bg-primary text-on-primary px-6 py-2.5 rounded-lg font-label-md text-label-md hover:bg-primary-container transition-colors">
+                    <span class="material-symbols-outlined">file_download</span>
                     Export All Data
                 </button>
-</div>
-</section>
-<!-- Analytics Grid (Bento Style) -->
-<div class="grid grid-cols-1 md:grid-cols-12 gap-6 mb-8">
-<!-- Pie Chart: Kesiapan Dokumen -->
-<div class="md:col-span-4 bg-white p-6 rounded-xl border border-outline-variant">
-<div class="flex justify-between items-center mb-6">
-<h3 class="font-title-md text-title-md text-primary">Kesiapan Dokumen</h3>
-<span class="material-symbols-outlined text-outline">description</span>
-</div>
-<div class="flex items-center justify-center py-4">
-<div class="relative w-40 h-40 rounded-full border-[16px] border-surface-container flex items-center justify-center" style="border-top-color: #0F6E56; border-right-color: #0F6E56; border-left-color: #0F6E56;">
-<div class="text-center">
-<span class="font-headline-lg text-headline-lg text-primary block">85%</span>
-<span class="font-label-md text-label-md text-on-surface-variant">Selesai</span>
-</div>
-</div>
-</div>
-<div class="mt-6 space-y-2">
-<div class="flex justify-between items-center">
-<span class="flex items-center gap-2 text-body-sm font-body-sm"><span class="w-3 h-3 rounded-full bg-primary-container"></span> Paspor &amp; Visa</span>
-<span class="font-label-md text-label-md">92%</span>
-</div>
-<div class="flex justify-between items-center">
-<span class="flex items-center gap-2 text-body-sm font-body-sm"><span class="w-3 h-3 rounded-full bg-secondary-container"></span> Buku Kuning</span>
-<span class="font-label-md text-label-md">78%</span>
-</div>
-</div>
-</div>
-<!-- Line Chart: Tren Kesehatan Harian -->
-<div class="md:col-span-8 bg-white p-6 rounded-xl border border-outline-variant">
-<div class="flex justify-between items-center mb-6">
-<h3 class="font-title-md text-title-md text-primary">Tren Kesehatan Harian</h3>
-<div class="flex gap-2">
-<span class="px-3 py-1 bg-surface-container rounded-full text-label-md font-label-md text-on-surface-variant">Kloter 1-12</span>
-<span class="material-symbols-outlined text-outline">insights</span>
-</div>
-</div>
-<div class="h-[220px] w-full flex items-end justify-between gap-2 pt-4">
-<!-- Simulated Line Chart with SVG -->
-<svg class="w-full h-full" preserveaspectratio="none" viewbox="0 0 800 200">
-<path d="M0,150 Q100,140 200,100 T400,120 T600,60 T800,40" fill="none" stroke="#0F6E56" stroke-width="4"></path>
-<circle cx="200" cy="100" fill="#0F6E56" r="6"></circle>
-<circle cx="600" cy="60" fill="#0F6E56" r="6"></circle>
-</svg>
-</div>
-<div class="flex justify-between mt-4 text-label-md font-label-md text-outline px-2">
-<span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
-</div>
-</div>
-<!-- Bar Chart: Insiden Teratasi vs Total -->
-<div class="md:col-span-12 lg:col-span-7 bg-white p-6 rounded-xl border border-outline-variant">
-<div class="flex justify-between items-center mb-6">
-<h3 class="font-title-md text-title-md text-primary">Insiden Teratasi vs Total</h3>
-<button class="text-primary font-label-md text-label-md hover:underline">Lihat Detail</button>
-</div>
-<div class="space-y-6">
-<div>
-<div class="flex justify-between mb-2">
-<span class="font-body-sm text-body-sm">Logistik (Katering)</span>
-<span class="font-label-md text-label-md">24 / 24</span>
-</div>
-<div class="w-full bg-surface-container h-2.5 rounded-full overflow-hidden">
-<div class="bg-primary h-full" style="width: 100%"></div>
-</div>
-</div>
-<div>
-<div class="flex justify-between mb-2">
-<span class="font-body-sm text-body-sm">Kesehatan (Gawat Darurat)</span>
-<span class="font-label-md text-label-md">12 / 15</span>
-</div>
-<div class="w-full bg-surface-container h-2.5 rounded-full overflow-hidden">
-<div class="bg-secondary-container h-full" style="width: 80%"></div>
-</div>
-</div>
-<div>
-<div class="flex justify-between mb-2">
-<span class="font-body-sm text-body-sm">Transportasi (Bus Kloter)</span>
-<span class="font-label-md text-label-md">8 / 10</span>
-</div>
-<div class="w-full bg-surface-container h-2.5 rounded-full overflow-hidden">
-<div class="bg-primary-container h-full" style="width: 80%"></div>
-</div>
-</div>
-</div>
-</div>
-<!-- Quick Access / Summary -->
-<div class="md:col-span-12 lg:col-span-5 bg-primary-container p-6 rounded-xl text-on-primary-container relative overflow-hidden">
-<div class="relative z-10">
-<h3 class="font-title-md text-title-md mb-2">Summary Operasional</h3>
-<p class="font-body-sm text-body-sm opacity-90 mb-6">Status terkini per tanggal hari ini.</p>
-<div class="grid grid-cols-2 gap-4">
-<div class="bg-white/10 p-4 rounded-lg backdrop-blur-sm">
-<span class="block font-headline-lg text-headline-lg">452</span>
-<span class="text-label-md font-label-md opacity-80 uppercase tracking-wider">Jamaah Aktif</span>
-</div>
-<div class="bg-white/10 p-4 rounded-lg backdrop-blur-sm">
-<span class="block font-headline-lg text-headline-lg">12</span>
-<span class="text-label-md font-label-md opacity-80 uppercase tracking-wider">Bus Beroperasi</span>
-</div>
-<div class="bg-white/10 p-4 rounded-lg backdrop-blur-sm">
-<span class="block font-headline-lg text-headline-lg">08</span>
-<span class="text-label-md font-label-md opacity-80 uppercase tracking-wider">Tenaga Medis</span>
-</div>
-<div class="bg-white/10 p-4 rounded-lg backdrop-blur-sm">
-<span class="block font-headline-lg text-headline-lg">99%</span>
-<span class="text-label-md font-label-md opacity-80 uppercase tracking-wider">Uptime IoT</span>
-</div>
-</div>
-</div>
-<div class="absolute -right-12 -bottom-12 w-48 h-48 bg-white/5 rounded-full blur-3xl"></div>
-</div>
-</div>
-<!-- Downloadable Reports List -->
-<section>
-<div class="flex items-center justify-between mb-6">
-<h2 class="font-headline-lg text-headline-lg text-primary">Daftar Laporan Rutin</h2>
-<div class="flex gap-2">
-<button class="p-2 border border-outline-variant rounded-lg bg-white"><span class="material-symbols-outlined">filter_list</span></button>
-<button class="p-2 border border-outline-variant rounded-lg bg-white"><span class="material-symbols-outlined">sort</span></button>
-</div>
-</div>
-<div class="bg-white rounded-xl border border-outline-variant divide-y divide-outline-variant overflow-hidden">
-<!-- Report Item 1 -->
-<div class="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-container-low transition-colors group">
-<div class="flex items-start gap-4">
-<div class="w-12 h-12 rounded-lg bg-error-container text-on-error-container flex items-center justify-center">
-<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">picture_as_pdf</span>
-</div>
-<div>
-<h4 class="font-title-md text-title-md text-on-surface">Laporan Harian Operasional</h4>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Update harian logistik, ibadah, dan pergerakan jamaah.</p>
-<div class="flex items-center gap-3 mt-2">
-<span class="font-label-md text-label-md text-outline">Terakhir update: 2 Jam lalu</span>
-<span class="w-1 h-1 rounded-full bg-outline-variant"></span>
-<span class="font-label-md text-label-md text-outline">Size: 4.2 MB</span>
-</div>
-</div>
-</div>
-<div class="flex items-center gap-3">
-<button class="px-4 py-2 text-primary border border-primary rounded-lg font-label-md text-label-md hover:bg-primary-container hover:text-on-primary-container transition-all">Preview</button>
-<button class="px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md flex items-center gap-2 hover:opacity-90 transition-all">
-<span class="material-symbols-outlined text-[18px]">download</span>
+            </div>
+        </section>
+        <!-- Analytics Grid (Bento Style) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 mb-8">
+            <!-- Pie Chart: Kesiapan Dokumen -->
+            <div class="md:col-span-4 bg-white p-6 rounded-xl border border-outline-variant">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-title-md text-title-md text-primary">Kesiapan Dokumen</h3>
+                    <span class="material-symbols-outlined text-outline">description</span>
+                </div>
+                <div class="flex items-center justify-center py-4">
+                    <div class="relative w-40 h-40 rounded-full border-[16px] border-surface-container flex items-center justify-center"
+                        style="border-top-color: #0F6E56; border-right-color: #0F6E56; border-left-color: #0F6E56;">
+                        <div class="text-center">
+                            <span class="font-headline-lg text-headline-lg text-primary block">85%</span>
+                            <span class="font-label-md text-label-md text-on-surface-variant">Selesai</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-6 space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="flex items-center gap-2 text-body-sm font-body-sm"><span
+                                class="w-3 h-3 rounded-full bg-primary-container"></span> Paspor &amp; Visa</span>
+                        <span class="font-label-md text-label-md">92%</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="flex items-center gap-2 text-body-sm font-body-sm"><span
+                                class="w-3 h-3 rounded-full bg-secondary-container"></span> Buku Kuning</span>
+                        <span class="font-label-md text-label-md">78%</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Line Chart: Tren Kesehatan Harian -->
+            <div class="md:col-span-8 bg-white p-6 rounded-xl border border-outline-variant">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-title-md text-title-md text-primary">Tren Kesehatan Harian</h3>
+                    <div class="flex gap-2">
+                        <span
+                            class="px-3 py-1 bg-surface-container rounded-full text-label-md font-label-md text-on-surface-variant">Kloter
+                            1-12</span>
+                        <span class="material-symbols-outlined text-outline">insights</span>
+                    </div>
+                </div>
+                <div class="h-[220px] w-full flex items-end justify-between gap-2 pt-4">
+                    <!-- Simulated Line Chart with SVG -->
+                    <svg class="w-full h-full" preserveaspectratio="none" viewbox="0 0 800 200">
+                        <path d="M0,150 Q100,140 200,100 T400,120 T600,60 T800,40" fill="none" stroke="#0F6E56"
+                            stroke-width="4"></path>
+                        <circle cx="200" cy="100" fill="#0F6E56" r="6"></circle>
+                        <circle cx="600" cy="60" fill="#0F6E56" r="6"></circle>
+                    </svg>
+                </div>
+                <div class="flex justify-between mt-4 text-label-md font-label-md text-outline px-2">
+                    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                </div>
+            </div>
+            <!-- Bar Chart: Insiden Teratasi vs Total -->
+            <div class="md:col-span-12 lg:col-span-7 bg-white p-6 rounded-xl border border-outline-variant">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-title-md text-title-md text-primary">Insiden Teratasi vs Total</h3>
+                    <button class="text-primary font-label-md text-label-md hover:underline">Lihat Detail</button>
+                </div>
+                <div class="space-y-6">
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <span class="font-body-sm text-body-sm">Logistik (Katering)</span>
+                            <span class="font-label-md text-label-md">24 / 24</span>
+                        </div>
+                        <div class="w-full bg-surface-container h-2.5 rounded-full overflow-hidden">
+                            <div class="bg-primary h-full" style="width: 100%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <span class="font-body-sm text-body-sm">Kesehatan (Gawat Darurat)</span>
+                            <span class="font-label-md text-label-md">12 / 15</span>
+                        </div>
+                        <div class="w-full bg-surface-container h-2.5 rounded-full overflow-hidden">
+                            <div class="bg-secondary-container h-full" style="width: 80%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <span class="font-body-sm text-body-sm">Transportasi (Bus Kloter)</span>
+                            <span class="font-label-md text-label-md">8 / 10</span>
+                        </div>
+                        <div class="w-full bg-surface-container h-2.5 rounded-full overflow-hidden">
+                            <div class="bg-primary-container h-full" style="width: 80%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Quick Access / Summary -->
+            <div
+                class="md:col-span-12 lg:col-span-5 bg-primary-container p-6 rounded-xl text-on-primary-container relative overflow-hidden">
+                <div class="relative z-10">
+                    <h3 class="font-title-md text-title-md mb-2">Summary Operasional</h3>
+                    <p class="font-body-sm text-body-sm opacity-90 mb-6">Status terkini per tanggal hari ini.</p>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-white/10 p-4 rounded-lg backdrop-blur-sm">
+                            <span class="block font-headline-lg text-headline-lg">452</span>
+                            <span class="text-label-md font-label-md opacity-80 uppercase tracking-wider">Jamaah
+                                Aktif</span>
+                        </div>
+                        <div class="bg-white/10 p-4 rounded-lg backdrop-blur-sm">
+                            <span class="block font-headline-lg text-headline-lg">12</span>
+                            <span class="text-label-md font-label-md opacity-80 uppercase tracking-wider">Bus
+                                Beroperasi</span>
+                        </div>
+                        <div class="bg-white/10 p-4 rounded-lg backdrop-blur-sm">
+                            <span class="block font-headline-lg text-headline-lg">08</span>
+                            <span class="text-label-md font-label-md opacity-80 uppercase tracking-wider">Tenaga
+                                Medis</span>
+                        </div>
+                        <div class="bg-white/10 p-4 rounded-lg backdrop-blur-sm">
+                            <span class="block font-headline-lg text-headline-lg">99%</span>
+                            <span class="text-label-md font-label-md opacity-80 uppercase tracking-wider">Uptime
+                                IoT</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="absolute -right-12 -bottom-12 w-48 h-48 bg-white/5 rounded-full blur-3xl"></div>
+            </div>
+        </div>
+        <!-- Downloadable Reports List -->
+        <section>
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="font-headline-lg text-headline-lg text-primary">Daftar Laporan Rutin</h2>
+                <div class="flex gap-2">
+                    <button class="p-2 border border-outline-variant rounded-lg bg-white"><span
+                            class="material-symbols-outlined">filter_list</span></button>
+                    <button class="p-2 border border-outline-variant rounded-lg bg-white"><span
+                            class="material-symbols-outlined">sort</span></button>
+                </div>
+            </div>
+            <div
+                class="bg-white rounded-xl border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+                <!-- Report Item 1 -->
+                <div
+                    class="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-container-low transition-colors group">
+                    <div class="flex items-start gap-4">
+                        <div
+                            class="w-12 h-12 rounded-lg bg-error-container text-on-error-container flex items-center justify-center">
+                            <span class="material-symbols-outlined"
+                                style="font-variation-settings: 'FILL' 1;">picture_as_pdf</span>
+                        </div>
+                        <div>
+                            <h4 class="font-title-md text-title-md text-on-surface">Laporan Harian Operasional</h4>
+                            <p class="font-body-sm text-body-sm text-on-surface-variant">Update harian logistik, ibadah,
+                                dan pergerakan jamaah.</p>
+                            <div class="flex items-center gap-3 mt-2">
+                                <span class="font-label-md text-label-md text-outline">Terakhir update: 2 Jam
+                                    lalu</span>
+                                <span class="w-1 h-1 rounded-full bg-outline-variant"></span>
+                                <span class="font-label-md text-label-md text-outline">Size: 4.2 MB</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button
+                            class="px-4 py-2 text-primary border border-primary rounded-lg font-label-md text-label-md hover:bg-primary-container hover:text-on-primary-container transition-all">Preview</button>
+                        <button
+                            class="px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md flex items-center gap-2 hover:opacity-90 transition-all">
+                            <span class="material-symbols-outlined text-[18px]">download</span>
                             Download
                         </button>
-</div>
-</div>
-<!-- Report Item 2 -->
-<div class="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-container-low transition-colors group">
-<div class="flex items-start gap-4">
-<div class="w-12 h-12 rounded-lg bg-primary-fixed text-on-primary-fixed flex items-center justify-center">
-<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">table_chart</span>
-</div>
-<div>
-<h4 class="font-title-md text-title-md text-on-surface">Manifest Keberangkatan (Flight A12)</h4>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Daftar lengkap jamaah per kloter beserta data manifes penerbangan.</p>
-<div class="flex items-center gap-3 mt-2">
-<span class="font-label-md text-label-md text-outline">Terakhir update: 1 Hari lalu</span>
-<span class="w-1 h-1 rounded-full bg-outline-variant"></span>
-<span class="font-label-md text-label-md text-outline">Size: 1.8 MB</span>
-</div>
-</div>
-</div>
-<div class="flex items-center gap-3">
-<button class="px-4 py-2 text-primary border border-primary rounded-lg font-label-md text-label-md hover:bg-primary-container hover:text-on-primary-container transition-all">Preview</button>
-<button class="px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md flex items-center gap-2 hover:opacity-90 transition-all">
-<span class="material-symbols-outlined text-[18px]">download</span>
+                    </div>
+                </div>
+                <!-- Report Item 2 -->
+                <div
+                    class="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-container-low transition-colors group">
+                    <div class="flex items-start gap-4">
+                        <div
+                            class="w-12 h-12 rounded-lg bg-primary-fixed text-on-primary-fixed flex items-center justify-center">
+                            <span class="material-symbols-outlined"
+                                style="font-variation-settings: 'FILL' 1;">table_chart</span>
+                        </div>
+                        <div>
+                            <h4 class="font-title-md text-title-md text-on-surface">Manifest Keberangkatan (Flight A12)
+                            </h4>
+                            <p class="font-body-sm text-body-sm text-on-surface-variant">Daftar lengkap jamaah per
+                                kloter beserta data manifes penerbangan.</p>
+                            <div class="flex items-center gap-3 mt-2">
+                                <span class="font-label-md text-label-md text-outline">Terakhir update: 1 Hari
+                                    lalu</span>
+                                <span class="w-1 h-1 rounded-full bg-outline-variant"></span>
+                                <span class="font-label-md text-label-md text-outline">Size: 1.8 MB</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button
+                            class="px-4 py-2 text-primary border border-primary rounded-lg font-label-md text-label-md hover:bg-primary-container hover:text-on-primary-container transition-all">Preview</button>
+                        <button
+                            class="px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md flex items-center gap-2 hover:opacity-90 transition-all">
+                            <span class="material-symbols-outlined text-[18px]">download</span>
                             Download
                         </button>
-</div>
-</div>
-<!-- Report Item 3 -->
-<div class="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-container-low transition-colors group">
-<div class="flex items-start gap-4">
-<div class="w-12 h-12 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center">
-<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">medical_information</span>
-</div>
-<div>
-<h4 class="font-title-md text-title-md text-on-surface">Laporan Kesehatan Kloter (Januari)</h4>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Rekapitulasi riwayat kesehatan, vaksinasi, dan penanganan medis.</p>
-<div class="flex items-center gap-3 mt-2">
-<span class="font-label-md text-label-md text-outline">Terakhir update: 5 Jam lalu</span>
-<span class="w-1 h-1 rounded-full bg-outline-variant"></span>
-<span class="font-label-md text-label-md text-outline">Size: 3.5 MB</span>
-</div>
-</div>
-</div>
-<div class="flex items-center gap-3">
-<button class="px-4 py-2 text-primary border border-primary rounded-lg font-label-md text-label-md hover:bg-primary-container hover:text-on-primary-container transition-all">Preview</button>
-<button class="px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md flex items-center gap-2 hover:opacity-90 transition-all">
-<span class="material-symbols-outlined text-[18px]">download</span>
+                    </div>
+                </div>
+                <!-- Report Item 3 -->
+                <div
+                    class="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-surface-container-low transition-colors group">
+                    <div class="flex items-start gap-4">
+                        <div
+                            class="w-12 h-12 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center">
+                            <span class="material-symbols-outlined"
+                                style="font-variation-settings: 'FILL' 1;">medical_information</span>
+                        </div>
+                        <div>
+                            <h4 class="font-title-md text-title-md text-on-surface">Laporan Kesehatan Kloter (Januari)
+                            </h4>
+                            <p class="font-body-sm text-body-sm text-on-surface-variant">Rekapitulasi riwayat kesehatan,
+                                vaksinasi, dan penanganan medis.</p>
+                            <div class="flex items-center gap-3 mt-2">
+                                <span class="font-label-md text-label-md text-outline">Terakhir update: 5 Jam
+                                    lalu</span>
+                                <span class="w-1 h-1 rounded-full bg-outline-variant"></span>
+                                <span class="font-label-md text-label-md text-outline">Size: 3.5 MB</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button
+                            class="px-4 py-2 text-primary border border-primary rounded-lg font-label-md text-label-md hover:bg-primary-container hover:text-on-primary-container transition-all">Preview</button>
+                        <button
+                            class="px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md flex items-center gap-2 hover:opacity-90 transition-all">
+                            <span class="material-symbols-outlined text-[18px]">download</span>
                             Download
                         </button>
-</div>
-</div>
-</div>
-</section>
-</main>
-<!-- Footer decoration / Background Image Mock -->
-<div class="w-full h-48 relative overflow-hidden mt-20 opacity-40">
-<img alt="LogisHajj Atmosphere" class="w-full h-full object-cover" data-alt="A sophisticated digital command center displaying high-resolution logistical maps and global flight paths. The screen glows with shades of deep forest green and vibrant teal, reflecting off polished glass surfaces. The lighting is moody and professional, emphasizing a high-tech monitoring environment for Hajj pilgrims. Detailed data visualization charts overlap with elegant typography, creating an atmosphere of reliability, excellence, and spiritual peace." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCYpAO_0B8w1jCKIBz2Moz3wRS9jK3XZ9zcUup0XIrx0ZkKI4EolHMgGvRDeZl8imeb7SByFN9Od_ZMd8QwCTq-6SK_7Rfsecf-pqH2XQ1qGxpYif-OlwuE58tmEQoSoNBV8YnEGD58d6oOkVDu_Y95N2fODxX72QmQ3NbnQ1X3knY1A8bVixwJZWZ1rcK42ufHtMK549YAI53IMz7qYVRrdt6tk3Dz4hCQIicpetZDHbHBXPl3hF8qOyflJ8cGBr1dzpjZ6AnsySmv"/>
-<div class="absolute inset-0 bg-gradient-to-t from-surface to-transparent"></div>
-</div>
-<!-- Micro-interaction Scripts -->
-<script>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <!-- Footer decoration / Background Image Mock -->
+    <div class="w-full h-48 relative overflow-hidden mt-20 opacity-40">
+        <img alt="LogisHajj Atmosphere" class="w-full h-full object-cover"
+            data-alt="A sophisticated digital command center displaying high-resolution logistical maps and global flight paths. The screen glows with shades of deep forest green and vibrant teal, reflecting off polished glass surfaces. The lighting is moody and professional, emphasizing a high-tech monitoring environment for Hajj pilgrims. Detailed data visualization charts overlap with elegant typography, creating an atmosphere of reliability, excellence, and spiritual peace."
+            src="https://lh3.googleusercontent.com/aida-public/AB6AXuCYpAO_0B8w1jCKIBz2Moz3wRS9jK3XZ9zcUup0XIrx0ZkKI4EolHMgGvRDeZl8imeb7SByFN9Od_ZMd8QwCTq-6SK_7Rfsecf-pqH2XQ1qGxpYif-OlwuE58tmEQoSoNBV8YnEGD58d6oOkVDu_Y95N2fODxX72QmQ3NbnQ1X3knY1A8bVixwJZWZ1rcK42ufHtMK549YAI53IMz7qYVRrdt6tk3Dz4hCQIicpetZDHbHBXPl3hF8qOyflJ8cGBr1dzpjZ6AnsySmv" />
+        <div class="absolute inset-0 bg-gradient-to-t from-surface to-transparent"></div>
+    </div>
+    <!-- Micro-interaction Scripts -->
+    <script>
         // Simple notification toggle simulation
         const notifyBtn = document.querySelectorAll('button');
         notifyBtn.forEach(btn => {
@@ -388,4 +453,6 @@
             });
         });
     </script>
-</body></html>
+</body>
+
+</html>

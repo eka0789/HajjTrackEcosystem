@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS incidents (
 );
 
 -- ==========================================
--- ROW LEVEL SECURITY (RLS) POLICIES (MVP Simplification)
+-- ROW LEVEL SECURITY (RLS) POLICIES (Production Secured)
 -- ==========================================
 ALTER TABLE tenants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -118,12 +118,41 @@ ALTER TABLE jamaah_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE iot_devices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE incidents ENABLE ROW LEVEL SECURITY;
 
--- Note: Untuk memperlancar testing dan iterasi pada MVP/Hackathon,
--- kita membuat policy "Allow All" sementara (Development Only).
--- Di production, policy ini harus diubah berbasis token tenant_id.
+-- Helper Function untuk Cek Role/Tenant dari User Authenticated
+CREATE OR REPLACE FUNCTION current_user_tenant_id()
+RETURNS UUID AS $$
+  SELECT tenant_id FROM public.users WHERE id = auth.uid();
+$$ LANGUAGE sql STABLE SECURITY DEFINER;
 
-CREATE POLICY "Allow All Public" ON tenants FOR ALL USING (true);
-CREATE POLICY "Allow All Public" ON users FOR ALL USING (true);
-CREATE POLICY "Allow All Public" ON jamaah_profiles FOR ALL USING (true);
-CREATE POLICY "Allow All Public" ON iot_devices FOR ALL USING (true);
-CREATE POLICY "Allow All Public" ON incidents FOR ALL USING (true);
+CREATE OR REPLACE FUNCTION current_user_role()
+RETURNS user_role AS $$
+  SELECT role FROM public.users WHERE id = auth.uid();
+$$ LANGUAGE sql STABLE SECURITY DEFINER;
+
+-- 1. Tenants Policies
+CREATE POLICY "Users view own tenant" ON tenants FOR SELECT 
+  USING (id = current_user_tenant_id() OR current_user_role() = 'super_admin');
+
+-- 2. Users Policies
+CREATE POLICY "Users view tenant members" ON users FOR SELECT 
+  USING (tenant_id = current_user_tenant_id() OR id = auth.uid() OR current_user_role() = 'super_admin');
+CREATE POLICY "Users update self or admin" ON users FOR UPDATE 
+  USING (id = auth.uid() OR (tenant_id = current_user_tenant_id() AND current_user_role() IN ('kbih_admin', 'super_admin')));
+
+-- 3. Jamaah Profiles Policies
+CREATE POLICY "Jamaah profiles read access" ON jamaah_profiles FOR SELECT 
+  USING (user_id = auth.uid() OR tenant_id = current_user_tenant_id() OR current_user_role() = 'super_admin');
+CREATE POLICY "Jamaah profiles write access" ON jamaah_profiles FOR ALL 
+  USING (tenant_id = current_user_tenant_id() AND current_user_role() IN ('kbih_admin', 'petugas', 'super_admin'));
+
+-- 4. IoT Devices Policies
+CREATE POLICY "IoT devices read access" ON iot_devices FOR SELECT 
+  USING (tenant_id = current_user_tenant_id() OR jamaah_id IN (SELECT id FROM jamaah_profiles WHERE user_id = auth.uid()));
+CREATE POLICY "IoT devices write access" ON iot_devices FOR ALL 
+  USING (tenant_id = current_user_tenant_id() AND current_user_role() IN ('kbih_admin', 'petugas', 'super_admin'));
+
+-- 5. Incidents Policies
+CREATE POLICY "Incidents read access" ON incidents FOR SELECT 
+  USING (tenant_id = current_user_tenant_id() OR jamaah_id IN (SELECT id FROM jamaah_profiles WHERE user_id = auth.uid()));
+CREATE POLICY "Incidents write access" ON incidents FOR ALL 
+  USING (tenant_id = current_user_tenant_id() OR jamaah_id IN (SELECT id FROM jamaah_profiles WHERE user_id = auth.uid()));

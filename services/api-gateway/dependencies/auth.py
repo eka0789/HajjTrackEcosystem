@@ -14,28 +14,28 @@ class UserSchema(BaseModel):
 def get_current_user(credentials: HTTPAuthorizationCredentials = Security(security)) -> UserSchema:
     token = credentials.credentials
     if not supabase_client:
-        raise HTTPException(status_code=500, detail="Database not configured")
+        raise HTTPException(status_code=500, detail="Database connection error")
     
     try:
         # Verifikasi token JWT dengan Supabase (menggunakan getUser)
         res = supabase_client.auth.get_user(token)
         user = res.user
         if not user:
-            raise HTTPException(status_code=401, detail="Invalid token")
+            raise HTTPException(status_code=401, detail="Invalid or expired token")
         
-        # Ambil role dan tenant_id dari metadata atau dari tabel public.users
-        # Jika menggunakan claims
-        role = user.user_metadata.get("role", "jamaah")
-        
-        # Fetch tambahan tenant_id dari tabel public.users (karena auth.users mungkin tidak punya)
-        user_record = supabase_client.table("users").select("tenant_id").eq("id", user.id).single().execute()
-        tenant_id = user_record.data.get("tenant_id") if user_record.data else None
-        
+        user_record = supabase_client.table("users").select("role, tenant_id, is_active").eq("id", user.id).limit(1).execute()
+        if not user_record.data or not user_record.data[0].get("is_active", False):
+            raise HTTPException(status_code=403, detail="User is inactive or not provisioned")
+
+        record = user_record.data[0]
         return UserSchema(
             id=user.id,
-            email=user.email,
-            role=role,
-            tenant_id=tenant_id
+            email=user.email or "",
+            role=record["role"],
+            tenant_id=record.get("tenant_id")
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=401, detail=f"Authentication error: {str(e)}")
+        raise HTTPException(status_code=401, detail="Authentication failed")
+

@@ -1,0 +1,15 @@
+# Grafana Dashboard Provisioning
+# Auto-import dashboards for HajjTrack monitoring
+
+apiVersion: 1
+
+providers:
+  - name: 'HajjTrack'
+    orgId: 1
+    folder: 'HajjTrack Ecosystem'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards
