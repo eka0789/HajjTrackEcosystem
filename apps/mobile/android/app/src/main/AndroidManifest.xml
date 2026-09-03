@@ -18,7 +18,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 
     <application
-        android:label="hajjtrack_mobile"
+        android:label="HajjTrack"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
