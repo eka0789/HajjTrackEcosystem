@@ -172,4 +172,42 @@ class ApiClient {
       return false;
     }
   }
+
+  /// Send telemetry data ke IoT Bridge untuk periodic location updates
+  /// CRITICAL: Method ini untuk Virtual IoT Gateway functionality
+  static Future<bool> sendTelemetry({
+    required String deviceId,
+    required int batteryLevel,
+    required double latitude,
+    required double longitude,
+    required String token,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$apiGatewayUrl/iot/telemetry'),
+        headers: {
+          'Content-Type': 'application/json',
+          'X-API-Key': const String.fromEnvironment('IOT_API_KEY', defaultValue: 'demo_iot_key'),
+        },
+        body: json.encode({
+          'device_id': deviceId,
+          'battery_level': batteryLevel,
+          'temperature': 0.0, // Phone tidak punya ambient temperature sensor
+          'latitude': latitude,
+          'longitude': longitude,
+        }),
+      ).timeout(const Duration(seconds: 5));
+
+      if (response.statusCode == 200) {
+        debugPrint('Telemetry sent successfully: $deviceId @ ($latitude, $longitude) - Battery: $batteryLevel%');
+        return true;
+      } else {
+        debugPrint('Telemetry failed with status: ${response.statusCode}');
+        return false;
+      }
+    } catch (e) {
+      debugPrint('Error sending telemetry to IoT Bridge: $e');
+      return false;
+    }
+  }
 }

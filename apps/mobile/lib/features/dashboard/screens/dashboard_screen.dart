@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/services/auth_service.dart';
+import '../../../core/services/device_info_service.dart';
+import '../../../core/services/location_service.dart';
 import 'kabar_jamaah_screen.dart';
 import 'jadwal_haji_screen.dart';
 
@@ -473,7 +475,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildQuickHelpCard(BuildContext context) {
     return InkWell(
-      onTap: () => _showPanicDialog(context),
+      onTap: _showPanicDialog,
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(16),
@@ -526,66 +528,95 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  void _showPanicDialog(BuildContext context) {
-    showDialog(
+  Future<void> _showPanicDialog() async {
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Kirim Sinyal Darurat?'),
         content: const Text('Lokasi GPS Anda akan dikirimkan ke Command Center dan petugas terdekat akan menjemput Anda. Gunakan HANYA dalam keadaan darurat.'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Batal'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
-            onPressed: () async {
-              Navigator.pop(context);
-              
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Mengirim sinyal SOS...')),
-              );
-
-              final deviceId = dashboardData?['iot']?['device_id'] ?? 'AA:BB:CC:DD:EE:01'; // Fallback to seed data
-              final jamaahId = dashboardData?['profil']?['id'] as String?;
-              final token = await AuthService.getToken();
-              if (jamaahId == null || token == null) return;
-
-              final success = await ApiClient.sendPanicAlert(
-                deviceId: deviceId,
-                jamaahId: jamaahId,
-                lat: 21.4225,
-                lng: 39.8262,
-                token: token,
-              );
-              
-              if (context.mounted) {
-                if (success) {
-                  showDialog(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      icon: const Icon(Icons.check_circle, color: Colors.green, size: 48),
-                      title: const Text('Sinyal Terkirim'),
-                      content: const Text('Tetap tenang dan tunggu di lokasi Anda. Petugas sedang menuju ke arah Anda.'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Mengerti'),
-                        )
-                      ],
-                    )
-                  );
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Gagal mengirim sinyal darurat. Periksa koneksi Anda.'), backgroundColor: Colors.red),
-                  );
-                }
-              }
-            },
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('KIRIM SOS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
     );
+
+    if (confirmed != true || !mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Mengirim sinyal SOS...')),
+    );
+
+    // Identitas jamaah: prioritas dari session login, fallback ke data dashboard
+    final token = await AuthService.getToken();
+    final String? jamaahId =
+        await AuthService.getJamaahId() ?? (dashboardData?['profil']?['id'] as String?);
+
+    if (token == null || jamaahId == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Data akun tidak lengkap. Silakan login ulang.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    // Kirim koordinat GPS NYATA dari perangkat, bukan koordinat statis Makkah
+    final deviceId = await DeviceInfoService.getDeviceId();
+    final position = await LocationService.getCurrentLocation();
+
+    if (position == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tidak dapat memperoleh lokasi GPS. Pastikan izin lokasi aktif.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    final success = await ApiClient.sendPanicAlert(
+      deviceId: deviceId,
+      jamaahId: jamaahId,
+      lat: position.latitude,
+      lng: position.longitude,
+      token: token,
+    );
+
+    if (!mounted) return;
+
+    if (success) {
+      showDialog(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          icon: const Icon(Icons.check_circle, color: Colors.green, size: 48),
+          title: const Text('Sinyal Terkirim'),
+          content: const Text('Tetap tenang dan tunggu di lokasi Anda. Petugas sedang menuju ke arah Anda.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Mengerti'),
+            ),
+          ],
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal mengirim sinyal darurat. Periksa koneksi Anda.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 }

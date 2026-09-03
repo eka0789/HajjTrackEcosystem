@@ -66,5 +66,17 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- ===== Lokasi & Background Tracking (Virtual IoT Gateway) ===== -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>HajjTrack menggunakan lokasi Anda untuk pelacakan posisi dan mengirim sinyal darurat saat ibadah haji.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>HajjTrack membutuhkan akses lokasi di latar belakang agar keluarga dan petugas KBIH dapat memantau posisi Anda 24/7 demi keselamatan.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>HajjTrack membutuhkan akses lokasi di latar belakang agar keluarga dan petugas KBIH dapat memantau posisi Anda 24/7 demi keselamatan.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>fetch</string>
+	</array>
 </dict>
 </plist>

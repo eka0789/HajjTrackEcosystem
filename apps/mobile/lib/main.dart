@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 import 'core/theme/app_theme.dart';
 import 'core/services/auth_service.dart';
+import 'core/services/background_location_service.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/dashboard/screens/main_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Siapkan background service untuk tracking 24/7.
+  // Tracking baru benar-benar berjalan saat jamaah menekan tombol radar
+  // di layar Pelacak Lokasi (startTracking manual).
+  await BackgroundLocationService.initialize();
+
   runApp(const HajjTrackApp());
 }
 
