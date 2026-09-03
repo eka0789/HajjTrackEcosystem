@@ -6,6 +6,7 @@ import '../../../core/services/device_info_service.dart';
 import '../../../core/services/location_service.dart';
 import 'kabar_jamaah_screen.dart';
 import 'jadwal_haji_screen.dart';
+import '../../checklist/screens/checklist_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -80,8 +81,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             // Banner Hero HajjTrack
             Container(
               width: double.infinity,
-              height: 140,
-              margin: const EdgeInsets.only(bottom: 16),
+              margin: const EdgeInsets.only(bottom: 20),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
@@ -95,34 +95,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
                 child: Stack(
-                  fit: StackFit.expand,
                   children: [
-                    Image.asset(
-                      'assets/images/banner_hajj.png',
-                      fit: BoxFit.cover,
-                      errorBuilder: (ctx, err, stack) => Container(color: AppTheme.primary),
+                    Positioned.fill(
+                      child: Image.asset(
+                        'assets/images/banner_hajj.png',
+                        fit: BoxFit.cover,
+                        errorBuilder: (ctx, err, stack) => Container(color: AppTheme.primary),
+                      ),
                     ),
-                    Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                          colors: [
-                            AppTheme.primary.withValues(alpha: 0.92),
-                            AppTheme.primaryContainer.withValues(alpha: 0.75),
-                            Colors.transparent,
-                          ],
+                    Positioned.fill(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [
+                              AppTheme.primary.withValues(alpha: 0.94),
+                              AppTheme.primaryContainer.withValues(alpha: 0.82),
+                              Colors.transparent,
+                            ],
+                          ),
                         ),
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.all(18.0),
+                      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 22.0),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
                               color: AppTheme.secondaryContainer,
                               borderRadius: BorderRadius.circular(10),
@@ -137,7 +140,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 8),
                           const Text(
                             'HajjTrack Ecosystem',
                             style: TextStyle(
@@ -152,7 +155,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             'Panduan & Monitoring Ibadah Terhubung Real-Time',
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.9),
-                              fontSize: 11,
+                              fontSize: 12,
                             ),
                           ),
                         ],
@@ -333,76 +336,112 @@ class _DashboardScreenState extends State<DashboardScreen> {
               'Checklist Persiapan',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: AppTheme.onSurface,
+                fontWeight: FontWeight.bold,
               ),
             ),
             TextButton(
-              onPressed: () {},
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ChecklistScreen()),
+                );
+              },
               child: Text(
                 'Lihat Semua',
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   color: AppTheme.primary,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 8),
-        _buildChecklistItem(context, title: 'Paspor & Visa', isCompleted: true),
-        const SizedBox(height: 12),
-        _buildChecklistItem(context, title: 'Vaksin Meningitis', isCompleted: true),
-        const SizedBox(height: 12),
-        _buildChecklistItem(context, title: 'Pelunasan BIPIH', isCompleted: false),
-        const SizedBox(height: 12),
-        _buildChecklistItem(context, title: 'Manasik Tingkat KUA', isCompleted: false),
+        _buildChecklistItem(context, title: 'Paspor RI & Visa Haji', subtitle: 'Masa berlaku minimal 6 bulan', isCompleted: true),
+        const SizedBox(height: 10),
+        _buildChecklistItem(context, title: 'Vaksinasi Meningitis & Polio', subtitle: 'Buku kuning sertifikat internasional', isCompleted: true),
+        const SizedBox(height: 10),
+        _buildChecklistItem(context, title: 'Pelunasan BIPIH', subtitle: 'Konfirmasi setoran lunas bank penerima', isCompleted: true),
+        const SizedBox(height: 10),
+        _buildChecklistItem(context, title: 'Manasik Tingkat KUA', subtitle: 'Jadwal bimbingan tatap muka kecamatan', isCompleted: false),
       ],
     );
   }
 
-  Widget _buildChecklistItem(BuildContext context, {required String title, required bool isCompleted}) {
-    final bgColor = isCompleted ? const Color(0xFFD4EDDA) : const Color(0xFFE2E3E5);
-    final fgColor = isCompleted ? const Color(0xFF155724) : const Color(0xFF383D41);
-    final icon = isCompleted ? Icons.check_circle : Icons.radio_button_unchecked;
-    final statusText = isCompleted ? 'Selesai' : 'Menunggu';
+  Widget _buildChecklistItem(BuildContext context, {required String title, String? subtitle, required bool isCompleted}) {
+    final bgColor = isCompleted ? const Color(0xFFE8F5E9) : const Color(0xFFFFF8E1);
+    final fgColor = isCompleted ? const Color(0xFF2E7D32) : const Color(0xFFF57F17);
+    final icon = isCompleted ? Icons.check_circle : Icons.schedule;
+    final statusText = isCompleted ? 'Selesai' : 'Dalam Proses';
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.outlineVariant),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isCompleted ? const Color(0xFFC8E6C9) : AppTheme.outlineVariant,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: bgColor,
-                ),
-                child: Icon(icon, color: fgColor, size: 20),
-              ),
-              const SizedBox(width: 16),
-              Text(
-                title,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: AppTheme.onSurface,
-                ),
-              ),
-            ],
-          ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: bgColor,
+            ),
+            child: Icon(icon, color: fgColor, size: 20),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.onSurface,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
               color: bgColor,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: fgColor.withValues(alpha: 0.3)),
             ),
             child: Text(
               statusText,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
                 color: fgColor,
               ),
             ),
