@@ -94,31 +94,40 @@ class _ProfilScreenState extends State<ProfilScreen> {
       backgroundColor: AppTheme.surface,
       elevation: 0,
       centerTitle: false,
-      title: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppTheme.primaryContainer.withValues(alpha: 0.2),
-              shape: BoxShape.circle,
-              border: Border.all(color: AppTheme.primary.withValues(alpha: 0.1)),
+        title: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.primary.withValues(alpha: 0.1),
+                    blurRadius: 6,
+                  ),
+                ],
+              ),
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  fit: BoxFit.cover,
+                  errorBuilder: (ctx, err, stack) => const Icon(Icons.mosque, color: AppTheme.primaryContainer),
+                ),
+              ),
             ),
-            child: const ClipOval(
-              child: Icon(Icons.mosque, color: AppTheme.primaryContainer),
+            const SizedBox(width: 12),
+            const Text(
+              'HajjTrack',
+              style: TextStyle(
+                color: AppTheme.primary,
+                fontWeight: FontWeight.bold,
+                fontSize: 22,
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          const Text(
-            'HajjTrack',
-            style: TextStyle(
-              color: AppTheme.primary,
-              fontWeight: FontWeight.bold,
-              fontSize: 24,
-            ),
-          ),
-        ],
-      ),
+          ],
+        ),
     );
   }
 

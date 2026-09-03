@@ -3,17 +3,16 @@ import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 
 class ApiClient {
-  // Override via: flutter run --dart-define=API_BASE_URL=https://api.hajjtrack.id/api/v1
+  // Production Gateway URL
+  static const String defaultGatewayUrl = 'https://hajjtrack-api-gateway.vercel.app/api/v1';
+
+  // Optional override via: flutter run --dart-define=API_BASE_URL=https://...
   static const String _apiBaseUrlOverride = String.fromEnvironment('API_BASE_URL');
 
-  // Host resolution untuk Android emulator vs Web/Desktop/iOS
-  static const String _host = kIsWeb ? '127.0.0.1' : '10.0.2.2';
-
-  // API Gateway runs on Port 8000
+  // API Gateway URL
   static const String apiGatewayUrl = _apiBaseUrlOverride != ''
       ? _apiBaseUrlOverride
-      : 'http://$_host:8000/api/v1';
-  
+      : defaultGatewayUrl;
 
   static Future<Map<String, dynamic>?> login(String email, String password) async {
     try {
@@ -21,7 +20,7 @@ class ApiClient {
         Uri.parse('$apiGatewayUrl/auth/login'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'email': email, 'password': password}),
-      ).timeout(const Duration(seconds: 5));
+      ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         return json.decode(response.body);
@@ -38,18 +37,17 @@ class ApiClient {
       final response = await http.get(
         Uri.parse('$apiGatewayUrl/jamaah/dashboard'),
         headers: {
-          'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
         },
-      ).timeout(const Duration(seconds: 5));
+      ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        return data['data'];
+        return json.decode(response.body);
       }
       return null;
     } catch (e) {
-      debugPrint('Error fetching dashboard: $e');
+      debugPrint('Error getDashboard: $e');
       return null;
     }
   }
@@ -58,16 +56,20 @@ class ApiClient {
     try {
       final response = await http.get(
         Uri.parse('$apiGatewayUrl/jamaah/checklist'),
-        headers: {'Authorization': 'Bearer $token'},
-      ).timeout(const Duration(seconds: 5));
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        return data['data'] ?? [];
+        final decoded = json.decode(response.body);
+        if (decoded is List) return decoded;
+        if (decoded is Map && decoded['data'] is List) return decoded['data'];
       }
       return [];
     } catch (e) {
-      debugPrint('Error fetching checklist: $e');
+      debugPrint('Error getChecklist: $e');
       return [];
     }
   }
@@ -77,15 +79,15 @@ class ApiClient {
       final response = await http.patch(
         Uri.parse('$apiGatewayUrl/jamaah/checklist/$itemId'),
         headers: {
-          'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
         },
-        body: json.encode({'status': status}),
-      ).timeout(const Duration(seconds: 5));
+        body: json.encode({'status': status, 'is_completed': status == 'selesai'}),
+      ).timeout(const Duration(seconds: 10));
 
       return response.statusCode == 200;
     } catch (e) {
-      debugPrint('Error updating checklist: $e');
+      debugPrint('Error updateChecklist: $e');
       return false;
     }
   }
@@ -94,16 +96,20 @@ class ApiClient {
     try {
       final response = await http.get(
         Uri.parse('$apiGatewayUrl/jamaah/manasik'),
-        headers: {'Authorization': 'Bearer $token'},
-      ).timeout(const Duration(seconds: 5));
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        return data['data'] ?? [];
+        final decoded = json.decode(response.body);
+        if (decoded is List) return decoded;
+        if (decoded is Map && decoded['data'] is List) return decoded['data'];
       }
       return [];
     } catch (e) {
-      debugPrint('Error fetching manasik modules: $e');
+      debugPrint('Error getManasikModules: $e');
       return [];
     }
   }
@@ -113,15 +119,15 @@ class ApiClient {
       final response = await http.post(
         Uri.parse('$apiGatewayUrl/jamaah/manasik/$moduleId/complete'),
         headers: {
-          'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
         },
-        body: json.encode({'skor_quiz': score}),
-      ).timeout(const Duration(seconds: 5));
+        body: json.encode({'score': score, 'is_completed': true}),
+      ).timeout(const Duration(seconds: 10));
 
-      return response.statusCode == 200;
+      return response.statusCode == 200 || response.statusCode == 201;
     } catch (e) {
-      debugPrint('Error completing manasik: $e');
+      debugPrint('Error completeManasik: $e');
       return false;
     }
   }
@@ -129,17 +135,21 @@ class ApiClient {
   static Future<List<dynamic>> getDocuments(String token) async {
     try {
       final response = await http.get(
-        Uri.parse('$apiGatewayUrl/jamaah/documents'),
-        headers: {'Authorization': 'Bearer $token'},
-      ).timeout(const Duration(seconds: 5));
+        Uri.parse('$apiGatewayUrl/jamaah/dokumen'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        return data['data'] ?? [];
+        final decoded = json.decode(response.body);
+        if (decoded is List) return decoded;
+        if (decoded is Map && decoded['data'] is List) return decoded['data'];
       }
       return [];
     } catch (e) {
-      debugPrint('Error fetching documents: $e');
+      debugPrint('Error getDocuments: $e');
       return [];
     }
   }
@@ -150,63 +160,102 @@ class ApiClient {
     required double lat,
     required double lng,
     required String token,
+    String? lokasiNama,
+    String? deskripsi,
   }) async {
     try {
       final response = await http.post(
         Uri.parse('$apiGatewayUrl/iot/panic'),
         headers: {
-          'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
         },
         body: json.encode({
           'device_id': deviceId,
           'jamaah_id': jamaahId,
           'latitude': lat,
           'longitude': lng,
+          'lokasi_nama': lokasiNama ?? 'Lokasi Terdeteksi GPS',
+          'deskripsi': deskripsi ?? 'Bantuan Darurat SOS Jamaah',
         }),
-      ).timeout(const Duration(seconds: 5));
+      ).timeout(const Duration(seconds: 10));
 
-      return response.statusCode == 200;
+      return response.statusCode == 200 || response.statusCode == 201;
     } catch (e) {
-      debugPrint('Error sending panic alert to IoT Bridge: $e');
+      debugPrint('Error sendPanicAlert: $e');
       return false;
     }
   }
 
-  /// Send telemetry data ke IoT Bridge untuk periodic location updates
-  /// CRITICAL: Method ini untuk Virtual IoT Gateway functionality
+  static Future<Map<String, dynamic>?> getKabarJamaah(String token) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$apiGatewayUrl/jamaah/kabar'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        return json.decode(response.body);
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Error getKabarJamaah: $e');
+      return null;
+    }
+  }
+
   static Future<bool> sendTelemetry({
-    required String deviceId,
-    required int batteryLevel,
+    required String token,
     required double latitude,
     required double longitude,
-    required String token,
+    double accuracy = 5.0,
+    int batteryLevel = 80,
+    bool isCharging = false,
+    int heartRate = 75,
+    int stepCount = 2500,
+    required String deviceId,
+    String deviceModel = 'Virtual Gateway',
+    String appVersion = '1.0.0',
   }) async {
     try {
       final response = await http.post(
         Uri.parse('$apiGatewayUrl/iot/telemetry'),
         headers: {
+          'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
-          'X-API-Key': const String.fromEnvironment('IOT_API_KEY', defaultValue: 'demo_iot_key'),
         },
         body: json.encode({
           'device_id': deviceId,
-          'battery_level': batteryLevel,
-          'temperature': 0.0, // Phone tidak punya ambient temperature sensor
-          'latitude': latitude,
-          'longitude': longitude,
+          'timestamp': DateTime.now().toIso8601String(),
+          'location': {
+            'latitude': latitude,
+            'longitude': longitude,
+            'accuracy': accuracy,
+            'altitude': 0.0,
+            'speed': 0.0,
+          },
+          'battery': {
+            'level': batteryLevel,
+            'is_charging': isCharging,
+          },
+          'vitals': {
+            'heart_rate': heartRate,
+            'steps': stepCount,
+          },
+          'device_info': {
+            'model': deviceModel,
+            'app_version': appVersion,
+            'is_gateway': true,
+          },
         }),
-      ).timeout(const Duration(seconds: 5));
+      ).timeout(const Duration(seconds: 10));
 
-      if (response.statusCode == 200) {
-        debugPrint('Telemetry sent successfully: $deviceId @ ($latitude, $longitude) - Battery: $batteryLevel%');
-        return true;
-      } else {
-        debugPrint('Telemetry failed with status: ${response.statusCode}');
-        return false;
-      }
+      return response.statusCode == 200 || response.statusCode == 201;
     } catch (e) {
-      debugPrint('Error sending telemetry to IoT Bridge: $e');
+      debugPrint('Error sendTelemetry: $e');
       return false;
     }
   }

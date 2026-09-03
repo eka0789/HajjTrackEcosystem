@@ -124,12 +124,22 @@ class _ManasikScreenState extends State<ManasikScreen> {
             Container(
               width: 40,
               height: 40,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppTheme.surfaceBackground,
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.primary.withValues(alpha: 0.1),
+                    blurRadius: 6,
+                  ),
+                ],
               ),
-              child: const ClipOval(
-                child: Icon(Icons.mosque, color: AppTheme.primaryContainer),
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  fit: BoxFit.cover,
+                  errorBuilder: (ctx, err, stack) => const Icon(Icons.mosque, color: AppTheme.primaryContainer),
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -138,7 +148,7 @@ class _ManasikScreenState extends State<ManasikScreen> {
               style: TextStyle(
                 color: AppTheme.primary,
                 fontWeight: FontWeight.bold,
-                fontSize: 24,
+                fontSize: 22,
               ),
             ),
           ],

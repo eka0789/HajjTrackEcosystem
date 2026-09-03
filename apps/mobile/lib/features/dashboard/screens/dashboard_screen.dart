@@ -77,27 +77,91 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Brand Logo Area
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8.0),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+            // Banner Hero HajjTrack
+            Container(
+              width: double.infinity,
+              height: 140,
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.primary.withValues(alpha: 0.12),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    Icon(Icons.mosque, color: AppTheme.primary),
-                    const SizedBox(width: 8),
-                    Text(
-                      'HajjTrack',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: AppTheme.primary,
-                        fontWeight: FontWeight.bold,
+                    Image.asset(
+                      'assets/images/banner_hajj.png',
+                      fit: BoxFit.cover,
+                      errorBuilder: (ctx, err, stack) => Container(color: AppTheme.primary),
+                    ),
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [
+                            AppTheme.primary.withValues(alpha: 0.92),
+                            AppTheme.primaryContainer.withValues(alpha: 0.75),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(18.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppTheme.secondaryContainer,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Text(
+                              'SMART COMPANION',
+                              style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFF6F5100),
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'HajjTrack Ecosystem',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Panduan & Monitoring Ibadah Terhubung Real-Time',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.9),
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 16),
             _buildReadinessCard(context, estimasi),
             const SizedBox(height: 24),
             _buildPreparationChecklist(context),
@@ -384,6 +448,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             _buildModuleCard(
               context,
               title: 'Ihram',
+              imageAsset: 'assets/images/ihram.png',
               icon: Icons.checkroom,
               statusText: '100% Selesai',
               bgColor: const Color(0xFFD4EDDA),
@@ -392,6 +457,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             _buildModuleCard(
               context,
               title: 'Thawaf',
+              imageAsset: 'assets/images/thawaf.png',
               icon: Icons.autorenew,
               statusText: '100% Selesai',
               bgColor: const Color(0xFFD4EDDA),
@@ -400,6 +466,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             _buildModuleCard(
               context,
               title: "Sa'i",
+              imageAsset: 'assets/images/jumrah.png',
               icon: Icons.directions_walk,
               statusText: '45% Progress',
               bgColor: AppTheme.secondaryContainer,
@@ -408,6 +475,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             _buildModuleCard(
               context,
               title: 'Wukuf',
+              imageAsset: 'assets/images/wukuf.png',
               icon: Icons.landscape,
               statusText: 'Belum Dimulai',
               bgColor: const Color(0xFFE2E3E5),
@@ -421,29 +489,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildModuleCard(BuildContext context, {
     required String title,
+    String? imageAsset,
     required IconData icon,
     required String statusText,
     required Color bgColor,
     required Color fgColor,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppTheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppTheme.outlineVariant),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: AppTheme.primaryContainer.withValues(alpha: 0.1),
             ),
-            child: Icon(icon, color: AppTheme.primaryContainer, size: 28),
+            child: ClipOval(
+              child: imageAsset != null
+                  ? Image.asset(
+                      imageAsset,
+                      fit: BoxFit.cover,
+                      errorBuilder: (ctx, err, stack) => Icon(icon, color: AppTheme.primaryContainer, size: 24),
+                    )
+                  : Icon(icon, color: AppTheme.primaryContainer, size: 24),
+            ),
           ),
           const SizedBox(height: 12),
           Text(

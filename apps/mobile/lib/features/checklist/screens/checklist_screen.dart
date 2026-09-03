@@ -137,12 +137,21 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppTheme.primaryContainer.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
-                border: Border.all(color: AppTheme.primary.withValues(alpha: 0.1)),
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.primary.withValues(alpha: 0.1),
+                    blurRadius: 6,
+                  ),
+                ],
               ),
-              child: const ClipOval(
-                child: Icon(Icons.mosque, color: AppTheme.primaryContainer),
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  fit: BoxFit.cover,
+                  errorBuilder: (ctx, err, stack) => const Icon(Icons.mosque, color: AppTheme.primaryContainer),
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -151,7 +160,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
               style: TextStyle(
                 color: AppTheme.primary,
                 fontWeight: FontWeight.bold,
-                fontSize: 24,
+                fontSize: 22,
               ),
             ),
           ],
