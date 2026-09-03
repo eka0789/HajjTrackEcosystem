@@ -1,0 +1,17 @@
+# Jangan pernah ikutkan file rahasia ke dalam image / build context
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# VCS
+.git/
+.gitignore
+
+# Logs & temp
+*.log
