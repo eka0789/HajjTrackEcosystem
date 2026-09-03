@@ -84,9 +84,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
               margin: const EdgeInsets.only(bottom: 20),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF003D2A),
+                    Color(0xFF00563B),
+                    Color(0xFF006C4C),
+                  ],
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: AppTheme.primary.withValues(alpha: 0.12),
+                    color: AppTheme.primary.withValues(alpha: 0.16),
                     blurRadius: 16,
                     offset: const Offset(0, 4),
                   ),
@@ -96,25 +105,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 borderRadius: BorderRadius.circular(20),
                 child: Stack(
                   children: [
-                    Positioned.fill(
-                      child: Image.asset(
-                        'assets/images/banner_hajj.png',
-                        fit: BoxFit.cover,
-                        errorBuilder: (ctx, err, stack) => Container(color: AppTheme.primary),
+                    Positioned(
+                      right: -20,
+                      top: -20,
+                      child: Container(
+                        width: 120,
+                        height: 120,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.04),
+                        ),
                       ),
                     ),
-                    Positioned.fill(
+                    Positioned(
+                      right: 15,
+                      bottom: -30,
                       child: Container(
+                        width: 90,
+                        height: 90,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                            colors: [
-                              AppTheme.primary.withValues(alpha: 0.94),
-                              AppTheme.primaryContainer.withValues(alpha: 0.82),
-                              Colors.transparent,
-                            ],
-                          ),
+                          shape: BoxShape.circle,
+                          color: const Color(0xFFA0F3D4).withValues(alpha: 0.06),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 16,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(
+                        child: Icon(
+                          Icons.sensors_rounded,
+                          size: 64,
+                          color: Colors.white.withValues(alpha: 0.12),
                         ),
                       ),
                     ),
