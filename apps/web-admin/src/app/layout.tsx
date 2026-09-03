@@ -1,10 +1,50 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "LogisHajj Command Center",
-  description: "Sistem Pemantauan HajjTrack Ecosystem",
+  metadataBase: new URL("https://hajjtrack.id"),
+  title: "HajjTrack — Smart Hajj & Umrah Ecosystem",
+  description:
+    "HajjTrack adalah ecosystem digital untuk membantu monitoring, komunikasi, dan emergency support jamaah Haji dan Umrah.",
+  keywords: [
+    "HajjTrack",
+    "Haji",
+    "Umrah",
+    "Pelacak Jamaah",
+    "Smart Wearable Hajj",
+    "Monitoring Jamaah",
+    "KBIH",
+    "Travel Haji",
+    "Emergency SOS",
+  ],
+  authors: [{ name: "HajjTrack Ecosystem Team" }],
+  openGraph: {
+    title: "HajjTrack — Smart Hajj & Umrah Ecosystem",
+    description:
+      "Platform terintegrasi pelacakan real-time, smart wearable BLE, dan emergency support jamaah haji & umrah.",
+    url: "https://hajjtrack.id",
+    siteName: "HajjTrack Ecosystem",
+    images: [
+      {
+        url: "/mockups/command-center.png",
+        width: 1200,
+        height: 630,
+        alt: "HajjTrack Command Center",
+      },
+    ],
+    locale: "id_ID",
+    type: "website",
+  },
+  icons: {
+    icon: "/favicon.ico",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#005440",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -13,8 +53,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id">
-      <body className={cn("antialiased")}>
+    <html lang="id" className="scroll-smooth">
+      <body className={cn("antialiased bg-surface text-on-surface")}>
         {children}
       </body>
     </html>

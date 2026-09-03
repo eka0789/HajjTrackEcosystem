@@ -26,7 +26,7 @@ export default function DeleteConfirmArmadaModal({ isOpen, onClose, armada }: De
     if (result.success) {
       onClose();
     } else {
-      setError(result.error);
+      setError(result.error || 'Terjadi kesalahan sistem');
     }
   };
 

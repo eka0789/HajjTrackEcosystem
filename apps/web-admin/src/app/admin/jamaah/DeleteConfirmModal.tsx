@@ -26,7 +26,7 @@ export default function DeleteConfirmModal({ isOpen, onClose, jamaah }: DeleteCo
     if (result.success) {
       onClose();
     } else {
-      setError(result.error);
+      setError(result.error || 'Terjadi kesalahan sistem');
     }
   };
 

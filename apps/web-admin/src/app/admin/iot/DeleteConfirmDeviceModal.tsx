@@ -26,7 +26,7 @@ export default function DeleteConfirmDeviceModal({ isOpen, onClose, device }: De
     if (result.success) {
       onClose();
     } else {
-      setError(result.error);
+      setError(result.error || 'Terjadi kesalahan sistem');
     }
   };
 
