@@ -73,6 +73,7 @@ app.add_middleware(
     allowed_hosts=["*"] if settings.ENVIRONMENT == "development" else [
         "hajjtrack.com",
         "*.hajjtrack.com",
+        "*.vercel.app",
         "localhost"
     ]
 )
@@ -97,10 +98,12 @@ app.add_middleware(StructuredLoggingMiddleware)
 app.add_exception_handler(Exception, error_handler_middleware)
 
 # Register Routers
-app.include_router(auth.router, prefix="/api/v1", tags=["Authentication"])
-app.include_router(jamaah.router, prefix="/api/v1", tags=["Jamaah"])
-app.include_router(kbih.router, prefix="/api/v1", tags=["KBIH"])
-app.include_router(iot.router, prefix="/api/v1", tags=["IoT"])
+# NOTE: Setiap router sudah mendeklarasikan prefix="/api/v1/..." sendiri.
+# Jangan tambahkan prefix lagi di include_router agar tidak dobel (/api/v1/api/v1/...).
+app.include_router(auth.router)
+app.include_router(jamaah.router)
+app.include_router(kbih.router)
+app.include_router(iot.router)
 
 
 @app.get("/", tags=["Health"])
