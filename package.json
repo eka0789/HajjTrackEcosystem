@@ -1,0 +1,9 @@
+{
+  "name": "hajjtrack-ecosystem",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/vercel-build.js",
+    "vercel-build": "node scripts/vercel-build.js"
+  }
+}

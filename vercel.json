@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "framework": "nextjs",
+  "installCommand": "npm install --prefix apps/web-admin",
+  "buildCommand": "node scripts/vercel-build.js",
+  "outputDirectory": "apps/web-admin/.next"
+}
