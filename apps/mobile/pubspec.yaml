@@ -41,6 +41,17 @@ dependencies:
   dio: ^5.9.2
   flutter_map: ^8.3.1
   latlong2: ^0.10.1
+  
+  # GPS & Location Tracking (CRITICAL for Virtual IoT Gateway)
+  geolocator: ^12.0.0
+  permission_handler: ^11.0.0
+  
+  # Background Service (CRITICAL for 24/7 tracking)
+  flutter_background_service: ^5.0.10
+  
+  # Device Info & Battery Monitoring
+  device_info_plus: ^10.0.0
+  battery_plus: ^6.0.0
 
 dev_dependencies:
   flutter_test:
