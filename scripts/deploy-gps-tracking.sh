@@ -31,7 +31,7 @@ echo -e "${GREEN}✅ Supabase CLI found${NC}"
 # Check if we're linked to a Supabase project
 if [ ! -f .supabase/config.toml ]; then
     echo -e "${YELLOW}⚠️  Not linked to Supabase project${NC}"
-    echo "Run: supabase link --project-ref YOUR_PROJECT_REF"
+    echo "Run: supabase link --project-ref ipfdysxzlcdbbmqlkbgp"
     exit 1
 fi
 

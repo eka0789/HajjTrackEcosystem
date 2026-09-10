@@ -1,0 +1,9 @@
+# Development environment files
+services/api-gateway/.env
+services/iot-bridge/.env
+apps/web-admin/.env.local
+
+# Temporary files
+supabase/.temp/
+**/.pytest_cache/
+**/__pycache__/

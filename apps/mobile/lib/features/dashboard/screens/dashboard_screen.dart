@@ -26,33 +26,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _fetchData() async {
-    final token = await AuthService.getToken() ?? 'demo_token';
-    final name = await AuthService.getUserName() ?? 'H. Ahmad Fulan';
-    final data = await ApiClient.getDashboard(token);
+    final token = await AuthService.getToken();
+
+    // Production: no fabricated data — if the gateway fails, show a real
+    // error so jamaah (and support) see the truth instead of stale fiction.
+    final data = token == null ? null : await ApiClient.getDashboard(token);
 
     if (mounted) {
       setState(() {
-        dashboardData = data ?? {
-          'profil': {
-            'id': '22222222-2222-2222-2222-222222222221',
-            'nama': name,
-            'nomor_porsi': '1300892110',
-            'provinsi': 'Jawa Tengah',
-            'status_perjalanan': 'siap_berangkat',
-          },
-          'estimasi': {
-            'hari_lagi': 12,
-            'tahun': 2026,
-            'kloter': 'JTG-14',
-          },
-          'iot': {
-            'terpasang': true,
-            'device_id': 'HC-GLG-8821',
-            'baterai': 92,
-            'status': 'aktif',
-            'is_panic': false,
-          }
-        };
+        dashboardData = data;
         isLoading = false;
       });
     }
@@ -64,6 +46,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return const Scaffold(
         backgroundColor: AppTheme.surfaceBackground,
         body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    // Gagal memuat data (offline / gateway down) → tampilkan error jujur,
+    // bukan data palsu. Pengguna bisa coba lagi.
+    if (dashboardData == null) {
+      return Scaffold(
+        backgroundColor: AppTheme.surfaceBackground,
+        appBar: AppBar(
+          backgroundColor: AppTheme.surfaceBackground,
+          title: const Text('HajjTrack'),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.cloud_off_rounded, size: 56, color: AppTheme.onSurfaceVariant),
+                const SizedBox(height: 16),
+                const Text(
+                  'Tidak dapat memuat data dashboard',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Periksa koneksi internet Anda lalu coba lagi.',
+                  style: TextStyle(color: AppTheme.onSurfaceVariant),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: () {
+                    setState(() => isLoading = true);
+                    _fetchData();
+                  },
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Coba Lagi'),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
 

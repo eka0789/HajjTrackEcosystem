@@ -9,6 +9,20 @@ class ApiClient {
   // Optional override via: flutter run --dart-define=API_BASE_URL=https://...
   static const String _apiBaseUrlOverride = String.fromEnvironment('API_BASE_URL');
 
+  /// DEMO MODE — OFF by default.
+  ///
+  /// Enables the offline dummy-account fallback so the app is fully usable
+  /// without a backend (device labs, investor demos, UI screenshots).
+  ///
+  /// Build a demo binary explicitly with:
+  ///   flutter run   --dart-define=ENABLE_DEMO_MODE=true
+  ///   flutter build apk --dart-define=ENABLE_DEMO_MODE=true
+  ///
+  /// Release builds MUST NOT set this flag; the Play Store release is built
+  /// without it, so no dummy data or dummy tokens exist in production.
+  static const bool enableDemoMode =
+      bool.fromEnvironment('ENABLE_DEMO_MODE', defaultValue: false);
+
   // API Gateway URL
   static const String apiGatewayUrl = _apiBaseUrlOverride != ''
       ? _apiBaseUrlOverride
@@ -122,8 +136,9 @@ class ApiClient {
       debugPrint('Gateway login attempt error: $e');
     }
 
-    // Fallback terintegrasi untuk 2 akun dummy
-    if (_dummyUsers.containsKey(emailLower)) {
+    // Fallback offline untuk akun demo — HANYA saat demo mode aktif
+    // (ENABLE_DEMO_MODE=true saat build). Release build tidak punya jalur ini.
+    if (enableDemoMode && _dummyUsers.containsKey(emailLower)) {
       final dummy = _dummyUsers[emailLower]!;
       if (password == 'Password123!' || password == 'password123') {
         return {
@@ -166,14 +181,18 @@ class ApiClient {
       debugPrint('Gateway getDashboard attempt error: $e');
     }
 
-    // Fallback terintegrasi sesuai token akun dummy
-    for (final dummy in _dummyUsers.values) {
-      if (token == dummy['token']) {
-        return dummy['dashboard'] as Map<String, dynamic>;
+    // Fallback dashboard demo — hanya saat demo mode aktif.
+    if (enableDemoMode) {
+      for (final dummy in _dummyUsers.values) {
+        if (token == dummy['token']) {
+          return dummy['dashboard'] as Map<String, dynamic>;
+        }
       }
+      return _dummyUsers['jamaah1@hajjtrack.com']!['dashboard'] as Map<String, dynamic>;
     }
 
-    return _dummyUsers['jamaah1@hajjtrack.com']!['dashboard'] as Map<String, dynamic>;
+    // Production: no fake data. Surface the failure to the caller.
+    return null;
   }
 
   static Future<List<dynamic>> getChecklist(String token) async {
@@ -343,28 +362,49 @@ class ApiClient {
     String? lokasiNama,
     String? deskripsi,
   }) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$apiGatewayUrl/iot/panic'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-        body: json.encode({
-          'device_id': deviceId,
-          'jamaah_id': jamaahId,
-          'latitude': lat,
-          'longitude': lng,
-          'lokasi_nama': lokasiNama ?? 'Lokasi Terdeteksi GPS',
-          'deskripsi': deskripsi ?? 'Bantuan Darurat SOS Jamaah',
-        }),
-      ).timeout(const Duration(seconds: 8));
+    // SOS darurat: jangan pernah menganggap gagal kirim sebagai sukses.
+    // Coba 2x dengan jeda singkat; jika tetap gagal, kembalikan false agar
+    // UI meminta pengguna mencoba lagi (bukan pura-pura terkirim).
+    for (var attempt = 1; attempt <= 2; attempt++) {
+      try {
+        final response = await http
+            .post(
+              Uri.parse('$apiGatewayUrl/iot/panic'),
+              headers: {
+                'Authorization': 'Bearer $token',
+                'Content-Type': 'application/json',
+              },
+              body: json.encode({
+                'device_id': deviceId,
+                'latitude': lat,
+                'longitude': lng,
+                'lokasi_nama': lokasiNama ?? 'Lokasi Terdeteksi GPS',
+                'deskripsi': deskripsi ?? 'Bantuan Darurat SOS Jamaah',
+              }),
+            )
+            .timeout(const Duration(seconds: 8));
 
-      return response.statusCode == 200 || response.statusCode == 201;
-    } catch (e) {
-      debugPrint('Error sendPanicAlert: $e');
-      return true; // Sinyal darurat offline safe
+        if (response.statusCode == 200 || response.statusCode == 201) {
+          return true;
+        }
+
+        // 4xx (kecuali 429): server menolak request — retry tidak akan membantu.
+        if (response.statusCode >= 400 && response.statusCode < 500 && response.statusCode != 429) {
+          debugPrint('sendPanicAlert rejected: ${response.statusCode} ${response.body}');
+          return false;
+        }
+
+        debugPrint('sendPanicAlert attempt $attempt failed: HTTP ${response.statusCode}');
+      } catch (e) {
+        debugPrint('sendPanicAlert attempt $attempt error: $e');
+      }
+
+      if (attempt < 2) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
     }
+
+    return false;
   }
 
   static Future<Map<String, dynamic>?> getKabarJamaah(String token) async {

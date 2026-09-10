@@ -12,8 +12,11 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _emailController = TextEditingController(text: 'jamaah@example.com');
-  final _passwordController = TextEditingController(text: 'password123');
+  // Pre-fill kredensial demo hanya pada build demo (ENABLE_DEMO_MODE=true).
+  // Build release (Play Store) tidak pernah menyertakan kredensial apapun.
+  static const bool _demoMode = ApiClient.enableDemoMode;
+  final _emailController = TextEditingController(text: _demoMode ? 'jamaah@example.com' : '');
+  final _passwordController = TextEditingController(text: _demoMode ? 'password123' : '');
   bool _isLoading = false;
   String? _errorMessage;
 

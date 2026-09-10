@@ -27,9 +27,10 @@ TOPIC_TELEMETRY = os.getenv("MQTT_TOPIC_TELEMETRY", "hajjtrack/iot/telemetry")
 
 class PanicRequest(BaseModel):
     device_id: str
-    jamaah_id: str
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
+    lokasi_nama: Optional[str] = Field(default=None, max_length=255)
+    deskripsi: Optional[str] = Field(default=None, max_length=500)
 
 class TelemetryRequest(BaseModel):
     device_id: str
@@ -137,32 +138,113 @@ async def save_location_to_supabase(device_id: str, jamaah_id: str, tenant_id: s
 
 @router.post("/panic")
 @limiter.limit("5/minute")
-async def trigger_panic(request: Request, panic_request: PanicRequest, background_tasks: BackgroundTasks, current_user: UserSchema = Depends(get_current_user)):
+async def trigger_panic(
+    request: Request,
+    panic_request: PanicRequest,
+    background_tasks: BackgroundTasks,
+    current_user: UserSchema = Depends(get_current_user),
+):
+    """
+    SOS Panic Button.
+
+    Durable by design: the incident is persisted to the `incidents` table
+    SYNCHRONOUSLY. Only after a successful insert does the API return 200.
+    MQTT publish happens afterwards as a best-effort background task —
+    Command Center falls back to polling `incidents` when MQTT is down,
+    so a failed publish must never lose the SOS.
+    """
+    if not supabase_client:
+        raise HTTPException(status_code=503, detail="Database service unavailable")
+
     try:
         if not current_user.tenant_id:
             raise HTTPException(status_code=403, detail="User is not assigned to a tenant")
+
+        # ------------------------------------------------------------------
+        # 1. Resolve jamaah identity SERVER-SIDE from the authenticated user.
+        #    Never trust a client-supplied jamaah_id (spoofing risk).
+        # ------------------------------------------------------------------
+        jamaah_result = (
+            supabase_client.table("jamaah_profiles")
+            .select("id")
+            .eq("user_id", current_user.id)
+            .limit(1)
+            .execute()
+        )
+        if not jamaah_result.data:
+            raise HTTPException(status_code=404, detail="Jamaah profile not found for user")
+        jamaah_id = jamaah_result.data[0]["id"]
+
+        # ------------------------------------------------------------------
+        # 2. Persist the SOS synchronously — this is the source of truth.
+        #    `reported_by` links the incident to the reporter's user id.
+        # ------------------------------------------------------------------
+        incident_payload = {
+            "jamaah_id": jamaah_id,
+            "tenant_id": current_user.tenant_id,
+            "reported_by": current_user.id,
+            "jenis": "panic",
+            "status": "open",
+            "deskripsi": panic_request.deskripsi or "SOS Panic dari aplikasi mobile",
+            "lokasi_nama": panic_request.lokasi_nama,
+            "lokasi_lat": panic_request.latitude,
+            "lokasi_lng": panic_request.longitude,
+        }
+        incident_result = (
+            supabase_client.table("incidents").insert(incident_payload).execute()
+        )
+        incident = (incident_result.data or [None])[0]
+
+        if not incident:
+            # Insert produced no row — do NOT claim success.
+            raise HTTPException(
+                status_code=503,
+                detail="Gagal menyimpan sinyal darurat. Silakan coba lagi atau hubungi petugas.",
+            )
+
+        # ------------------------------------------------------------------
+        # 3. Best-effort realtime fan-out via MQTT (background).
+        #    Failure here no longer loses the SOS.
+        # ------------------------------------------------------------------
         mqtt_payload = {
+            "event": "panic_alert",
+            "incident_id": incident["id"],
             "device_id": panic_request.device_id,
-            "jamaah_id": panic_request.jamaah_id,
+            "jamaah_id": jamaah_id,
+            "tenant_id": current_user.tenant_id,
             "location": {
                 "lat": panic_request.latitude,
-                "lng": panic_request.longitude
-            }
+                "lng": panic_request.longitude,
+            },
+            "lokasi_nama": panic_request.lokasi_nama,
+            "created_at": incident.get("created_at"),
         }
-        
-        # Kirim publish ke background task agar tidak mem-blokir response ke client
         background_tasks.add_task(publish_panic_mqtt, mqtt_payload)
-        
+
+        logger.info(
+            "Panic incident %s persisted for jamaah %s (tenant %s)",
+            incident["id"],
+            jamaah_id,
+            current_user.tenant_id,
+        )
+
         return {
             "success": True,
             "message": "Sinyal darurat berhasil dikirim ke Command Center.",
-            "data": None
+            "data": {
+                "incident_id": incident["id"],
+                "status": incident.get("status", "open"),
+                "created_at": incident.get("created_at"),
+            },
         }
     except HTTPException:
         raise
     except Exception:
-        logger.exception("Failed to queue panic event")
-        raise HTTPException(status_code=500, detail="Failed to process panic event")
+        logger.exception("Failed to persist panic incident")
+        raise HTTPException(
+            status_code=503,
+            detail="Gagal menyimpan sinyal darurat. Silakan coba lagi atau hubungi petugas.",
+        )
 
 
 @router.post("/telemetry")
