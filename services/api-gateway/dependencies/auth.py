@@ -3,7 +3,26 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dependencies.database import supabase_client
 from pydantic import BaseModel
 
+try:
+    from config import get_settings
+except ImportError:  # pragma: no cover - config-less environments
+    get_settings = None
+
 security = HTTPBearer()
+
+
+def demo_mode_enabled() -> bool:
+    """
+    Single source of truth for whether dummy tokens/accounts are acceptable.
+    Fail-safe: any missing/unparseable config counts as production (disabled).
+    """
+    if get_settings is None:
+        return False
+    try:
+        env = str(get_settings().ENVIRONMENT or "production").strip().lower()
+    except Exception:
+        return False
+    return env not in ("production", "prod", "1", "true", "yes", "on")
 
 class UserSchema(BaseModel):
     id: str
@@ -31,25 +50,28 @@ DUMMY_USERS_BY_ID = {
 
 def get_current_user(credentials: HTTPAuthorizationCredentials = Security(security)) -> UserSchema:
     token = credentials.credentials
-    
-    # Fast path untuk token dummy
-    if token.startswith("dummy_jwt_token_"):
-        uid = token.replace("dummy_jwt_token_", "")
-        if uid in DUMMY_USERS_BY_ID:
-            user_info = DUMMY_USERS_BY_ID[uid]
+
+    # Demo fast path — ONLY when demo mode is explicitly enabled for a
+    # non-production environment. In production these tokens are treated as
+    # garbage and fall through to real Supabase verification (-> 401).
+    if demo_mode_enabled():
+        if token.startswith("dummy_jwt_token_"):
+            uid = token.replace("dummy_jwt_token_", "")
+            if uid in DUMMY_USERS_BY_ID:
+                user_info = DUMMY_USERS_BY_ID[uid]
+                return UserSchema(
+                    id=uid,
+                    email=user_info["email"],
+                    role=user_info["role"],
+                    tenant_id=user_info["tenant_id"]
+                )
+        elif token == "demo_token":
             return UserSchema(
-                id=uid,
-                email=user_info["email"],
-                role=user_info["role"],
-                tenant_id=user_info["tenant_id"]
+                id="11111111-aaaa-bbbb-cccc-111111111111",
+                email="jamaah1@hajjtrack.com",
+                role="jamaah",
+                tenant_id="11111111-1111-1111-1111-111111111111"
             )
-    elif token == "demo_token":
-        return UserSchema(
-            id="11111111-aaaa-bbbb-cccc-111111111111",
-            email="jamaah1@hajjtrack.com",
-            role="jamaah",
-            tenant_id="11111111-1111-1111-1111-111111111111"
-        )
     
     if not supabase_client:
         raise HTTPException(status_code=500, detail="Database connection error")

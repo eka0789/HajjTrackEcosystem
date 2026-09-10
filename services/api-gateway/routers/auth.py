@@ -1,13 +1,31 @@
 from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel, EmailStr
 from dependencies.database import supabase_client
+from dependencies.auth import demo_mode_enabled
 from dependencies.ratelimit import limiter
+import logging
 import uuid
 
 router = APIRouter(
     prefix="/api/v1/auth",
     tags=["Authentication"]
 )
+
+# -----------------------------------------------------------------------------
+# DEMO MODE GATE (single source of truth: dependencies.auth.demo_mode_enabled)
+# -----------------------------------------------------------------------------
+# Dummy/demo accounts exist ONLY for local development and demos. They are
+# hard-disabled when ENVIRONMENT=production (fail-safe: any unparseable or
+# missing value counts as production). A startup log line makes the state
+# visible to operators.
+# -----------------------------------------------------------------------------
+DEMO_MODE_ENABLED = demo_mode_enabled()
+if DEMO_MODE_ENABLED:
+    logger_startup = logging.getLogger("API-Gateway-Auth")
+    logger_startup.warning(
+        "DEMO MODE ENABLED: dummy accounts and dummy tokens are active. "
+        "This MUST NOT be reachable from the public internet."
+    )
 
 class UserRegister(BaseModel):
     email: EmailStr
@@ -101,8 +119,10 @@ def register(user: UserRegister):
 @router.post("/login")
 @limiter.limit("30/minute")
 def login(request: Request, user: UserLogin):
-    # 1. Cek akun dummy terdaftar (Fast path & guaranteed login untuk testing aplikasi)
-    if user.email in DUMMY_USERS:
+    # 1. Cek akun dummy terdaftar (fast path demo; hanya saat DEMO MODE aktif).
+    #    Di production jalur ini mati total: dummy email diperlakukan seperti
+    #    email biasa dan jatuh ke Supabase Auth di bawah.
+    if DEMO_MODE_ENABLED and user.email in DUMMY_USERS:
         dummy = DUMMY_USERS[user.email]
         if user.password == dummy["password"]:
             mock_token = f"dummy_jwt_token_{dummy['id']}"

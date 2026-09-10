@@ -26,33 +26,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _fetchData() async {
-    final token = await AuthService.getToken() ?? 'demo_token';
-    final name = await AuthService.getUserName() ?? 'H. Ahmad Fulan';
-    final data = await ApiClient.getDashboard(token);
+    final token = await AuthService.getToken();
+
+    // Production: no fabricated data — if the gateway fails, show a real
+    // error so jamaah (and support) see the truth instead of stale fiction.
+    final data = token == null ? null : await ApiClient.getDashboard(token);
 
     if (mounted) {
       setState(() {
-        dashboardData = data ?? {
-          'profil': {
-            'id': '22222222-2222-2222-2222-222222222221',
-            'nama': name,
-            'nomor_porsi': '1300892110',
-            'provinsi': 'Jawa Tengah',
-            'status_perjalanan': 'siap_berangkat',
-          },
-          'estimasi': {
-            'hari_lagi': 12,
-            'tahun': 2026,
-            'kloter': 'JTG-14',
-          },
-          'iot': {
-            'terpasang': true,
-            'device_id': 'HC-GLG-8821',
-            'baterai': 92,
-            'status': 'aktif',
-            'is_panic': false,
-          }
-        };
+        dashboardData = data;
         isLoading = false;
       });
     }
@@ -64,6 +46,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return const Scaffold(
         backgroundColor: AppTheme.surfaceBackground,
         body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    // Gagal memuat data (offline / gateway down) → tampilkan error jujur,
+    // bukan data palsu. Pengguna bisa coba lagi.
+    if (dashboardData == null) {
+      return Scaffold(
+        backgroundColor: AppTheme.surfaceBackground,
+        appBar: AppBar(
+          backgroundColor: AppTheme.surfaceBackground,
+          title: const Text('HajjTrack'),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.cloud_off_rounded, size: 56, color: AppTheme.onSurfaceVariant),
+                const SizedBox(height: 16),
+                const Text(
+                  'Tidak dapat memuat data dashboard',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Periksa koneksi internet Anda lalu coba lagi.',
+                  style: TextStyle(color: AppTheme.onSurfaceVariant),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: () {
+                    setState(() => isLoading = true);
+                    _fetchData();
+                  },
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Coba Lagi'),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
 
@@ -84,9 +110,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
               margin: const EdgeInsets.only(bottom: 20),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF003D2A),
+                    Color(0xFF00563B),
+                    Color(0xFF006C4C),
+                  ],
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: AppTheme.primary.withValues(alpha: 0.12),
+                    color: AppTheme.primary.withValues(alpha: 0.16),
                     blurRadius: 16,
                     offset: const Offset(0, 4),
                   ),
@@ -96,25 +131,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 borderRadius: BorderRadius.circular(20),
                 child: Stack(
                   children: [
-                    Positioned.fill(
-                      child: Image.asset(
-                        'assets/images/banner_hajj.png',
-                        fit: BoxFit.cover,
-                        errorBuilder: (ctx, err, stack) => Container(color: AppTheme.primary),
+                    Positioned(
+                      right: -20,
+                      top: -20,
+                      child: Container(
+                        width: 120,
+                        height: 120,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.04),
+                        ),
                       ),
                     ),
-                    Positioned.fill(
+                    Positioned(
+                      right: 15,
+                      bottom: -30,
                       child: Container(
+                        width: 90,
+                        height: 90,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                            colors: [
-                              AppTheme.primary.withValues(alpha: 0.94),
-                              AppTheme.primaryContainer.withValues(alpha: 0.82),
-                              Colors.transparent,
-                            ],
-                          ),
+                          shape: BoxShape.circle,
+                          color: const Color(0xFFA0F3D4).withValues(alpha: 0.06),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 16,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(
+                        child: Icon(
+                          Icons.sensors_rounded,
+                          size: 64,
+                          color: Colors.white.withValues(alpha: 0.12),
                         ),
                       ),
                     ),
