@@ -28,6 +28,14 @@ def on_connect(client, userdata, flags, rc):
     """Callback when connected to MQTT broker"""
     if rc == 0:
         logger.info(f"Connected to MQTT broker at {settings.MQTT_BROKER}:{settings.MQTT_PORT}")
+        # Subscribe DI on_connect agar langganan otomatis dipulihkan setiap
+        # kali paho reconnect ke broker.
+        try:
+            client.subscribe(TOPIC_PANIC, qos=1)
+            client.subscribe(TOPIC_TELEMETRY, qos=1)
+            logger.info("Subscribed ke %s dan %s", TOPIC_PANIC, TOPIC_TELEMETRY)
+        except Exception:
+            logger.exception("Gagal subscribe topik MQTT")
     else:
         error_codes = {
             1: "Connection refused - incorrect protocol version",
@@ -37,6 +45,17 @@ def on_connect(client, userdata, flags, rc):
             5: "Connection refused - not authorized"
         }
         logger.error(f"Failed to connect to MQTT broker: {error_codes.get(rc, f'Unknown error code {rc}')}")
+
+
+def on_message(client, userdata, msg):
+    """Callback saat pesan MQTT diterima — tulis ke Supabase via event_handler."""
+    try:
+        # Import lazy untuk menghindari import melingkar
+        # (event_handler -> mqtt_client untuk konstanta topik)
+        from event_handler import dispatch_message
+        dispatch_message(msg.topic, msg.payload)
+    except Exception:
+        logger.exception("Gagal menangani pesan MQTT dari topik %s", msg.topic)
 
 
 def on_disconnect(client, userdata, rc):
@@ -65,6 +84,7 @@ def start_mqtt():
         mqtt_client.on_connect = on_connect
         mqtt_client.on_disconnect = on_disconnect
         mqtt_client.on_publish = on_publish
+        mqtt_client.on_message = on_message
         
         # Set username and password
         if settings.MQTT_USERNAME and settings.MQTT_PASSWORD:

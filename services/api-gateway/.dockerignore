@@ -1,0 +1,11 @@
+# Jangan pernah membakar secrets / artefak lokal ke dalam image
+.env
+.env.*
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.vercel/
+tests/
+README*.md
+*.md

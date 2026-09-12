@@ -16,7 +16,9 @@ services:
       - mosquitto-data:/mosquitto/data
       - mosquitto-logs:/mosquitto/log
     healthcheck:
-      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/#", "-C", "1", "-i", "health", "-W", "3"]
+      # Cek listener TCP (image mosquitto berbasis Alpine: tanpa bash; probe
+      # mosquitto_sub tanpa kredensial selalu gagal karena allow_anonymous false)
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8883 || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -35,6 +37,11 @@ services:
     env_file:
       - ./services/api-gateway/.env
     environment:
+      # environment menimpa nilai dari env_file — kunci mode produksi agar
+      # gate demo-mode (dummy token/akun) terkunci walau .env lokal berisi
+      # ENVIRONMENT=development
+      - ENVIRONMENT=production
+      - DEBUG=false
       - MQTT_BROKER=mqtt-broker
       - MQTT_PORT=8883
     volumes:
@@ -62,6 +69,7 @@ services:
     env_file:
       - ./services/iot-bridge/.env
     environment:
+      - ENVIRONMENT=production
       - MQTT_BROKER=mqtt-broker
       - MQTT_PORT=8883
     volumes:

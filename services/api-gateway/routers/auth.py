@@ -6,6 +6,8 @@ from dependencies.ratelimit import limiter
 import logging
 import uuid
 
+logger = logging.getLogger("API-Gateway-Auth")
+
 router = APIRouter(
     prefix="/api/v1/auth",
     tags=["Authentication"]
@@ -152,12 +154,56 @@ def login(request: Request, user: UserLogin):
             "email": user.email,
             "password": user.password
         })
+
+        # ------------------------------------------------------------------
+        # Normalisasi payload user. Aplikasi mobile membaca full_name/role/
+        # jamaah_id dari objek user — user Supabase mentah tidak memuatnya,
+        # sehingga SOS di sisi mobile gagal. Lengkapi dari tabel users +
+        # jamaah_profiles (best-effort: login tetap berhasil meski lookup gagal).
+        # ------------------------------------------------------------------
+        supa_user = res.user
+        metadata = (getattr(supa_user, "user_metadata", None) or {}) if supa_user else {}
+        user_payload = {
+            "id": supa_user.id if supa_user else None,
+            "email": user.email,
+            "full_name": metadata.get("full_name") or user.email,
+            "role": "jamaah",
+            "jamaah_id": None,
+        }
+        try:
+            if supa_user:
+                users_res = (
+                    supabase_client.table("users")
+                    .select("full_name, role")
+                    .eq("id", supa_user.id)
+                    .limit(1)
+                    .execute()
+                )
+                if users_res.data:
+                    user_payload["full_name"] = users_res.data[0].get("full_name") or user_payload["full_name"]
+                    user_payload["role"] = users_res.data[0].get("role") or user_payload["role"]
+                jamaah_res = (
+                    supabase_client.table("jamaah_profiles")
+                    .select("id")
+                    .eq("user_id", supa_user.id)
+                    .limit(1)
+                    .execute()
+                )
+                if jamaah_res.data:
+                    user_payload["jamaah_id"] = jamaah_res.data[0]["id"]
+        except Exception:
+            logger.warning(
+                "Gagal melengkapi profil user untuk %s (login tetap berhasil)",
+                user.email,
+                exc_info=True,
+            )
+
         return {
             "success": True,
             "data": {
                 "access_token": res.session.access_token,
                 "refresh_token": res.session.refresh_token,
-                "user": res.user
+                "user": user_payload
             }
         }
     except Exception as e:

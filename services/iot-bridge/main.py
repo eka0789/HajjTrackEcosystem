@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, BackgroundTasks, HTTPException, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 import time
 from secrets import compare_digest
@@ -126,8 +127,10 @@ def health_check():
     }
     
     status_code = 200 if health["status"] == "healthy" else 503
-    
-    return health
+
+    # 503 saat degraded WAJIB benar-benar dikirim — healthcheck compose
+    # mengandalkannya untuk menandai container unhealthy.
+    return JSONResponse(content=health, status_code=status_code)
 
 
 @app.post("/api/v1/iot/panic", dependencies=[Depends(verify_api_key)], tags=["IoT"])
@@ -156,7 +159,10 @@ def trigger_panic(alert: PanicAlert):
             }
         else:
             raise HTTPException(status_code=503, detail="Failed to publish panic alert to MQTT broker")
-            
+
+    except HTTPException:
+        # 503 yang dirancang di atas TIDAK boleh ditelan handler umum
+        raise
     except Exception as e:
         logger.error(f"Error processing panic alert: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -187,7 +193,10 @@ def send_telemetry(data: TelemetryData):
             }
         else:
             raise HTTPException(status_code=503, detail="Failed to publish telemetry to MQTT broker")
-            
+
+    except HTTPException:
+        # 503 yang dirancang di atas TIDAK boleh ditelan handler umum
+        raise
     except Exception as e:
         logger.error(f"Error processing telemetry: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Internal server error")

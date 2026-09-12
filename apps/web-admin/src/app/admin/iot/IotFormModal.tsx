@@ -77,14 +77,17 @@ export default function IotFormModal({ isOpen, onClose, device, jamaahList }: Io
           </div>
           <div>
             <label className="font-label-md text-label-md text-outline block mb-1">Status Koneksi</label>
-            <select 
+            <select
               name="status"
-              defaultValue={device?.status || 'offline'}
+              defaultValue={device?.status || 'tidak_aktif'}
               className="w-full border border-outline-variant rounded-lg p-2 focus:ring-2 focus:ring-primary outline-none bg-white"
             >
-              <option value="active">Active (Online)</option>
-              <option value="low_battery">Low Battery</option>
+              {/* Nilai harus sesuai CHECK constraint kolom iot_devices.status:
+                  ('aktif', 'offline', 'lost', 'tidak_aktif') */}
+              <option value="aktif">Aktif (Online)</option>
               <option value="offline">Offline</option>
+              <option value="lost">Hilang</option>
+              <option value="tidak_aktif">Tidak Aktif</option>
             </select>
           </div>
         </div>

@@ -16,4 +16,6 @@ COPY . .
 
 EXPOSE 8001
 
-CMD ["gunicorn", "-w", "2", "-k", "uvicorn.workers.UvicornWorker", "-b", "0.0.0.0:8001", "main:app"]
+# 1 worker WAJIB: setiap worker adalah subscriber MQTT terpisah, lebih dari
+# satu worker menyebabkan pesan panic/telemetry diproses ganda di Supabase.
+CMD ["gunicorn", "-w", "1", "--threads", "8", "-k", "uvicorn.workers.UvicornWorker", "-b", "0.0.0.0:8001", "main:app"]

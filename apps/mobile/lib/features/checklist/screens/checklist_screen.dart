@@ -30,8 +30,19 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     if (mounted) {
       setState(() {
         if (liveData.isNotEmpty) {
-          _checklistItems = liveData.map((e) => Map<String, dynamic>.from(e)).toList();
-        } else {
+          _checklistItems = liveData.map((e) {
+            final row = Map<String, dynamic>.from(e);
+            // Baris live: detail item ada di relasi nested checklist_items —
+            // flat-kan agar UI dan filter kategori tetap bekerja.
+            final nested = row['checklist_items'];
+            if (nested is Map) {
+              row['title'] = nested['nama_item'] ?? row['title'];
+              row['desc'] = nested['deskripsi'] ?? row['desc'];
+              row['category'] = nested['kategori'] ?? row['category'];
+            }
+            return row;
+          }).toList();
+        } else if (ApiClient.enableDemoMode) {
           _checklistItems = [
             {'id': '1', 'title': 'Paspor RI', 'desc': 'Masa berlaku min. 6 bulan saat berangkat', 'status': 'selesai', 'category': 'Dokumen & Administrasi'},
             {'id': '2', 'title': 'Visa Haji 1447H', 'desc': 'Visa penerbitan resmi Kemenag & Syarikah', 'status': 'selesai', 'category': 'Dokumen & Administrasi'},
@@ -42,6 +53,9 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
             {'id': '7', 'title': 'Kain Ihram 2 Set', 'desc': 'Pakaian ihram tanpa jahitan bagi pria', 'status': 'belum', 'category': 'Perlengkapan'},
             {'id': '8', 'title': 'Obat-obatan Pribadi', 'desc': 'Vitamin, suplemen, obat rutin dokter', 'status': 'selesai', 'category': 'Perlengkapan'},
           ];
+        } else {
+          // Production: jangan tampilkan data palsu saat gateway gagal.
+          _checklistItems = [];
         }
         _isLoading = false;
       });
@@ -58,8 +72,20 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
     });
 
     final token = await AuthService.getToken() ?? '';
-    if (item['id'] != null) {
-      await ApiClient.updateChecklist(item['id'].toString(), newStatus, token);
+    // Baris live dari backend: {id: <row id>, item_id: <checklist item id>, ...}.
+    // Backend PATCH difilter berdasarkan item_id — baris demo memakai id lokal.
+    final patchId = (item['item_id'] ?? item['id'])?.toString();
+    if (patchId != null) {
+      final ok = await ApiClient.updateChecklist(patchId, newStatus.toString(), token);
+      if (!ok && mounted) {
+        // Revert optimistic update — jangan biarkan UI mengklaim tersimpan.
+        setState(() {
+          _checklistItems[index]['status'] = currentStatus;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal menyimpan. Periksa koneksi internet Anda.')),
+        );
+      }
     }
   }
 
@@ -280,7 +306,19 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                   const SizedBox(height: 16),
 
                   // List items
-                  ListView.builder(
+                  if (filteredItems.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 48),
+                      child: Center(
+                        child: Text(
+                          'Belum ada item checklist.\nPeriksa koneksi internet Anda lalu coba lagi.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppTheme.onSurfaceVariant, fontSize: 13),
+                        ),
+                      ),
+                    )
+                  else
+                    ListView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: filteredItems.length,

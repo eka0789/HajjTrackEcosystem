@@ -726,12 +726,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       const SnackBar(content: Text('Mengirim sinyal SOS...')),
     );
 
-    // Identitas jamaah: prioritas dari session login, fallback ke data dashboard
+    // Identitas jamaah di-resolve server-side dari token; jamaah_id hanya
+    // best-effort (sesi lama bisa belum menyimpannya) — jangan blokir SOS.
     final token = await AuthService.getToken();
-    final String? jamaahId =
-        await AuthService.getJamaahId() ?? (dashboardData?['profil']?['id'] as String?);
 
-    if (token == null || jamaahId == null) {
+    if (token == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -759,7 +758,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     final success = await ApiClient.sendPanicAlert(
       deviceId: deviceId,
-      jamaahId: jamaahId,
       lat: position.latitude,
       lng: position.longitude,
       token: token,
