@@ -53,11 +53,15 @@ def test_admin_routes_and_actions_require_admin_role():
 def test_mqtt_and_panic_require_secure_configuration():
     gateway = source("services/api-gateway/routers/iot.py")
     bridge = source("services/iot-bridge/main.py")
-    mqtt = source("services/iot-bridge/mqtt_client.py")
+    bridge_config = source("services/iot-bridge/config.py")
+    bridge_mqtt = source("services/iot-bridge/mqtt_client.py")
     compose = source("docker-compose.yml")
     assert "Depends(get_current_user)" in gateway
     assert "test.mosquitto.org" not in gateway
-    assert 'os.getenv("IOT_API_KEY", "")' in bridge
+    # iot-bridge kini memakai pydantic settings (bukan os.getenv langsung)
+    assert "settings.IOT_API_KEY" in bridge
     assert "compare_digest" in bridge
-    assert 'os.getenv("MQTT_USE_TLS", "true")' in mqtt
+    assert "IOT_API_KEY: str" in bridge_config
+    assert "MQTT_USE_TLS: bool = Field(default=True" in bridge_config
+    assert "settings.MQTT_USE_TLS" in bridge_mqtt
     assert "hajjtrack-secret-device-key" not in compose

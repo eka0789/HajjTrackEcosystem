@@ -26,34 +26,39 @@ class _DokumenScreenState extends State<DokumenScreen> {
 
     if (mounted) {
       setState(() {
-        _documents = docs.isNotEmpty
-            ? docs
-            : [
-                {
-                  'nama_dokumen': 'Paspor RI',
-                  'jenis_dokumen': 'Identitas Utama',
-                  'file_url': 'https://example.com/paspor.pdf',
-                  'expiry_date': '2029-08-15',
-                },
-                {
-                  'nama_dokumen': 'Visa Haji 1447H / 2026M',
-                  'jenis_dokumen': 'Dokumen Perjalanan',
-                  'file_url': 'https://example.com/visa.pdf',
-                  'expiry_date': '2026-07-30',
-                },
-                {
-                  'nama_dokumen': 'Sertifikat Vaksin Meningitis & COVID-19',
-                  'jenis_dokumen': 'Kesehatan',
-                  'file_url': 'https://example.com/vaksin.pdf',
-                  'expiry_date': '2027-05-10',
-                },
-                {
-                  'nama_dokumen': 'Asuransi Perjalanan Kemenag',
-                  'jenis_dokumen': 'Perlindungan',
-                  'file_url': 'https://example.com/asuransi.pdf',
-                  'expiry_date': '2026-08-01',
-                },
-              ];
+        if (docs.isNotEmpty) {
+          _documents = docs;
+        } else if (ApiClient.enableDemoMode) {
+          _documents = [
+            {
+              'nama_dokumen': 'Paspor RI',
+              'jenis_dokumen': 'Identitas Utama',
+              'file_url': 'https://example.com/paspor.pdf',
+              'expiry_date': '2029-08-15',
+            },
+            {
+              'nama_dokumen': 'Visa Haji 1447H / 2026M',
+              'jenis_dokumen': 'Dokumen Perjalanan',
+              'file_url': 'https://example.com/visa.pdf',
+              'expiry_date': '2026-07-30',
+            },
+            {
+              'nama_dokumen': 'Sertifikat Vaksin Meningitis & COVID-19',
+              'jenis_dokumen': 'Kesehatan',
+              'file_url': 'https://example.com/vaksin.pdf',
+              'expiry_date': '2027-05-10',
+            },
+            {
+              'nama_dokumen': 'Asuransi Perjalanan Kemenag',
+              'jenis_dokumen': 'Perlindungan',
+              'file_url': 'https://example.com/asuransi.pdf',
+              'expiry_date': '2026-08-01',
+            },
+          ];
+        } else {
+          // Production: jangan tampilkan dokumen palsu saat gateway gagal.
+          _documents = [];
+        }
         _isLoading = false;
       });
     }
@@ -71,7 +76,15 @@ class _DokumenScreenState extends State<DokumenScreen> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryContainer))
-          : ListView.builder(
+          : _documents.isEmpty
+              ? const Center(
+                  child: Text(
+                    'Belum ada dokumen.\nPeriksa koneksi internet Anda lalu coba lagi.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppTheme.onSurfaceVariant, fontSize: 13),
+                  ),
+                )
+              : ListView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: _documents.length,
               itemBuilder: (context, index) {

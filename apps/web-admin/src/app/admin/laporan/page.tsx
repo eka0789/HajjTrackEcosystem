@@ -1,41 +1,61 @@
 import React from 'react';
-import { cookies } from 'next/headers';
-import { createServerClient } from '@supabase/ssr';
+import { createClient } from '@/utils/supabase/server';
 import DownloadCSVButton from './DownloadCSVButton';
 
 export const dynamic = 'force-dynamic';
 
-export default async function LaporanPage() {
-  const cookieStore = cookies();
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-      },
-    }
-  );
+// Bentuk hasil query (runtime PostgREST): relasi many-to-one di-embed
+// sebagai OBJECT, bukan array — tipe eksplisit agar pemakaian aman.
+interface JamaahExportRow {
+  nomor_porsi: string | null;
+  nik: string | null;
+  provinsi: string | null;
+  kondisi_kesehatan: string | null;
+  status_perjalanan: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
+  users: { full_name: string | null } | null;
+}
 
-  // Fetch Jamaah Data for Export
-  const { data: jamaahData } = await supabase
+interface IncidentExportRow {
+  jenis: string | null;
+  status: string | null;
+  deskripsi: string | null;
+  lokasi_nama: string | null;
+  lokasi_lat: string | number | null;
+  lokasi_lng: string | number | null;
+  created_at: string | null;
+  resolved_at: string | null;
+  resolved_notes: string | null;
+  jamaah: {
+    users: { full_name: string | null } | null;
+    emergency_contact_name: string | null;
+  } | null;
+}
+
+export default async function LaporanPage() {
+  const supabase = createClient();
+
+  // Fetch Jamaah Data for Export — kolom sesuai skema jamaah_profiles
+  const { data: jamaahData, error: jamaahError } = await supabase
     .from('jamaah_profiles')
     .select(`
-      nama_lengkap, 
-      nomor_porsi, 
-      nik, 
-      jenis_kelamin, 
-      usia,
-      status_medis,
-      kondisi_khusus,
-      kontak_darurat_nama,
-      kontak_darurat_telepon
+      nomor_porsi,
+      nik,
+      provinsi,
+      kondisi_kesehatan,
+      status_perjalanan,
+      emergency_contact_name,
+      emergency_contact_phone,
+      users(full_name)
     `);
 
+  if (jamaahError) {
+    console.error('Gagal memuat data jamaah untuk laporan:', jamaahError.message);
+  }
+
   // Fetch Incident Log for Export
-  const { data: incidentData } = await supabase
+  const { data: incidentData, error: incidentError } = await supabase
     .from('incidents')
     .select(`
       jenis,
@@ -47,21 +67,28 @@ export default async function LaporanPage() {
       created_at,
       resolved_at,
       resolved_notes,
-      jamaah:jamaah_profiles(nama_lengkap)
+      jamaah:jamaah_profiles(users(full_name), emergency_contact_name)
     `)
     .order('created_at', { ascending: false });
 
+  if (incidentError) {
+    console.error('Gagal memuat log insiden untuk laporan:', incidentError.message);
+  }
+
   // Format Incident Data
-  const formattedIncidents = incidentData?.map(inc => ({
-    tanggal: new Date(inc.created_at).toLocaleString('id-ID'),
-    nama_jamaah: inc.jamaah?.[0]?.nama_lengkap || 'Unknown',
+  const jamaahRows = (jamaahData ?? []) as unknown as JamaahExportRow[];
+  const incidentRows = (incidentData ?? []) as unknown as IncidentExportRow[];
+
+  const formattedIncidents = incidentRows.map(inc => ({
+    tanggal: inc.created_at ? new Date(inc.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-',
+    nama_jamaah: inc.jamaah?.users?.full_name || inc.jamaah?.emergency_contact_name || 'Unknown',
     jenis: inc.jenis,
     status: inc.status,
     deskripsi: inc.deskripsi,
     lokasi: inc.lokasi_nama || `${inc.lokasi_lat}, ${inc.lokasi_lng}`,
-    waktu_selesai: inc.resolved_at ? new Date(inc.resolved_at).toLocaleString('id-ID') : '-',
+    waktu_selesai: inc.resolved_at ? new Date(inc.resolved_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-',
     catatan_selesai: inc.resolved_notes || '-'
-  })) || [];
+  }));
 
   return (
     <div className="space-y-8">
@@ -77,7 +104,7 @@ export default async function LaporanPage() {
             <input className="bg-transparent border-none focus:ring-0 text-label-md font-label-md w-44" type="text" defaultValue="01 Jan 2024 - 31 Jan 2024" readOnly />
           </div>
           <DownloadCSVButton 
-            data={jamaahData || []} 
+            data={jamaahRows} 
             filename="Semua_Data_Jamaah" 
             label="Export All Data" 
             icon="file_download" 
@@ -180,7 +207,7 @@ export default async function LaporanPage() {
             <p className="font-body-sm text-body-sm opacity-90 mb-6">Status terkini per tanggal hari ini.</p>
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-white/10 p-4 rounded-lg backdrop-blur-sm">
-                <span className="block font-headline-lg text-headline-lg">{jamaahData?.length || 452}</span>
+                <span className="block font-headline-lg text-headline-lg">{jamaahRows.length}</span>
                 <span className="text-label-md font-label-md opacity-80 uppercase tracking-wider">Jamaah Aktif</span>
               </div>
               <div className="bg-white/10 p-4 rounded-lg backdrop-blur-sm">
@@ -225,13 +252,13 @@ export default async function LaporanPage() {
                 <div className="flex items-center gap-3 mt-2">
                   <span className="font-label-md text-label-md text-outline">Terakhir update: 1 Hari lalu</span>
                   <span className="w-1 h-1 rounded-full bg-outline-variant"></span>
-                  <span className="font-label-md text-label-md text-outline">{jamaahData?.length || 0} Data</span>
+                  <span className="font-label-md text-label-md text-outline">{jamaahRows.length} Data</span>
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-3">
               <DownloadCSVButton 
-                data={jamaahData || []} 
+                data={jamaahRows} 
                 filename="Manifest_Jamaah" 
                 label="Download" 
                 icon="download" 
@@ -282,11 +309,16 @@ export default async function LaporanPage() {
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <DownloadCSVButton 
-                data={jamaahData?.map(j => ({ nama: j.nama_lengkap, status_medis: j.status_medis, kondisi_khusus: j.kondisi_khusus })) || []} 
-                filename="Laporan_Kesehatan" 
-                label="Download" 
-                icon="download" 
+              <DownloadCSVButton
+                data={jamaahRows.map(j => ({
+                  nama: j.users?.full_name || j.emergency_contact_name || '-',
+                  nomor_porsi: j.nomor_porsi ?? '-',
+                  kondisi_kesehatan: j.kondisi_kesehatan || '-',
+                  emergency_contact_phone: j.emergency_contact_phone || '-'
+                })) || []}
+                filename="Laporan_Kesehatan"
+                label="Download"
+                icon="download"
                 className="px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md flex items-center gap-2 hover:opacity-90 transition-all"
               />
             </div>

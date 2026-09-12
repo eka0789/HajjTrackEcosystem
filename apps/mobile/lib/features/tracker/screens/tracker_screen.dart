@@ -211,11 +211,12 @@ class _TrackerScreenState extends State<TrackerScreen> {
 
     setState(() => _isSendingPanic = true);
 
-    final jamaahId = await AuthService.getJamaahId();
+    // Identitas jamaah di-resolve SERVER-SIDE dari token, jadi jamaah_id dari
+    // sesi bersifat best-effort dan boleh null — jangan pernah memblokir SOS.
     final token = await AuthService.getToken();
     final deviceId = await DeviceInfoService.getDeviceId();
 
-    if (jamaahId == null || token == null) {
+    if (token == null) {
       if (mounted) setState(() => _isSendingPanic = false);
       _showSnack('Sesi berakhir. Silakan login ulang.', isError: true);
       return;
@@ -233,7 +234,6 @@ class _TrackerScreenState extends State<TrackerScreen> {
 
     final success = await ApiClient.sendPanicAlert(
       deviceId: deviceId,
-      jamaahId: jamaahId,
       lat: position.latitude,
       lng: position.longitude,
       token: token,

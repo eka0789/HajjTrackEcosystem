@@ -214,15 +214,20 @@ class ApiClient {
       debugPrint('Gateway getChecklist attempt error: $e');
     }
 
-    return [
-      {'id': '1', 'title': 'Paspor RI & Visa Haji', 'category': 'Dokumen & Administrasi', 'status': 'selesai'},
-      {'id': '2', 'title': 'Pelunasan BIPIH Tahap 2', 'category': 'Dokumen & Administrasi', 'status': 'selesai'},
-      {'id': '3', 'title': 'Vaksinasi Meningitis & Polio', 'category': 'Kesehatan', 'status': 'selesai'},
-      {'id': '4', 'title': 'Pemeriksaan Kesehatan Istithaah', 'category': 'Kesehatan', 'status': 'selesai'},
-      {'id': '5', 'title': 'Kain Ihram (2 Set)', 'category': 'Perlengkapan', 'status': 'belum'},
-      {'id': '6', 'title': 'Obat-obatan Pribadi Dokter', 'category': 'Perlengkapan', 'status': 'selesai'},
-      {'id': '7', 'title': 'Aktivasi Gelang HajjCare Link', 'category': 'Perlengkapan', 'status': 'selesai'}
-    ];
+    // Fallback checklist demo — HANYA saat demo mode aktif. Production
+    // mengembalikan list kosong (bukan data palsu) saat gateway gagal.
+    if (enableDemoMode) {
+      return [
+        {'id': '1', 'title': 'Paspor RI & Visa Haji', 'category': 'Dokumen & Administrasi', 'status': 'selesai'},
+        {'id': '2', 'title': 'Pelunasan BIPIH Tahap 2', 'category': 'Dokumen & Administrasi', 'status': 'selesai'},
+        {'id': '3', 'title': 'Vaksinasi Meningitis & Polio', 'category': 'Kesehatan', 'status': 'selesai'},
+        {'id': '4', 'title': 'Pemeriksaan Kesehatan Istithaah', 'category': 'Kesehatan', 'status': 'selesai'},
+        {'id': '5', 'title': 'Kain Ihram (2 Set)', 'category': 'Perlengkapan', 'status': 'belum'},
+        {'id': '6', 'title': 'Obat-obatan Pribadi Dokter', 'category': 'Perlengkapan', 'status': 'selesai'},
+        {'id': '7', 'title': 'Aktivasi Gelang HajjCare Link', 'category': 'Perlengkapan', 'status': 'selesai'}
+      ];
+    }
+    return [];
   }
 
   static Future<bool> updateChecklist(String itemId, String status, String token) async {
@@ -233,13 +238,16 @@ class ApiClient {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
         },
-        body: json.encode({'status': status, 'is_completed': status == 'selesai'}),
+        // Backend ChecklistUpdate hanya menerima status & catatan
+        body: json.encode({'status': status}),
       ).timeout(const Duration(seconds: 8));
 
       return response.statusCode == 200;
     } catch (e) {
       debugPrint('Error updateChecklist: $e');
-      return true; // Optimistic local update
+      // Jangan laporkan sukses pada kegagalan jaringan — pemanggil harus
+      // tahu agar bisa mengembalikan status lokal (revert optimistic).
+      return false;
     }
   }
 
@@ -256,42 +264,63 @@ class ApiClient {
       if (response.statusCode == 200) {
         final decoded = json.decode(response.body);
         if (decoded is List) return decoded;
-        if (decoded is Map && decoded['data'] is List) return decoded['data'];
+        if (decoded is Map && decoded['data'] is List) {
+          // Backend live mengirim bentuk nested [{module: {...}, progress: {...}}],
+          // sedangkan UI membaca bentuk flat. Petakan ke bentuk flat di sini.
+          return (decoded['data'] as List).map((entry) {
+            if (entry is Map && entry.containsKey('module')) {
+              final module =
+                  Map<String, dynamic>.from(entry['module'] as Map? ?? {});
+              final progress =
+                  Map<String, dynamic>.from(entry['progress'] as Map? ?? {});
+              return <String, dynamic>{
+                ...module,
+                'is_completed': progress['is_completed'] ?? false,
+                'skor_quiz': progress['skor_quiz'] ?? 0,
+              };
+            }
+            return entry;
+          }).toList();
+        }
       }
     } catch (e) {
       debugPrint('Error getManasikModules: $e');
     }
 
-    return [
-      {
-        'id': 'mod-1',
-        'judul': 'Ihram & Niat Haji/Umrah',
-        'deskripsi': 'Panduan memakai pakaian ihram, larangan ihram, dan miqat.',
-        'is_completed': true,
-        'skor_quiz': 100,
-      },
-      {
-        'id': 'mod-2',
-        'judul': 'Tawaf di Ka\'bah',
-        'deskripsi': 'Syarat sah tawaf, bacaan doa, dan putaran 1-7 di Mataf.',
-        'is_completed': true,
-        'skor_quiz': 90,
-      },
-      {
-        'id': 'mod-3',
-        'judul': 'Sa\'i Safa & Marwah',
-        'deskripsi': 'Tata cara sa\'i 7 kali perjalanan dan doa di bukit Safa.',
-        'is_completed': false,
-        'skor_quiz': 0,
-      },
-      {
-        'id': 'mod-4',
-        'judul': 'Wukuf di Arafah',
-        'deskripsi': 'Puncak haji di Padang Arafah pada 9 Dzulhijjah.',
-        'is_completed': false,
-        'skor_quiz': 0,
-      },
-    ];
+    // Fallback modul demo — HANYA saat demo mode aktif.
+    if (enableDemoMode) {
+      return [
+        {
+          'id': 'mod-1',
+          'judul': 'Ihram & Niat Haji/Umrah',
+          'deskripsi': 'Panduan memakai pakaian ihram, larangan ihram, dan miqat.',
+          'is_completed': true,
+          'skor_quiz': 100,
+        },
+        {
+          'id': 'mod-2',
+          'judul': 'Tawaf di Ka\'bah',
+          'deskripsi': 'Syarat sah tawaf, bacaan doa, dan putaran 1-7 di Mataf.',
+          'is_completed': true,
+          'skor_quiz': 90,
+        },
+        {
+          'id': 'mod-3',
+          'judul': 'Sa\'i Safa & Marwah',
+          'deskripsi': 'Tata cara sa\'i 7 kali perjalanan dan doa di bukit Safa.',
+          'is_completed': false,
+          'skor_quiz': 0,
+        },
+        {
+          'id': 'mod-4',
+          'judul': 'Wukuf di Arafah',
+          'deskripsi': 'Puncak haji di Padang Arafah pada 9 Dzulhijjah.',
+          'is_completed': false,
+          'skor_quiz': 0,
+        },
+      ];
+    }
+    return [];
   }
 
   static Future<bool> completeManasik(String moduleId, int score, String token) async {
@@ -302,20 +331,22 @@ class ApiClient {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
         },
-        body: json.encode({'score': score, 'is_completed': true}),
+        // Backend ManasikComplete menerima skor_quiz (bukan "score")
+        body: json.encode({'skor_quiz': score}),
       ).timeout(const Duration(seconds: 8));
 
       return response.statusCode == 200 || response.statusCode == 201;
     } catch (e) {
       debugPrint('Error completeManasik: $e');
-      return true;
+      return false;
     }
   }
 
   static Future<List<dynamic>> getDocuments(String token) async {
     try {
       final response = await http.get(
-        Uri.parse('$apiGatewayUrl/jamaah/dokumen'),
+        // Endpoint backend adalah /documents (bukan /dokumen)
+        Uri.parse('$apiGatewayUrl/jamaah/documents'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -331,31 +362,39 @@ class ApiClient {
       debugPrint('Error getDocuments: $e');
     }
 
-    return [
-      {
-        'nama_dokumen': 'Paspor RI',
-        'jenis_dokumen': 'Identitas Utama',
-        'file_url': 'https://example.com/paspor.pdf',
-        'expiry_date': '2029-08-15',
-      },
-      {
-        'nama_dokumen': 'Visa Haji 1447H / 2026M',
-        'jenis_dokumen': 'Dokumen Perjalanan',
-        'file_url': 'https://example.com/visa.pdf',
-        'expiry_date': '2026-07-30',
-      },
-      {
-        'nama_dokumen': 'Sertifikat Vaksin Meningitis',
-        'jenis_dokumen': 'Kesehatan',
-        'file_url': 'https://example.com/vaksin.pdf',
-        'expiry_date': '2027-05-10',
-      },
-    ];
+    // Fallback dokumen demo — HANYA saat demo mode aktif. Production
+    // mengembalikan list kosong (bukan dokumen palsu) saat gateway gagal.
+    if (enableDemoMode) {
+      return [
+        {
+          'nama_dokumen': 'Paspor RI',
+          'jenis_dokumen': 'Identitas Utama',
+          'file_url': 'https://example.com/paspor.pdf',
+          'expiry_date': '2029-08-15',
+        },
+        {
+          'nama_dokumen': 'Visa Haji 1447H / 2026M',
+          'jenis_dokumen': 'Dokumen Perjalanan',
+          'file_url': 'https://example.com/visa.pdf',
+          'expiry_date': '2026-07-30',
+        },
+        {
+          'nama_dokumen': 'Sertifikat Vaksin Meningitis',
+          'jenis_dokumen': 'Kesehatan',
+          'file_url': 'https://example.com/vaksin.pdf',
+          'expiry_date': '2027-05-10',
+        },
+      ];
+    }
+    return [];
   }
 
   static Future<bool> sendPanicAlert({
     required String deviceId,
-    required String jamaahId,
+
+    /// Tidak dikirim ke server — backend me-resolve identitas jamaah dari
+    /// token. Diterima agar panggilan lama tetap kompatibel; boleh null.
+    String? jamaahId,
     required double lat,
     required double lng,
     required String token,

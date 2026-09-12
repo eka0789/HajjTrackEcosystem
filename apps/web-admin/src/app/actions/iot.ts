@@ -38,7 +38,7 @@ export async function addDevice(formData: FormData) {
       .insert({
         device_mac,
         battery_level: isNaN(battery_level) ? 100 : battery_level,
-        status: status || 'offline',
+        status: status || 'tidak_aktif', // sesuai CHECK constraint iot_devices.status
         tenant_id: userData?.tenant_id || null,
         ...(jamaah_id && { jamaah_id }),
       });
@@ -69,7 +69,7 @@ export async function updateDevice(id: string, formData: FormData) {
       .update({
         device_mac,
         battery_level: isNaN(battery_level) ? 100 : battery_level,
-        status: status || 'offline',
+        status: status || 'tidak_aktif', // sesuai CHECK constraint iot_devices.status
         jamaah_id: jamaah_id || null,
       })
       .eq('id', id);

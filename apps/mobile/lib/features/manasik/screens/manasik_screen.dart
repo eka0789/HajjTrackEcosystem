@@ -29,7 +29,7 @@ class _ManasikScreenState extends State<ManasikScreen> {
       setState(() {
         if (liveData.isNotEmpty) {
           _modules = liveData.map((e) => Map<String, dynamic>.from(e)).toList();
-        } else {
+        } else if (ApiClient.enableDemoMode) {
           _modules = [
             {
               'id': 'mod-1',
@@ -67,6 +67,9 @@ class _ManasikScreenState extends State<ManasikScreen> {
               'skor_quiz': 0,
             },
           ];
+        } else {
+          // Production: jangan tampilkan progres palsu saat gateway gagal.
+          _modules = [];
         }
         _isLoading = false;
       });
@@ -98,7 +101,19 @@ class _ManasikScreenState extends State<ManasikScreen> {
       });
 
       final token = await AuthService.getToken() ?? '';
-      await ApiClient.completeManasik(mod['id'].toString(), 100, token);
+      final ok = await ApiClient.completeManasik(mod['id'].toString(), 100, token);
+
+      if (!ok && mounted) {
+        // Revert optimistic update — progres jangan diklaim tersimpan.
+        setState(() {
+          _modules[index]['is_completed'] = false;
+          _modules[index]['skor_quiz'] = 0;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal menyimpan progres. Periksa koneksi internet Anda.')),
+        );
+        return;
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -201,7 +216,19 @@ class _ManasikScreenState extends State<ManasikScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  ListView.builder(
+                  if (_modules.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 48),
+                      child: Center(
+                        child: Text(
+                          'Belum ada modul manasik.\nPeriksa koneksi internet Anda lalu coba lagi.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppTheme.onSurfaceVariant, fontSize: 13),
+                        ),
+                      ),
+                    )
+                  else
+                    ListView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: _modules.length,

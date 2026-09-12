@@ -114,7 +114,10 @@ async def save_location_to_supabase(device_id: str, jamaah_id: str, tenant_id: s
         if result.data:
             logger.info(f"Location saved to Supabase for jamaah {jamaah_id}")
             
-            # Update iot_devices table with latest location and battery
+            # Update iot_devices table with latest location and battery.
+            # Scope ke jamaah_id milik pemanggil: device_id berasal dari
+            # klien, jadi tanpa filter ini jamaah bisa menimpa status/lokasi
+            # gelang jamaah lain (spoofing).
             try:
                 supabase_client.table("iot_devices").update({
                     "last_lat": location.get("latitude"),
@@ -122,7 +125,7 @@ async def save_location_to_supabase(device_id: str, jamaah_id: str, tenant_id: s
                     "battery_level": battery.get("level"),
                     "last_seen_at": datetime.utcnow().isoformat(),
                     "status": "aktif"
-                }).eq("device_mac", device_id).execute()
+                }).eq("device_mac", device_id).eq("jamaah_id", jamaah_id).execute()
                 logger.debug(f"Updated iot_devices table for device {device_id}")
             except Exception as e:
                 logger.warning(f"Failed to update iot_devices: {e}")
