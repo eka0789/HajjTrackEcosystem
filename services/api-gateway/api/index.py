@@ -1,0 +1,12 @@
+"""Vercel entrypoint for HajjTrack API Gateway."""
+
+import sys
+from pathlib import Path
+
+SERVICE_ROOT = Path(__file__).resolve().parents[1]
+if str(SERVICE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SERVICE_ROOT))
+
+from main import app  # noqa: E402
+
+__all__ = ["app"]

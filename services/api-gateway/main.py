@@ -7,6 +7,7 @@ import logging
 import sys
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -156,8 +157,7 @@ async def health_check(request: Request):
         health_status["status"] = "degraded"
     
     status_code = 200 if health_status["status"] == "healthy" else 503
-    
-    return health_status
+    return JSONResponse(content=health_status, status_code=status_code)
 
 
 @app.get("/metrics", tags=["Monitoring"])
