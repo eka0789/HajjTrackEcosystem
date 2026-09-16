@@ -44,13 +44,13 @@ class BackgroundLocationService {
   }
 
   /// Start background tracking
-  static Future<void> startTracking() async {
+  static Future<bool> startTracking() async {
     try {
       // Request location permission first (from main isolate, jadi boleh prompt)
       bool hasPermission = await LocationService.requestPermission();
       if (!hasPermission) {
         debugPrint('$_tag: Cannot start tracking - no location permission');
-        return;
+        return false;
       }
 
       // Android 13+ / iOS: minta izin notifikasi agar notifikasi
@@ -65,13 +65,15 @@ class BackgroundLocationService {
 
       if (isRunning) {
         debugPrint('$_tag: Background service already running');
-        return;
+        return true;
       }
 
-      await service.startService();
-      debugPrint('$_tag: Background tracking started');
+      final started = await service.startService();
+      debugPrint('$_tag: Background tracking start requested: $started');
+      return started;
     } catch (e) {
       debugPrint('$_tag: Error starting tracking: $e');
+      return false;
     }
   }
 

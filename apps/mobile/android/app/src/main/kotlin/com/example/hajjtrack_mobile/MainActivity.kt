@@ -1,4 +1,4 @@
-package com.example.hajjtrack_mobile
+package com.hajjtrack.mobile
 
 import io.flutter.embedding.android.FlutterActivity
 

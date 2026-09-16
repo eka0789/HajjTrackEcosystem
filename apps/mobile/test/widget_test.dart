@@ -11,9 +11,10 @@ void main() {
     expect(find.text('HAJJTRACK'), findsOneWidget);
     expect(find.text('SMART PILGRIM ECOSYSTEM'), findsOneWidget);
 
-    // Fast-forward animation & timer to complete splash transition
+    // Advance past splash delay and route transition without pumpAndSettle:
+    // background/plugin channels can keep an animation scheduled forever.
     await tester.pump(const Duration(seconds: 4));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 700));
 
     expect(find.text('Masuk Akun Jamaah'), findsOneWidget);
     expect(find.text('MASUK'), findsOneWidget);

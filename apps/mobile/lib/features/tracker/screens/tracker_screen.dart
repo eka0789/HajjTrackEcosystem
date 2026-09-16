@@ -159,13 +159,21 @@ class _TrackerScreenState extends State<TrackerScreen> {
         color: AppTheme.onSurfaceVariant,
       );
     } else {
-      await BackgroundLocationService.startTracking();
+      final started = await BackgroundLocationService.startTracking();
       if (!mounted) return;
-      setState(() => _isTracking = true);
-      _showSnack(
-        'Tracking aktif 24/7 — lokasi Anda dipantau untuk keamanan',
-        color: Colors.green[700],
-      );
+      if (started) {
+        setState(() => _isTracking = true);
+        _showSnack(
+          'Tracking aktif 24/7 — lokasi Anda dipantau untuk keamanan',
+          color: Colors.green[700],
+        );
+      } else {
+        setState(() => _isTracking = false);
+        _showSnack(
+          'Tracking gagal dimulai. Izinkan lokasi dan notifikasi terlebih dahulu.',
+          isError: true,
+        );
+      }
     }
   }
 

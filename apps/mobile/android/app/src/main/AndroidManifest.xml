@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Koneksi internet: wajib agar app bisa memanggil API Gateway & IoT Bridge -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
@@ -20,7 +21,16 @@
     <application
         android:label="HajjTrack"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false">
+        <!-- Explicit declaration prevents Android 14 from inferring an empty
+             foreground-service type for the background location service. -->
+        <service
+            android:name="id.flutter.flutter_background_service.BackgroundService"
+            android:foregroundServiceType="location"
+            android:exported="false"
+            tools:replace="android:foregroundServiceType,android:exported" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

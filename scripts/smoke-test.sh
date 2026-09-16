@@ -5,7 +5,7 @@
 # Run after deployment to verify critical paths
 # ==========================================
 
-set -e
+set -uo pipefail
 
 # Colors for output
 RED='\033[0;31m'
@@ -35,13 +35,21 @@ test_endpoint() {
         return 1
     }
     
-    if [ "$response" -eq "$expected_code" ]; then
+    if [[ "$expected_code" == *"|"* ]]; then
+        IFS='|' read -r -a allowed_codes <<< "$expected_code"
+        for allowed_code in "${allowed_codes[@]}"; do
+            if [ "$response" -eq "$allowed_code" ]; then
+                echo -e "${GREEN}PASSED${NC} ($response)"
+                return 0
+            fi
+        done
+    elif [ "$response" -eq "$expected_code" ]; then
         echo -e "${GREEN}PASSED${NC} ($response)"
         return 0
-    else
-        echo -e "${RED}FAILED${NC} (Expected $expected_code, got $response)"
-        return 1
-    }
+    fi
+
+    echo -e "${RED}FAILED${NC} (Expected $expected_code, got $response)"
+    return 1
 }
 
 # Function to test JSON endpoint
@@ -63,7 +71,7 @@ test_json_endpoint() {
     else
         echo -e "${RED}FAILED${NC} (Field '$expected_field' not found)"
         return 1
-    }
+    fi
 }
 
 # Track test results
@@ -77,15 +85,29 @@ echo "📡 API Gateway Tests"
 echo "-------------------"
 
 if test_endpoint "API Gateway Root" "$API_GATEWAY_URL/" 200; then
-    ((PASSED++))
+    PASSED=$((PASSED + 1))
 else
-    ((FAILED++))
+    FAILED=$((FAILED + 1))
 fi
 
 if test_json_endpoint "API Gateway Health" "$API_GATEWAY_URL/health" "status"; then
-    ((PASSED++))
+    PASSED=$((PASSED + 1))
 else
-    ((FAILED++))
+    FAILED=$((FAILED + 1))
+fi
+
+# Route existence checks are read-only: protected POST routes must reject
+# unauthenticated requests, never receive real panic/telemetry payloads here.
+if test_endpoint "API OpenAPI" "$API_GATEWAY_URL/openapi.json" 200; then
+    PASSED=$((PASSED + 1))
+else
+    FAILED=$((FAILED + 1))
+fi
+
+if test_endpoint "Telemetry auth guard" "$API_GATEWAY_URL/api/v1/iot/telemetry" 401; then
+    PASSED=$((PASSED + 1))
+else
+    FAILED=$((FAILED + 1))
 fi
 
 echo ""
@@ -97,15 +119,15 @@ echo "🔌 IoT Bridge Tests"
 echo "-------------------"
 
 if test_endpoint "IoT Bridge Root" "$IOT_BRIDGE_URL/" 200; then
-    ((PASSED++))
+    PASSED=$((PASSED + 1))
 else
-    ((FAILED++))
+    FAILED=$((FAILED + 1))
 fi
 
 if test_json_endpoint "IoT Bridge Health" "$IOT_BRIDGE_URL/health" "status"; then
-    ((PASSED++))
+    PASSED=$((PASSED + 1))
 else
-    ((FAILED++))
+    FAILED=$((FAILED + 1))
 fi
 
 # Test IoT panic endpoint (should fail without API key)
@@ -118,10 +140,10 @@ response=$(curl -s -o /dev/null -w "%{http_code}" \
 
 if [ "$response" -eq 422 ] || [ "$response" -eq 401 ]; then
     echo -e "${GREEN}PASSED${NC} (Auth required as expected)"
-    ((PASSED++))
+    PASSED=$((PASSED + 1))
 else
     echo -e "${RED}FAILED${NC} (Expected 401/422, got $response)"
-    ((FAILED++))
+    FAILED=$((FAILED + 1))
 fi
 
 echo ""
@@ -133,9 +155,9 @@ echo "🖥️  Web Admin Tests"
 echo "-------------------"
 
 if test_endpoint "Web Admin Root" "$WEB_ADMIN_URL/" 200; then
-    ((PASSED++))
+    PASSED=$((PASSED + 1))
 else
-    ((FAILED++))
+    FAILED=$((FAILED + 1))
 fi
 
 echo ""

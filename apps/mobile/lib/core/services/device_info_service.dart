@@ -1,49 +1,44 @@
+import 'dart:io';
+import 'dart:math';
+
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:flutter/foundation.dart';
-import 'dart:io';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Service untuk mendapatkan informasi device
 /// Digunakan untuk generate device_id dan monitor battery level
 class DeviceInfoService {
   static const String _tag = 'DeviceInfoService';
+  static const String _installationIdKey = 'installation_id';
   static final DeviceInfoPlugin _deviceInfo = DeviceInfoPlugin();
   static final Battery _battery = Battery();
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
   static String? _cachedDeviceId;
 
-  /// Get unique device ID
-  /// Format: PHONE_{platform}_{id}
-  /// Example: PHONE_ANDROID_abc123 atau PHONE_IOS_xyz789
+  /// Get stable app-installation ID. Generated once and stored in Android
+  /// Keystore/iOS Keychain; never use OS build labels or timestamps as identity.
   static Future<String> getDeviceId() async {
-    // Return cached device ID jika sudah ada
-    if (_cachedDeviceId != null) {
-      return _cachedDeviceId!;
-    }
+    if (_cachedDeviceId != null) return _cachedDeviceId!;
 
     try {
-      String deviceId;
-
-      if (Platform.isAndroid) {
-        AndroidDeviceInfo androidInfo = await _deviceInfo.androidInfo;
-        // Use androidId sebagai unique identifier
-        deviceId = 'PHONE_ANDROID_${androidInfo.id}';
-      } else if (Platform.isIOS) {
-        IosDeviceInfo iosInfo = await _deviceInfo.iosInfo;
-        // Use identifierForVendor sebagai unique identifier
-        deviceId = 'PHONE_IOS_${iosInfo.identifierForVendor ?? 'unknown'}';
-      } else {
-        // Fallback untuk platform lain
-        deviceId = 'PHONE_UNKNOWN_${DateTime.now().millisecondsSinceEpoch}';
+      var installationId = await _secureStorage.read(key: _installationIdKey);
+      if (installationId == null || installationId.isEmpty) {
+        final random = Random.secure();
+        installationId = List<int>.generate(16, (_) => random.nextInt(256))
+            .map((value) => value.toRadixString(16).padLeft(2, '0'))
+            .join();
+        await _secureStorage.write(key: _installationIdKey, value: installationId);
       }
-
-      _cachedDeviceId = deviceId;
-      debugPrint('$_tag: Device ID: $deviceId');
-      return deviceId;
+      final platform = Platform.isAndroid ? 'ANDROID' : Platform.isIOS ? 'IOS' : 'UNKNOWN';
+      _cachedDeviceId = 'PHONE_${platform}_$installationId';
+      return _cachedDeviceId!;
     } catch (e) {
-      debugPrint('$_tag: Error getting device ID: $e');
-      // Fallback dengan timestamp
-      _cachedDeviceId = 'PHONE_FALLBACK_${DateTime.now().millisecondsSinceEpoch}';
+      debugPrint('$_tag: Error reading installation ID: $e');
+      // A process-local fallback is safer than an OS/build identifier collision;
+      // it will be replaced by secure storage on the next successful read.
+      _cachedDeviceId ??= 'PHONE_SESSION_${Random.secure().nextInt(1 << 32)}';
       return _cachedDeviceId!;
     }
   }

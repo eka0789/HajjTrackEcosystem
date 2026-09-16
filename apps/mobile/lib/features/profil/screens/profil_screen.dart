@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/services/auth_service.dart';
+import '../../../../core/services/background_location_service.dart';
 import '../../auth/screens/login_screen.dart';
 import 'dokumen_screen.dart';
 import 'keluarga_screen.dart';
@@ -55,6 +56,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
     );
 
     if (confirm == true) {
+      // Stop GPS service before clearing token; otherwise background isolate
+      // keeps polling location after logout.
+      await BackgroundLocationService.stopTracking();
       await AuthService.clearSession();
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(
