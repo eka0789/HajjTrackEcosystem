@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Optional
 import paho.mqtt.publish as publish
 from fastapi import APIRouter, HTTPException, BackgroundTasks, Depends, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from dependencies.auth import get_current_user, UserSchema
 from dependencies.database import supabase_client
 from dependencies.ratelimit import limiter
@@ -27,10 +27,20 @@ TOPIC_TELEMETRY = os.getenv("MQTT_TOPIC_TELEMETRY", "hajjtrack/iot/telemetry")
 
 class PanicRequest(BaseModel):
     device_id: str
-    latitude: float = Field(ge=-90, le=90)
-    longitude: float = Field(ge=-180, le=180)
+    # Koordinat OPSIONAL — SOS darurat tidak boleh diblokir oleh GPS yang
+    # gagal/ditolak pengguna. Null disimpan apa adanya di `lokasi_lat/lng`.
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
     lokasi_nama: Optional[str] = Field(default=None, max_length=255)
     deskripsi: Optional[str] = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def _coords_must_be_complete(self):
+        # Boleh tidak dikirim sama sekali (GPS gagal), tapi tidak boleh
+        # setengah setengah — lokasi parsial menyesatkan petugas.
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("latitude dan longitude harus dikirim bersamaan")
+        return self
 
 class TelemetryRequest(BaseModel):
     device_id: str
@@ -188,6 +198,10 @@ async def trigger_panic(
             "reported_by": current_user.id,
             "jenis": "panic",
             "status": "open",
+            # Sumber insiden: 'mobile' (tombol SOS aplikasi) atau 'wearable'
+            # (tombol SOS gelang) — keduanya TERPISAH dan tidak boleh saling
+            # mempengaruhi state perangkat.
+            "source": "mobile",
             "deskripsi": panic_request.deskripsi or "SOS Panic dari aplikasi mobile",
             "lokasi_nama": panic_request.lokasi_nama,
             "lokasi_lat": panic_request.latitude,
@@ -215,10 +229,15 @@ async def trigger_panic(
             "device_id": panic_request.device_id,
             "jamaah_id": jamaah_id,
             "tenant_id": current_user.tenant_id,
-            "location": {
-                "lat": panic_request.latitude,
-                "lng": panic_request.longitude,
-            },
+            "source": "mobile",
+            # Kosong bila GPS tidak tersedia — konsumen tidak boleh berasumsi
+            # koordinat selalu ada.
+            "location": (
+                {"lat": panic_request.latitude, "lng": panic_request.longitude}
+                if panic_request.latitude is not None
+                and panic_request.longitude is not None
+                else {}
+            ),
             "lokasi_nama": panic_request.lokasi_nama,
             "created_at": incident.get("created_at"),
         }

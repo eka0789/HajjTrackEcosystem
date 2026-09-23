@@ -109,7 +109,15 @@ def handle_telemetry(payload: dict) -> bool:
 
 
 def handle_panic(payload: dict) -> bool:
-    """Persist SOS dari wearable dan tandai device dalam keadaan panic."""
+    """
+    Persist SOS dari wearable dan tandai device dalam keadaan panic.
+
+    Sumber insiden dipisah lewat `incidents.source`:
+      - "mobile"   → SOS tombol aplikasi (insiden sudah disimpan api-gateway)
+      - "wearable" → SOS tombol gelang
+    `iot_devices.is_panic` adalah state fisik GELANG, jadi HANYA disentuh
+    oleh sumber wearable — SOS aplikasi tidak pernah mengubahnya.
+    """
     supabase = get_supabase_client()
     if not supabase:
         logger.error("Supabase client tidak tersedia — panic dibuang")
@@ -117,6 +125,9 @@ def handle_panic(payload: dict) -> bool:
 
     device_id = payload.get("device_id")
     event = payload.get("event", "")
+    source = (payload.get("source") or "").strip().lower()
+    if source not in ("mobile", "wearable"):
+        source = "mobile" if event == "panic_alert" else "wearable"
     location = payload.get("location") or {}
     latitude = location.get("latitude", location.get("lat"))
     longitude = location.get("longitude", location.get("lng"))
@@ -129,11 +140,12 @@ def handle_panic(payload: dict) -> bool:
         jamaah_id = jamaah_id or device.get("jamaah_id")
         tenant_id = tenant_id or device.get("tenant_id")
 
-    # 1. Panic dari wearable (ingest HTTP iot-bridge): belum ada insiden —
-    #    simpan di sini sebagai source of truth. Event "panic_alert" dari
-    #    api-gateway sudah tersimpan di sana (punya incident_id) — jangan
-    #    di-insert ulang.
-    if event != "panic_alert" and not payload.get("incident_id"):
+    # 1. Panic dari wearable (ingest HTTP iot-bridge): bila ingest sudah
+    #    menyimpannya, payload membawa `incident_id` — jangan di-insert ulang.
+    #    Bila tidak (mis. insert di ingest gagal), fallback-nya ada di sini.
+    #    Insiden dari aplikasi mobile (event "panic_alert") SELALU sudah
+    #    tersimpan sinkron di api-gateway — jangan disentuh.
+    if source == "wearable" and not payload.get("incident_id"):
         if not jamaah_id:
             logger.warning("Panic dari device %s tanpa jamaah_id — insiden dilewati", device_id)
         else:
@@ -142,6 +154,7 @@ def handle_panic(payload: dict) -> bool:
                 "tenant_id": tenant_id,
                 "jenis": "panic",
                 "status": "open",
+                "source": "wearable",
                 "deskripsi": "SOS dari gelang HajjCare-Link",
                 "lokasi_nama": payload.get("lokasi_nama"),
                 "lokasi_lat": latitude,
@@ -153,8 +166,8 @@ def handle_panic(payload: dict) -> bool:
             else:
                 logger.error("Insert incident gagal untuk device %s", device_id)
 
-    # 2. Tandai device berada dalam keadaan panic (idempoten untuk kedua sumber)
-    if device:
+    # 2. Tandai GELANG dalam keadaan panic — hanya untuk sumber wearable.
+    if device and source == "wearable":
         try:
             supabase.table("iot_devices").update({"is_panic": True}).eq("device_mac", device_id).execute()
         except Exception:

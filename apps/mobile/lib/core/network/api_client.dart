@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 
+import '../services/auth_service.dart';
+
 class ApiClient {
   // Production Gateway URL
   static const String defaultGatewayUrl = 'https://hajjtrack-api-gateway.vercel.app/api/v1';
@@ -389,35 +391,120 @@ class ApiClient {
     return [];
   }
 
+  /// Decode klaim `exp` JWT secara lokal (tanpa jaringan).
+  /// Token yang tidak bisa dibaca (mis. token dummy demo) dianggap belum
+  /// kedaluwarsa — biarkan server yang memutuskan.
+  static bool _isTokenExpired(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return false;
+      final claims = json.decode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+      if (claims is! Map || claims['exp'] is! int) return false;
+      final expiresAt =
+          DateTime.fromMillisecondsSinceEpoch((claims['exp'] as int) * 1000);
+      // Buffer 30 detik supaya token yang hampir mati tidak dipakai di
+      // tengah request.
+      return DateTime.now().isAfter(
+        expiresAt.subtract(const Duration(seconds: 30)),
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Tukar refresh_token tersimpan dengan access_token baru (rotasi token).
+  /// Mengembalikan null bila refresh gagal — sesi harus login ulang.
+  static Future<String?> refreshSession() async {
+    final refreshToken = await AuthService.getRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) return null;
+
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$apiGatewayUrl/auth/refresh'),
+            headers: {'Content-Type': 'application/json'},
+            body: json.encode({'refresh_token': refreshToken}),
+          )
+          .timeout(const Duration(seconds: 8));
+
+      if (response.statusCode == 200) {
+        final decoded = json.decode(response.body);
+        final data = decoded is Map<String, dynamic> ? decoded['data'] : null;
+        if (data is Map<String, dynamic> && data['access_token'] is String) {
+          final newAccess = data['access_token'] as String;
+          await AuthService.saveTokens(
+            token: newAccess,
+            refreshToken: data['refresh_token'] is String
+                ? data['refresh_token'] as String
+                : null,
+          );
+          return newAccess;
+        }
+      } else {
+        debugPrint('refreshSession ditolak: HTTP ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('refreshSession error: $e');
+    }
+    return null;
+  }
+
+  /// Session check untuk jalur kritis (SOS): ambil token yang masih berlaku.
+  /// Jika sudah kedaluwarsa, refresh dulu — nullptr berarti sesi harus
+  /// login ulang.
+  static Future<String?> getValidToken() async {
+    final token = await AuthService.getToken();
+    if (token == null || token.isEmpty) return null;
+    if (!_isTokenExpired(token)) return token;
+    return refreshSession();
+  }
+
   static Future<bool> sendPanicAlert({
     required String deviceId,
 
     /// Tidak dikirim ke server — backend me-resolve identitas jamaah dari
     /// token. Diterima agar panggilan lama tetap kompatibel; boleh null.
     String? jamaahId,
-    required double lat,
-    required double lng,
+
+    /// Koordinat OPSIONAL — GPS gagal/ditolak tidak boleh memblokir SOS.
+    required double? lat,
+    required double? lng,
     required String token,
     String? lokasiNama,
     String? deskripsi,
   }) async {
+    var authToken = token;
+    // Session check SEBELUM request pertama: token kedaluwarsa di-refresh
+    // dulu, supaya SOS tidak terbuang sia-sia untuk respons 401.
+    if (_isTokenExpired(authToken)) {
+      final refreshed = await refreshSession();
+      if (refreshed != null) authToken = refreshed;
+    }
+
     // SOS darurat: jangan pernah menganggap gagal kirim sebagai sukses.
     // Coba 2x dengan jeda singkat; jika tetap gagal, kembalikan false agar
     // UI meminta pengguna mencoba lagi (bukan pura-pura terkirim).
-    for (var attempt = 1; attempt <= 2; attempt++) {
+    var attempt = 1;
+    var refreshedOnce = false;
+    while (attempt <= 2) {
       try {
         final response = await http
             .post(
               Uri.parse('$apiGatewayUrl/iot/panic'),
               headers: {
-                'Authorization': 'Bearer $token',
+                'Authorization': 'Bearer $authToken',
                 'Content-Type': 'application/json',
               },
               body: json.encode({
                 'device_id': deviceId,
-                'latitude': lat,
-                'longitude': lng,
-                'lokasi_nama': lokasiNama ?? 'Lokasi Terdeteksi GPS',
+                'latitude': ?lat,
+                'longitude': ?lng,
+                'lokasi_nama': lokasiNama ??
+                    (lat == null || lng == null
+                        ? 'Lokasi tidak tersedia (GPS tidak aktif)'
+                        : 'Lokasi Terdeteksi GPS'),
                 'deskripsi': deskripsi ?? 'Bantuan Darurat SOS Jamaah',
               }),
             )
@@ -427,9 +514,23 @@ class ApiClient {
           return true;
         }
 
+        // 401 → token ditolak server: refresh SEKALI lalu ulangi request yang
+        // sama tanpa menghabiskan kuota percobaan retry.
+        if (response.statusCode == 401 && !refreshedOnce) {
+          refreshedOnce = true;
+          final refreshed = await refreshSession();
+          if (refreshed != null) {
+            authToken = refreshed;
+            continue;
+          }
+        }
+
         // 4xx (kecuali 429): server menolak request — retry tidak akan membantu.
-        if (response.statusCode >= 400 && response.statusCode < 500 && response.statusCode != 429) {
-          debugPrint('sendPanicAlert rejected: ${response.statusCode} ${response.body}');
+        if (response.statusCode >= 400 &&
+            response.statusCode < 500 &&
+            response.statusCode != 429) {
+          debugPrint(
+              'sendPanicAlert rejected: ${response.statusCode} ${response.body}');
           return false;
         }
 
@@ -438,7 +539,8 @@ class ApiClient {
         debugPrint('sendPanicAlert attempt $attempt error: $e');
       }
 
-      if (attempt < 2) {
+      attempt += 1;
+      if (attempt <= 2) {
         await Future<void>.delayed(const Duration(seconds: 1));
       }
     }

@@ -334,3 +334,63 @@ class TestPanicRateLimit:
                 app.dependency_overrides.pop(get_current_user, None)
 
         assert 429 in statuses
+
+
+# ---------------------------------------------------------------------------
+# Pemisahan SOS: sumber insiden (mobile vs wearable) + GPS opsional
+# ---------------------------------------------------------------------------
+
+@pytest.mark.unit
+class TestPanicSourceAndOptionalGps:
+    def test_incident_tagged_source_mobile(self, authed_client, sb):
+        """SOS aplikasi harus tercatat source='mobile' — terpisah dari gelang."""
+        _ok_results(sb)
+
+        resp = authed_client.post("/api/v1/iot/panic", json=PANIC_BODY)
+
+        assert resp.status_code == 200
+        assert sb.insert_payloads()[0]["source"] == "mobile"
+
+    def test_mqtt_payload_tagged_source_mobile(self, authed_client, sb):
+        _ok_results(sb)
+
+        with patch("routers.iot.publish_panic_mqtt") as mocked_publish:
+            resp = authed_client.post("/api/v1/iot/panic", json=PANIC_BODY)
+
+        assert resp.status_code == 200
+        assert mocked_publish.call_args[0][0]["source"] == "mobile"
+
+    def test_panic_succeeds_without_gps(self, authed_client, sb):
+        """GPS gagal/ditolak pengguna TIDAK boleh memblokir tombol SOS."""
+        _ok_results(sb)
+
+        resp = authed_client.post(
+            "/api/v1/iot/panic", json={"device_id": "PHONE_ANDROID_TEST"}
+        )
+
+        assert resp.status_code == 200
+        payload = sb.insert_payloads()[0]
+        assert payload["lokasi_lat"] is None
+        assert payload["lokasi_lng"] is None
+
+    def test_mqtt_location_empty_without_gps(self, authed_client, sb):
+        """Konsumen MQTT tidak boleh berasumsi koordinat selalu ada."""
+        _ok_results(sb)
+
+        with patch("routers.iot.publish_panic_mqtt") as mocked_publish:
+            resp = authed_client.post(
+                "/api/v1/iot/panic", json={"device_id": "PHONE_ANDROID_TEST"}
+            )
+
+        assert resp.status_code == 200
+        assert mocked_publish.call_args[0][0]["location"] == {}
+
+    def test_panic_422_when_only_one_coordinate(self, authed_client, sb):
+        """Setengah koordinat menyesatkan petugas — harus 422, tidak ditulis."""
+        resp = authed_client.post(
+            "/api/v1/iot/panic",
+            json={"device_id": "x", "latitude": LAT},
+        )
+
+        assert resp.status_code == 422
+        assert sb.insert_payloads() == []

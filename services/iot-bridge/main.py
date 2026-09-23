@@ -15,6 +15,7 @@ import time
 from secrets import compare_digest
 
 from config import get_settings
+from database import get_supabase_client
 from mqtt_client import start_mqtt, stop_mqtt, publish_message, TOPIC_PANIC, TOPIC_TELEMETRY, is_connected
 
 # Configure logging
@@ -133,32 +134,125 @@ def health_check():
     return JSONResponse(content=health, status_code=status_code)
 
 
+def _persist_panic_incident(alert: "PanicAlert"):
+    """
+    Simpan insiden SOS gelang secara SINKRON ke tabel `incidents`.
+
+    Source of truth-nya DB, bukan MQTT: bila broker sedang mati pun SOS gelang
+    tetap tercatat (setara dengan desain durable di api-gateway untuk SOS app).
+    Mengembalikan (incident_id, jamaah_id, tenant_id); ketiganya boleh None.
+    """
+    supabase = get_supabase_client()
+    if not supabase:
+        logger.error("Supabase client tidak tersedia — insiden SOS gelang tidak bisa disimpan sinkron")
+        return None, alert.jamaah_id, None
+
+    jamaah_id = alert.jamaah_id
+    tenant_id = None
+    device_row = None
+    try:
+        res = (
+            supabase.table("iot_devices")
+            .select("id, jamaah_id, tenant_id")
+            .eq("device_mac", alert.device_id)
+            .limit(1)
+            .execute()
+        )
+        device_row = res.data[0] if res.data else None
+    except Exception:
+        logger.warning("Lookup device %s gagal", alert.device_id, exc_info=True)
+
+    if device_row:
+        # Identitas dari device registry lebih otoritatif daripada payload firmware
+        jamaah_id = device_row.get("jamaah_id") or jamaah_id
+        tenant_id = device_row.get("tenant_id")
+
+    if not jamaah_id:
+        logger.error("SOS gelang %s tanpa jamaah_id — insiden tidak disimpan", alert.device_id)
+        return None, None, tenant_id
+
+    incident_id = None
+    try:
+        res = supabase.table("incidents").insert({
+            "jamaah_id": jamaah_id,
+            "tenant_id": tenant_id,
+            "jenis": "panic",
+            "status": "open",
+            # SOS gelang TERPISAH dari SOS aplikasi mobile (source='mobile')
+            "source": "wearable",
+            "deskripsi": "SOS dari gelang HajjCare-Link",
+            "lokasi_lat": alert.latitude,
+            "lokasi_lng": alert.longitude,
+        }).execute()
+        incident = (res.data or [None])[0]
+        incident_id = incident.get("id") if incident else None
+        if not incident_id:
+            logger.error("Insert insiden SOS gelang mengembalikan baris kosong")
+    except Exception:
+        logger.exception("Insert insiden SOS gelang gagal untuk %s", alert.device_id)
+
+    # Tandai GELANG panic — sinkron, tidak bergantung pada ketersediaan MQTT.
+    if device_row:
+        try:
+            supabase.table("iot_devices").update({"is_panic": True}).eq("device_mac", alert.device_id).execute()
+        except Exception:
+            logger.warning("Set is_panic gagal untuk %s", alert.device_id, exc_info=True)
+
+    return incident_id, jamaah_id, tenant_id
+
+
 @app.post("/api/v1/iot/panic", dependencies=[Depends(verify_api_key)], tags=["IoT"])
 def trigger_panic(alert: PanicAlert):
     """
-    Trigger panic alert from IoT device
-    Publishes panic event to MQTT broker
+    Tombol SOS GELANG (wearable) — jalur terpisah dari tombol SOS aplikasi
+    mobile, yang masuk lewat api-gateway dengan JWT.
+
+    Durable by design: insiden di-insert SINKRON dulu sebagai source of truth,
+    lalu event MQTT dibroadcast sebagai pelengkap notifikasi Command Center.
+    Gagal publish tidak menghapus SOS (sudah ada di `incidents`).
     """
     try:
+        incident_id, jamaah_id, tenant_id = _persist_panic_incident(alert)
+
         payload = {
             "event": "panic_button_pressed",
+            "source": "wearable",
             "device_id": alert.device_id,
-            "jamaah_id": alert.jamaah_id,
+            "jamaah_id": jamaah_id,
+            "tenant_id": tenant_id,
+            # None bila insert sinkron gagal — konsumen MQTT jadi fallback insert
+            "incident_id": incident_id,
             "location": {"lat": alert.latitude, "lng": alert.longitude},
             "timestamp": int(time.time())
         }
-        
-        success = publish_message(TOPIC_PANIC, payload, qos=2)  # QoS 2 for critical alerts
-        
-        if success:
-            logger.info(f"Panic alert published for device {alert.device_id}")
+
+        published = bool(publish_message(TOPIC_PANIC, payload, qos=2))  # QoS 2 for critical alerts
+
+        if incident_id or published:
+            if not incident_id:
+                logger.warning(
+                    "Insiden SOS gelang %s belum tersimpan sinkron — mengandalkan konsumen MQTT",
+                    alert.device_id,
+                )
+            if not published:
+                logger.error(
+                    "MQTT publish gagal — SOS gelang tetap tersimpan sebagai insiden %s",
+                    incident_id,
+                )
+            logger.info(
+                "SOS gelang %s tercatat (incident=%s, mqtt=%s)",
+                alert.device_id, incident_id, published,
+            )
             return {
                 "status": "success",
-                "message": "Panic alert broadcasted to MQTT broker",
-                "device_id": alert.device_id
+                "message": "Panic alert recorded",
+                "device_id": alert.device_id,
+                "incident_id": incident_id,
+                "persisted": incident_id is not None,
+                "mqtt_delivered": published,
             }
-        else:
-            raise HTTPException(status_code=503, detail="Failed to publish panic alert to MQTT broker")
+
+        raise HTTPException(status_code=503, detail="Failed to persist and publish SOS from wearable")
 
     except HTTPException:
         # 503 yang dirancang di atas TIDAK boleh ditelan handler umum

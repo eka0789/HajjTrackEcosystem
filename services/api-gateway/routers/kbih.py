@@ -21,6 +21,20 @@ def verify_kbih_admin(user: UserSchema = Depends(get_current_user)):
         raise HTTPException(status_code=403, detail="Akses ditolak: Admin tidak terkait dengan KBIH manapun")
     return user
 
+def is_wearable_incident(incident: dict) -> bool:
+    """
+    True hanya untuk insiden dari tombol SOS gelang (wearable).
+
+    `iot_devices.is_panic` adalah state fisik GELANG, jadi hanya boleh di-reset
+    oleh insiden wearable. Insiden SOS aplikasi mobile tidak menyentuhnya —
+    tombol SOS aplikasi dan gelang saling terpisah.
+    Baris lama (sebelum kolom `source` ada) dikenali dari teks deskripsi.
+    """
+    source = (incident.get("source") or "").strip().lower()
+    if source:
+        return source == "wearable"
+    return "gelang" in (incident.get("deskripsi") or "").lower()
+
 @router.get("/dashboard")
 def kbih_dashboard(admin: UserSchema = Depends(verify_kbih_admin)):
     tenant_id = admin.tenant_id
@@ -88,7 +102,11 @@ def update_incident(incident_id: str, data: IncidentUpdate, admin: UserSchema = 
         
     res = supabase_client.table("incidents").update(update_payload).eq("id", incident_id).execute()
     
-    if data.status in ["resolved", "false_alarm"] and incident.get("jamaah_id"):
+    if (
+        data.status in ["resolved", "false_alarm"]
+        and incident.get("jamaah_id")
+        and is_wearable_incident(incident)
+    ):
         supabase_client.table("iot_devices").update({"is_panic": False}).eq("jamaah_id", incident.get("jamaah_id")).execute()
 
     return {"success": True, "data": res.data}
