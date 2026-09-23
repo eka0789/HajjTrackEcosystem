@@ -10,6 +10,19 @@ from unittest.mock import Mock, patch, MagicMock
 import paho.mqtt.client as mqtt
 
 
+@pytest.fixture(autouse=True)
+def _reset_mqtt_global():
+    """
+    `start_mqtt()` menyimpan client ke global `mqtt_client.mqtt_client` —
+    tanpa reset, mock dari satu test bocor ke test berikutnya.
+    """
+    import mqtt_client
+    previous = mqtt_client.mqtt_client
+    mqtt_client.mqtt_client = None
+    yield
+    mqtt_client.mqtt_client = previous
+
+
 class TestMQTTIntegration:
     """Integration tests for MQTT client"""
     
@@ -35,37 +48,36 @@ class TestMQTTIntegration:
         # Verify connection was attempted
         assert mqtt_client_mock.connect.called
     
-    @patch('paho.mqtt.client.Client')
-    def test_mqtt_publish_panic_message(self, mock_mqtt_class, mqtt_client_mock):
+    def test_mqtt_publish_panic_message(self, mqtt_client_mock):
         """Test publishing panic message"""
-        mock_mqtt_class.return_value = mqtt_client_mock
-        
-        from mqtt_client import publish_message, TOPIC_PANIC
-        
+        import mqtt_client
+
         payload = {
             "event": "panic_button_pressed",
+            "source": "wearable",
             "device_id": "test-device",
             "jamaah_id": "test-jamaah",
             "location": {"lat": -6.2088, "lng": 106.8456},
             "timestamp": int(time.time())
         }
-        
-        result = publish_message(TOPIC_PANIC, payload, qos=2)
-        
+
+        with patch.object(mqtt_client, 'mqtt_client', mqtt_client_mock):
+            result = mqtt_client.publish_message(
+                mqtt_client.TOPIC_PANIC, payload, qos=2
+            )
+
         assert result == True
         assert mqtt_client_mock.publish.called
     
-    @patch('paho.mqtt.client.Client')
-    def test_mqtt_reconnect_on_disconnect(self, mock_mqtt_class, mqtt_client_mock):
+    def test_mqtt_reconnect_on_disconnect(self, mqtt_client_mock):
         """Test MQTT client reconnects after disconnect"""
-        mock_mqtt_class.return_value = mqtt_client_mock
-        
+        import mqtt_client
+
         # Simulate disconnect
         mqtt_client_mock.is_connected = Mock(return_value=False)
-        
-        from mqtt_client import is_connected
-        
-        assert is_connected() == False
+
+        with patch.object(mqtt_client, 'mqtt_client', mqtt_client_mock):
+            assert mqtt_client.is_connected() == False
 
 
 class TestMQTTMessageFormats:

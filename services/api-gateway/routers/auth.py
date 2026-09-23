@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends, Request
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from dependencies.database import supabase_client
 from dependencies.auth import demo_mode_enabled
 from dependencies.ratelimit import limiter
@@ -208,3 +208,55 @@ def login(request: Request, user: UserLogin):
         }
     except Exception as e:
         raise HTTPException(status_code=401, detail=str(e))
+
+
+class TokenRefresh(BaseModel):
+    refresh_token: str = Field(..., min_length=1, max_length=4096)
+
+
+@router.post("/refresh")
+@limiter.limit("30/minute")
+def refresh_access_token(request: Request, body: TokenRefresh):
+    """
+    Tukar refresh_token lama dengan access_token baru (token rotation).
+
+    Aplikasi mobile memanggil ini SEBELUM mengirim SOS dan saat menerima 401,
+    agar sesi lama (JWT kedaluwarsa) tidak menggagalkan tombol darurat.
+    """
+    token = body.refresh_token.strip()
+
+    # Demo fast path — HANYA saat DEMO MODE aktif. Di production, token dummy
+    # jatuh ke verifikasi Supabase di bawah dan ditolak (401).
+    if DEMO_MODE_ENABLED:
+        for prefix in ("dummy_refresh_", "refresh_"):
+            if token.startswith(prefix):
+                uid = token[len(prefix):]
+                if any(d["id"] == uid for d in DUMMY_USERS.values()):
+                    return {
+                        "success": True,
+                        "data": {
+                            "access_token": f"dummy_jwt_token_{uid}",
+                            "refresh_token": token,
+                        },
+                    }
+
+    if not supabase_client:
+        raise HTTPException(status_code=503, detail="Database not configured")
+
+    try:
+        res = supabase_client.auth.refresh_session(token)
+        session = res.session if res else None
+        if not session:
+            raise HTTPException(status_code=401, detail="Refresh token invalid or expired")
+        return {
+            "success": True,
+            "data": {
+                "access_token": session.access_token,
+                "refresh_token": session.refresh_token,
+            },
+        }
+    except HTTPException:
+        raise
+    except Exception:
+        logger.warning("Refresh token ditolak oleh Supabase", exc_info=True)
+        raise HTTPException(status_code=401, detail="Refresh token invalid or expired")

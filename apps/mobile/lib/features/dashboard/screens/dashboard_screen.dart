@@ -728,7 +728,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     // Identitas jamaah di-resolve server-side dari token; jamaah_id hanya
     // best-effort (sesi lama bisa belum menyimpannya) — jangan blokir SOS.
-    final token = await AuthService.getToken();
+    // getValidToken() melakukan session check: token kedaluwarsa di-refresh
+    // dulu, jadi sesi lama tidak menggagalkan tombol darurat dengan 401.
+    final token = await ApiClient.getValidToken();
 
     if (token == null) {
       if (!mounted) return;
@@ -741,25 +743,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return;
     }
 
-    // Kirim koordinat GPS NYATA dari perangkat, bukan koordinat statis Makkah
+    // GPS hanya pelengkap — izin ditolak/sinyal hilang TIDAK memblokir SOS.
     final deviceId = await DeviceInfoService.getDeviceId();
     final position = await LocationService.getCurrentLocation();
 
-    if (position == null) {
-      if (!mounted) return;
+    if (position == null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Tidak dapat memperoleh lokasi GPS. Pastikan izin lokasi aktif.'),
+          content: Text('Lokasi GPS tidak tersedia — SOS tetap dikirim tanpa koordinat.'),
           backgroundColor: Colors.orange,
         ),
       );
-      return;
     }
 
     final success = await ApiClient.sendPanicAlert(
       deviceId: deviceId,
-      lat: position.latitude,
-      lng: position.longitude,
+      lat: position?.latitude,
+      lng: position?.longitude,
       token: token,
     );
 

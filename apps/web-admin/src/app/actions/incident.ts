@@ -22,10 +22,10 @@ export async function resolveIncident(id: string) {
   try {
     const { supabase } = await verifyAuth();
     
-    // 1. Get incident details to find jamaah_id
+    // 1. Get incident details to find jamaah_id + sumbernya (mobile/wearable)
     const { data: incident } = await supabase
       .from('incidents')
-      .select('jamaah_id')
+      .select('jamaah_id, source, deskripsi')
       .eq('id', id)
       .single();
 
@@ -42,8 +42,16 @@ export async function resolveIncident(id: string) {
       return { success: false, error: error.message };
     }
 
-    // 3. Reset is_panic on iot_devices for this jamaah
-    if (incident?.jamaah_id) {
+    // 3. Reset is_panic HANYA untuk insiden dari gelang (wearable).
+    //    `is_panic` adalah state fisik gelang; insiden SOS aplikasi mobile
+    //    tidak boleh menyentuhnya (SOS app & SOS gelang terpisah).
+    //    Baris lama (sebelum kolom source) dikenali dari teks deskripsi.
+    const source = (incident?.source ?? '').trim().toLowerCase();
+    const isWearable = source
+      ? source === 'wearable'
+      : (incident?.deskripsi ?? '').toLowerCase().includes('gelang');
+
+    if (incident?.jamaah_id && isWearable) {
       await supabase
         .from('iot_devices')
         .update({ is_panic: false })

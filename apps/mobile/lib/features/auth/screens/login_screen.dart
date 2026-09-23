@@ -46,6 +46,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       await AuthService.saveSession(
         token: token,
+        refreshToken: data['refresh_token'] as String?,
         email: email,
         userName: user['full_name'] ?? 'Jamaah Haji',
         jamaahId: jamaahId,

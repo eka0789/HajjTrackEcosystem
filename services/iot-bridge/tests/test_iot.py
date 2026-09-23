@@ -4,6 +4,7 @@ Unit tests for IoT Bridge - Panic and Telemetry
 
 import pytest
 from fastapi.testclient import TestClient
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from main import app
 
@@ -16,7 +17,7 @@ VALID_API_KEY = "test-iot-api-key-for-unit-tests-minimum-32-chars-long"
 class TestPanicAlert:
     """Test suite for panic alert endpoint"""
     
-    @patch('mqtt_client.publish_message')
+    @patch('main.publish_message')
     def test_panic_alert_success(self, mock_publish):
         """Test successful panic alert"""
         mock_publish.return_value = True
@@ -80,7 +81,7 @@ class TestPanicAlert:
         
         assert response.status_code == 422
     
-    @patch('mqtt_client.publish_message')
+    @patch('main.publish_message')
     def test_panic_alert_mqtt_failure(self, mock_publish):
         """Test panic alert when MQTT publish fails"""
         mock_publish.return_value = False
@@ -102,7 +103,7 @@ class TestPanicAlert:
 class TestTelemetry:
     """Test suite for telemetry endpoint"""
     
-    @patch('mqtt_client.publish_message')
+    @patch('main.publish_message')
     def test_telemetry_success(self, mock_publish):
         """Test successful telemetry data submission"""
         mock_publish.return_value = True
@@ -158,7 +159,7 @@ class TestTelemetry:
 class TestHealthCheck:
     """Test suite for health check"""
     
-    @patch('mqtt_client.is_connected')
+    @patch('main.is_connected')
     def test_health_check_healthy(self, mock_is_connected):
         """Test health check when all systems are healthy"""
         mock_is_connected.return_value = True
@@ -169,7 +170,7 @@ class TestHealthCheck:
         assert response.json()["status"] == "healthy"
         assert response.json()["checks"]["mqtt"] == "connected"
     
-    @patch('mqtt_client.is_connected')
+    @patch('main.is_connected')
     def test_health_check_degraded(self, mock_is_connected):
         """Test health check when MQTT is disconnected"""
         mock_is_connected.return_value = False
@@ -189,3 +190,136 @@ def mock_settings():
         mock.ENVIRONMENT = "testing"
         mock.DEBUG = True
         yield mock
+
+
+# ---------------------------------------------------------------------------
+# SOS gelang (wearable): insert SINKRON dulu, MQTT hanya pelengkap
+# ---------------------------------------------------------------------------
+
+class _FakeBridgeDb:
+    """Fake supabase-py yang cukup untuk alur ingest SOS gelang."""
+
+    def __init__(self):
+        self.calls = []
+        self.device_row = {"id": "dev-1", "jamaah_id": "jam-1", "tenant_id": "ten-1"}
+        self.insert_row = {"id": "inc-test-0001"}
+
+    def table(self, name):
+        return _FakeBridgeQuery(self, name)
+
+
+class _FakeBridgeQuery:
+    def __init__(self, db, table):
+        self._db = db
+        self._table = table
+        self._op = None
+        self._payload = None
+
+    def select(self, *args):
+        self._op = "select"
+        return self
+
+    def insert(self, payload):
+        self._op = "insert"
+        self._payload = payload
+        return self
+
+    def update(self, payload):
+        self._op = "update"
+        self._payload = payload
+        return self
+
+    def eq(self, *args):
+        return self
+
+    def limit(self, *args):
+        return self
+
+    def execute(self):
+        self._db.calls.append((self._table, self._op, self._payload))
+        if self._op == "select":
+            row = self._db.device_row
+            return SimpleNamespace(data=[row] if row else [])
+        if self._op == "insert":
+            row = self._db.insert_row
+            return SimpleNamespace(data=[row] if row else [])
+        return SimpleNamespace(data=[{}])
+
+
+def _post_panic():
+    return client.post(
+        "/api/v1/iot/panic",
+        headers={"X-API-Key": VALID_API_KEY},
+        json={
+            "device_id": "HC-GLG-8821",
+            "jamaah_id": "jam-1",
+            "latitude": -6.2088,
+            "longitude": 106.8456,
+        },
+    )
+
+
+@pytest.mark.unit
+class TestPanicDurableWearable:
+    """SOS gelang harus selamat walau MQTT mati — sama durabelnya dengan SOS app."""
+
+    @patch("main.get_supabase_client")
+    @patch("main.publish_message")
+    def test_panic_persists_incident_even_when_mqtt_down(self, mock_publish, mock_db):
+        mock_publish.return_value = False
+        db = _FakeBridgeDb()
+        mock_db.return_value = db
+
+        response = _post_panic()
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["persisted"] is True
+        assert body["mqtt_delivered"] is False
+        assert body["incident_id"] == "inc-test-0001"
+
+        inserts = [c for c in db.calls if c[1] == "insert"]
+        assert inserts[0][0] == "incidents"
+        assert inserts[0][2]["source"] == "wearable"
+        assert inserts[0][2]["deskripsi"] == "SOS dari gelang HajjCare-Link"
+
+    @patch("main.get_supabase_client")
+    @patch("main.publish_message")
+    def test_panic_marks_bracelet_panic_flag(self, mock_publish, mock_db):
+        mock_publish.return_value = True
+        db = _FakeBridgeDb()
+        mock_db.return_value = db
+
+        response = _post_panic()
+
+        assert response.status_code == 200
+        device_updates = [
+            c for c in db.calls if c[0] == "iot_devices" and c[1] == "update"
+        ]
+        assert device_updates, "gelang harus ditandai panic secara sinkron"
+        assert device_updates[0][2] == {"is_panic": True}
+
+    @patch("main.get_supabase_client")
+    @patch("main.publish_message")
+    def test_mqtt_payload_carries_incident_id_and_source(self, mock_publish, mock_db):
+        mock_publish.return_value = True
+        mock_db.return_value = _FakeBridgeDb()
+
+        response = _post_panic()
+
+        assert response.status_code == 200
+        payload = mock_publish.call_args[0][1]
+        assert payload["event"] == "panic_button_pressed"
+        assert payload["source"] == "wearable"
+        assert payload["incident_id"] == "inc-test-0001"
+
+    @patch("main.get_supabase_client")
+    @patch("main.publish_message")
+    def test_503_when_neither_persisted_nor_published(self, mock_publish, mock_db):
+        """Kedua jalur gagal = SOS tidak tercatat di mana pun -> 503."""
+        mock_publish.return_value = False
+        mock_db.return_value = None  # DB tidak tersedia
+
+        response = _post_panic()
+
+        assert response.status_code == 503

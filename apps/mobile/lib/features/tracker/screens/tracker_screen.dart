@@ -221,7 +221,8 @@ class _TrackerScreenState extends State<TrackerScreen> {
 
     // Identitas jamaah di-resolve SERVER-SIDE dari token, jadi jamaah_id dari
     // sesi bersifat best-effort dan boleh null — jangan pernah memblokir SOS.
-    final token = await AuthService.getToken();
+    // getValidToken() melakukan session check + refresh token bila kedaluwarsa.
+    final token = await ApiClient.getValidToken();
     final deviceId = await DeviceInfoService.getDeviceId();
 
     if (token == null) {
@@ -230,20 +231,22 @@ class _TrackerScreenState extends State<TrackerScreen> {
       return;
     }
 
-    // Gunakan posisi terkini; fallback ke fresh fix
+    // Posisi terkini; fallback ke fresh fix. GPS hanya pelengkap — gagal
+    // mendapat lokasi TIDAK memblokir SOS.
     final Position? position =
         _currentPosition ?? await LocationService.getCurrentLocation();
 
     if (position == null) {
-      if (mounted) setState(() => _isSendingPanic = false);
-      _showSnack('Tidak dapat memperoleh lokasi GPS untuk SOS.', isError: true);
-      return;
+      _showSnack(
+        'Lokasi GPS tidak tersedia — SOS tetap dikirim tanpa koordinat.',
+        color: Colors.orange[800],
+      );
     }
 
     final success = await ApiClient.sendPanicAlert(
       deviceId: deviceId,
-      lat: position.latitude,
-      lng: position.longitude,
+      lat: position?.latitude,
+      lng: position?.longitude,
       token: token,
     );
 
