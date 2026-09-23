@@ -1,0 +1,35 @@
+# JEMBATAN SEMENTARA — hapus setelah "Production Branch" kedua project Vercel
+# (hajjtrack-web-admin & hajjtrack-api-gateway) diganti dari `main` ke `master`.
+#
+# Konteks: Vercel men-deploy production dari branch `main`, sedangkan seluruh
+# alur repo memakai `master` (default branch GitHub, target PR, trigger CI).
+# Workflow ini mem-fast-forward `main` ke `master` setiap kali master berubah,
+# sehingga setiap perubahan yang masuk ke master selalu ter-deploy production
+# tanpa langkah manual.
+name: Sync main with master (temporary)
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Fast-forward main to master
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout master
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Push master to main (fast-forward only)
+        run: |
+          git log --oneline -1
+          git push origin HEAD:main

@@ -29,13 +29,22 @@ jobs:
         with:
           scan-type: 'fs'
           scan-ref: '.'
-          format: 'sarif'
-          output: 'trivy-results.sarif'
+          format: 'table'
+          output: 'trivy-results.txt'
+          severity: 'CRITICAL,HIGH'
 
-      - name: Upload Trivy results to GitHub Security
-        uses: github/codeql-action/upload-sarif@v2
+      # Upload ke Code Scanning (upload-sarif) tidak tersedia untuk repo privat
+      # tanpa GitHub Advanced Security, dan codeql-action v2 sudah deprecated.
+      # Hasil scan disimpan sebagai artifact supaya tetap bisa diunduh.
+      - name: Show scan summary
+        if: always()
+        run: cat trivy-results.txt 2>/dev/null || true
+
+      - name: Upload Trivy results as artifact
+        uses: actions/upload-artifact@v4
         with:
-          sarif_file: 'trivy-results.sarif'
+          name: trivy-results
+          path: trivy-results.txt
 
   # ==========================================
   # Python Services Testing
@@ -104,8 +113,10 @@ jobs:
         working-directory: ./apps/web-admin
         run: npm run build
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          # Placeholder dipakai bila secrets belum diisi supaya build tetap
+          # bisa jalan di CI (nilai asli diatur di project Vercel).
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co' }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
 
   # ==========================================
   # Flutter Mobile App Testing
@@ -121,7 +132,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.0'
+          flutter-version: '3.41.9'
           channel: 'stable'
 
       - name: Get dependencies
