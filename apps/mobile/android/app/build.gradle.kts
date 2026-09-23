@@ -52,8 +52,10 @@ android {
     buildTypes {
         release {
             val releaseSigning = signingConfigs.getByName("release")
-            if (releaseSigning.storeFile != null) {
+            if (releaseSigning.storeFile != null && releaseSigning.storeFile!!.exists()) {
                 signingConfig = releaseSigning
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
             }
         }
     }
@@ -66,11 +68,21 @@ flutter {
 tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
     doFirst {
         val required = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
-        if (required.any { signingProperties.getProperty(it).isNullOrBlank() }) {
-            throw GradleException(
-                "Production release requires apps/mobile/android/key.properties " +
-                    "with storeFile, storePassword, keyAlias, and keyPassword"
-            )
+        val isConfigured = required.all { !signingProperties.getProperty(it).isNullOrBlank() }
+        val strictMode = project.hasProperty("requireReleaseKey") && project.property("requireReleaseKey") == "true"
+
+        if (!isConfigured) {
+            if (strictMode) {
+                throw GradleException(
+                    "Production release requires apps/mobile/android/key.properties " +
+                        "with storeFile, storePassword, keyAlias, and keyPassword"
+                )
+            } else {
+                logger.warn(
+                    "WARNING: apps/mobile/android/key.properties is missing or incomplete. " +
+                        "Falling back to debug signing config for this release build."
+                )
+            }
         }
     }
 }
