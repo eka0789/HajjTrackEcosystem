@@ -28,7 +28,10 @@ function copyDirRecursive(src, dest) {
 
 try {
   console.log('📦 Installing web-admin dependencies...');
-  execSync('npm install', { cwd: webAdminDir, stdio: 'inherit' });
+  // --include=dev: Vercel sets NODE_ENV=production, which would prune devDependencies
+  // (e.g. @types/leaflet.markercluster, whose `declare module "leaflet"` augmentation
+  // is required for LiveMap.tsx to type-check).
+  execSync('npm install --include=dev', { cwd: webAdminDir, stdio: 'inherit' });
 
   console.log('⚡ Running Next.js build in web-admin...');
   execSync('npm run build', { cwd: webAdminDir, stdio: 'inherit' });
