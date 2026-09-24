@@ -17,7 +17,7 @@ from slowapi.errors import RateLimitExceeded
 from config import get_settings
 from dependencies.ratelimit import limiter
 from middleware import StructuredLoggingMiddleware, error_handler_middleware
-from routers import jamaah, auth, kbih, iot
+from routers import jamaah, auth, kbih, iot, monitoring, monitoring
 
 # Configure logging
 settings = get_settings()
@@ -105,6 +105,8 @@ app.include_router(auth.router)
 app.include_router(jamaah.router)
 app.include_router(kbih.router)
 app.include_router(iot.router)
+app.include_router(monitoring.router)
+app.include_router(monitoring.router)
 
 
 @app.get("/", tags=["Health"])

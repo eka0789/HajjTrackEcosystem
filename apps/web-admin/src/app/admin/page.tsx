@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { createClient } from '@/utils/supabase/server';
 import IncidentCard from './IncidentCard';
 import BroadcastForm from './BroadcastForm';
@@ -274,7 +275,12 @@ export default async function AdminDashboardPage() {
                 <span className="text-label-md font-label-md">{jamaahTerpisah} Terpisah</span>
               </div>
               <div className="h-4 w-px bg-outline-variant"></div>
-              <span className="text-label-md font-label-md text-primary-container font-bold cursor-pointer hover:underline">Buka Peta Live</span>
+              <Link
+                href="/admin/monitoring"
+                className="text-label-md font-label-md text-primary-container font-bold cursor-pointer hover:underline"
+              >
+                Buka Peta Live
+              </Link>
             </div>
           </div>
         </div>

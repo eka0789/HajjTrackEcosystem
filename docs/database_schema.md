@@ -109,12 +109,15 @@ Data kendaraan/bus rombongan (terkait tracking gateway).
 | Kolom | Tipe | Keterangan |
 |---|---|---|
 | id | UUID PK | - |
+| device_mac | VARCHAR(64) UNIQUE | Hardware ID gelang |
 | jamaah_id | UUID → jamaah_profiles | Pemilik gelang |
 | tenant_id | UUID → tenants | - |
-| device_code | VARCHAR | Hardware ID |
-| status | device_status | aktif/offline/lost |
+| battery_level | INTEGER | Baterai 0–100 |
 | last_seen_at | TIMESTAMPTZ | Heartbeat terakhir |
-| battery_pct | INTEGER | Baterai |
+| last_location_name | VARCHAR(255) | Nama lokasi terakhir |
+| last_lat / last_lng | DECIMAL(10,8) / DECIMAL(11,8) | Snapshot koordinat terakhir |
+| is_panic | BOOLEAN | Flag fisik tombol SOS gelang — direset **hanya** untuk insiden sumber wearable |
+| status | device_status | aktif/offline/lost/tidak_aktif |
 
 ### 3.10 `incidents`
 | Kolom | Tipe | Keterangan |
@@ -122,11 +125,49 @@ Data kendaraan/bus rombongan (terkait tracking gateway).
 | id | UUID PK | - |
 | jamaah_id | UUID → jamaah_profiles | - |
 | tenant_id | UUID → tenants | - |
-| jenis | incident_jenis | Tipe insiden |
-| status | incident_status | Alur resolusi |
-| lat/lng | DOUBLE | Lokasi insiden |
-| handled_by | UUID → users | Petugas penangani |
-| resolved_at | TIMESTAMPTZ | - |
+| reported_by | UUID → users | Pelapor |
+| jenis | incident_jenis | Tipe insiden (`panic` = SOS) |
+| status | incident_status | `open` → `in_progress` → `resolved` (→ `false_alarm`) |
+| source | VARCHAR(20) | `mobile` / `wearable` / `NULL` (baris lama) |
+| deskripsi | TEXT | Keterangan; legacy wearable dikenali dari kata "gelang" |
+| lokasi_nama / lokasi_lat / lokasi_lng | VARCHAR / DECIMAL | Lokasi insiden (bila GPS tersedia) |
+| acknowledged_at / acknowledged_by | TIMESTAMPTZ / UUID → users | Waktu & operator acknowledge SOS |
+| resolved_at / resolved_by | TIMESTAMPTZ / UUID → users | Waktu & operator resolve SOS |
+| resolved_notes | TEXT | Catatan penyelesaian |
+
+> Pemetaan state machine Live Monitoring: `open`→**ACTIVE**, `in_progress`→**ACKNOWLEDGED**, `resolved`→**RESOLVED**. Status perangkat (`ONLINE`/`STALE`/`OFFLINE`) dan status SOS adalah dua state machine terpisah — **jangan dicampur**.
+
+### 3.11 `location_history`
+Rute GPS per jamaah (migrasi `20260909000001_add_location_tracking.sql`).
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| id | UUID PK | - |
+| device_id | VARCHAR(100) | `PHONE_*` (HP) atau MAC gelang |
+| jamaah_id / tenant_id | UUID | Ownership — query wajib difilter tenant |
+| latitude / longitude | DECIMAL | Wajib dalam rentang valid (CHECK constraint) |
+| accuracy / altitude / speed | DECIMAL | Opsional |
+| battery_level | INTEGER | 0–100 |
+| is_charging | BOOLEAN | - |
+| heart_rate / steps | INTEGER | Opsional (wearable) |
+| recorded_at | TIMESTAMPTZ | Waktu rekam — sumber "lokasi terakhir" peta live |
+
+### 3.12 `audit_logs` (immutable)
+Trail audit untuk akses emergency dan aksi acknowledge/resolve SOS (migrasi `20260924150000_add_live_monitoring.sql`). **Tanpa policy UPDATE/DELETE.**
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| id | UUID PK | - |
+| tenant_id / user_id | UUID | Tenant + pelaku |
+| user_name | VARCHAR(255) | Snapshot nama pelaku |
+| action | VARCHAR(50) | `view_sos` / `acknowledge_sos` / `resolve_sos` |
+| entity_type / entity_id | VARCHAR(50) / UUID | `incident` + id insiden |
+| jamaah_id | UUID → jamaah_profiles | - |
+| location_lat / location_lng | DECIMAL | - |
+| ip_address | VARCHAR(45) | - |
+| device_info | TEXT | User-agent pelaku |
+| metadata | JSONB | Konteks (scope, count, note, previous_status) |
+| created_at | TIMESTAMPTZ | - |
+
+> **Realtime:** `location_history`, `iot_devices`, dan `incidents` terdaftar di publication `supabase_realtime` (`REPLICA IDENTITY FULL` pada `iot_devices` & `incidents` agar payload UPDATE tersedia). Web-admin Live Monitoring men-subscribe perubahan baris ini — **polling bukan mekanisme realtime utama**.
 
 ---
 
@@ -139,7 +180,9 @@ tenants 1───∗ users 1───1 jamaah_profiles
    │              │            ├──∗ manasik_progress ───∗ manasik_modules
    │              │            ├──∗ documents
    │              │            ├──∗ iot_devices
-   │              │            └──∗ incidents ─── users (handled_by)
+   │              │            ├──∗ location_history
+   │              │            ├──∗ incidents ─── users (reported_by/acknowledged_by/resolved_by)
+   │              │            └──∗ audit_logs ─── users (user_id)
    └──∗ travel_updates
    └──∗ armada
 ```

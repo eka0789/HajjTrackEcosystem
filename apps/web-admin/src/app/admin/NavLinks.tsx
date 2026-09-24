@@ -8,6 +8,7 @@ export default function NavLinks() {
 
   const links = [
     { name: 'Dashboard', href: '/admin' },
+    { name: 'Live Monitoring', href: '/admin/monitoring' },
     { name: 'Jamaah', href: '/admin/jamaah' },
     { name: 'Gelang IoT', href: '/admin/iot' },
     { name: 'Kabar Jamaah', href: '/admin/updates' },

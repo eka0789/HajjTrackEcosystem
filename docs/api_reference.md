@@ -55,7 +55,24 @@ Katalog endpoint untuk dua service backend: **API Gateway** (logika bisnis utama
 ### 2.5 IoT (gateway proxy) (`/api/v1/iot`)
 | Method | Path | Deskripsi |
 |---|---|---|
-| POST | `/panic` | Terima sinyal panic dari mobile app (proxy ke iot-bridge) |
+| POST | `/panic` | SOS dari mobile app — persist `incidents` sinkron, fan-out MQTT best-effort (background) |
+| POST | `/telemetry` | Telemetry GPS/baterai dari mobile app → `location_history` + update `iot_devices` (rate limit 120/menit) |
+
+### 2.6 Live Monitoring (`/api/v1/admin/monitoring`) — role: `kbih_admin` / `petugas` / `super_admin`
+| Method | Path | Deskripsi |
+|---|---|---|
+| GET | `/pilgrims/live` | Snapshot live seluruh jamaah dalam tenant + statistik. Query: `stale_after` (default 30) & `offline_after` (default 120); `stale_after >= offline_after` → 422. Koordinat invalid tidak dirender (dilog ERROR) |
+| GET | `/statistics` | Hanya ringkasan `total` / `online` / `offline` / `low_battery` / `sos_active` |
+| GET | `/sos/active` | Antrean SOS aktif — ACTIVE terpanjang durasi dulu, lalu ACKNOWLEDGED. Audit `view_sos` (scope=`active_list`) |
+| GET | `/pilgrims/{jamaah_id}` | Detail satu jamaah (perangkat, lokasi, SOS); 404 bila di luar tenant; audit `view_sos` bila ada SOS aktif |
+| GET | `/pilgrims/{jamaah_id}/location-history` | Histori rute (urut naik, maks 500 titik, hanya koordinat valid; titik invalid difilter+dilog) |
+| POST | `/sos/{incident_id}/acknowledge` | `open` → `in_progress` + `acknowledged_at/by`. Idempoten (bila sudah `in_progress` → 200 tanpa update/audit). Audit `acknowledge_sos` |
+| POST | `/sos/{incident_id}/resolve` | → `resolved` + `resolved_at/by` + `note` opsional. Reset `iot_devices.is_panic` **hanya** untuk insiden wearable (`source='wearable'` atau legacy deskripsi mengandung "gelang"). Audit `resolve_sos` |
+
+Catatan Live Monitoring:
+- **Realtime utama bukan polling.** Web-admin subscribe Supabase Realtime (`postgres_changes` pada `location_history` / `iot_devices` / `incidents` → event `pilgrim.location.updated`, `device.battery.updated`, `sos.triggered`, `sos.acknowledged`, `sos.resolved`, ...). Endpoint di atas adalah snapshot awal, detail, dan lifecycle SOS.
+- Pemetaan status DB → state machine monitoring: `open`→`ACTIVE`, `in_progress`→`ACKNOWLEDGED`, `resolved`→`RESOLVED`. Status perangkat (`ONLINE`/`STALE`/`OFFLINE`) terpisah dari status SOS.
+- Semua query difilter `tenant_id` admin; setiap akses emergency dan aksi acknowledge/resolve tercatat di `audit_logs` (immutable).
 
 ---
 
