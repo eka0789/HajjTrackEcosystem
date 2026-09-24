@@ -59,7 +59,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } else if (mounted) {
       setState(() {
-        _errorMessage = 'Email atau kata sandi salah, atau gateway tidak merespons';
+        _errorMessage = 'Email atau kata sandi salah. Periksa kembali atau coba lagi nanti.';
       });
     }
 
@@ -324,39 +324,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                     Icon(Icons.arrow_forward, size: 18),
                                   ],
                                 ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-
-                // Gateway connection badge
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.outlineVariant),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Color(0xFF16A34A),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Flexible(
-                        child: Text(
-                          'API Gateway: hajjtrack-api-gateway.vercel.app',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.onSurfaceVariant),
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],

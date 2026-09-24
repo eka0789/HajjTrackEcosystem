@@ -84,7 +84,23 @@ Dokumentasi skema database HajjTrack (PostgreSQL via Supabase). Skema bersifat *
 Dokumen jamaah (paspor, visa, vaksin). Meta + path storage.
 
 ### 3.7 `travel_updates`
-Update/perjalanan rombongan (keberangkatan, lokasi bus, pengumuman).
+Kabar/pengumuman rombongan (jadwal, lokasi, darurat, ibadah) — dikelola via web-admin `/admin/updates`, dikonsumsi `GET /api/v1/jamaah/updates` di mobile.
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| id | UUID PK | - |
+| jamaah_id | UUID? → jamaah_profiles | Target spesifik; NULL = tenant-wide |
+| tenant_id | UUID → tenants | Isolasi tenant (wajib) |
+| posted_by | UUID → users | Admin yang menerbitkan |
+| jenis | CHECK | `kabar`/`lokasi`/`jadwal`/`darurat`/`ibadah` |
+| judul | VARCHAR(255) NOT NULL | - |
+| konten | TEXT | Isi pengumuman |
+| lokasi_nama | VARCHAR(255)? | - |
+| foto_urls | TEXT[]? | - |
+| is_public | BOOLEAN | True = tampil ke seluruh jamaah tenant |
+| created_at | TIMESTAMPTZ | - |
+
+RLS (migration `20260924000001_secure_travel_updates.sql`): SELECT tenant-scoped — public hanya untuk tenant yang sama; INSERT/UPDATE/DELETE hanya `kbih_admin`/`petugas`/`super_admin` pada tenant-nya. Policy `is_public` global lama (bocor lintas tenant) dihapus. Index: `(tenant_id, created_at DESC)`, `(jamaah_id, created_at DESC)`.
 
 ### 3.8 `armada`
 Data kendaraan/bus rombongan (terkait tracking gateway).

@@ -391,7 +391,35 @@ class ApiClient {
     return [];
   }
 
-  /// Decode klaim `exp` JWT secara lokal (tanpa jaringan).
+  /// Ambil daftar kabar/pengumuman jamaah dari `GET /jamaah/updates`.
+///
+/// - Berhasil (termasuk daftar kosong) → list hasil query server.
+/// - Gagal (jaringan/timeout/non-200) → null agar UI bisa menampilkan
+///   error + tombol coba lagi, BUKAN data palsu.
+static Future<List<dynamic>?> getJamaahUpdates(String token) async {
+  try {
+    final response = await http.get(
+      Uri.parse('$apiGatewayUrl/jamaah/updates'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+    ).timeout(const Duration(seconds: 8));
+
+    if (response.statusCode == 200) {
+      final decoded = json.decode(response.body);
+      if (decoded is List) return decoded;
+      if (decoded is Map && decoded['data'] is List) return decoded['data'];
+    } else {
+      debugPrint('getJamaahUpdates HTTP ${response.statusCode}');
+    }
+  } catch (e) {
+    debugPrint('Error getJamaahUpdates: $e');
+  }
+  return null;
+}
+
+/// Decode klaim `exp` JWT secara lokal (tanpa jaringan).
   /// Token yang tidak bisa dibaca (mis. token dummy demo) dianggap belum
   /// kedaluwarsa — biarkan server yang memutuskan.
   static bool _isTokenExpired(String token) {
@@ -546,26 +574,6 @@ class ApiClient {
     }
 
     return false;
-  }
-
-  static Future<Map<String, dynamic>?> getKabarJamaah(String token) async {
-    try {
-      final response = await http.get(
-        Uri.parse('$apiGatewayUrl/jamaah/kabar'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-      ).timeout(const Duration(seconds: 8));
-
-      if (response.statusCode == 200) {
-        return json.decode(response.body);
-      }
-    } catch (e) {
-      debugPrint('Error getKabarJamaah: $e');
-    }
-
-    return null;
   }
 
   static Future<bool> sendTelemetry({

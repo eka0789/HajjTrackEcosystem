@@ -10,6 +10,7 @@ export default function NavLinks() {
     { name: 'Dashboard', href: '/admin' },
     { name: 'Jamaah', href: '/admin/jamaah' },
     { name: 'Gelang IoT', href: '/admin/iot' },
+    { name: 'Kabar Jamaah', href: '/admin/updates' },
     { name: 'Bus & Armada', href: '/admin/armada' },
     { name: 'Laporan', href: '/admin/laporan' },
   ];

@@ -40,8 +40,8 @@ Katalog endpoint untuk dua service backend: **API Gateway** (logika bisnis utama
 | POST | `/manasik/{module_id}/complete` | Tandai modul manasik selesai |
 | GET | `/documents` | Daftar dokumen jamaah |
 | POST | `/documents` | Upload meta dokumen |
-| GET | `/updates` | Update/perjalanan terkini |
-| POST | `/updates` | Catat update perjalanan |
+| GET | `/updates` | Kabar/pengumuman jamaah — DB-backed dari `travel_updates` (filter tenant + visibility: targeted ke user ATAU public tenant-wide; order `created_at` desc, limit 100; envelope `{success, data}`) |
+| POST | `/updates` | *(Tidak aktif di gateway)* — kelola lewat web-admin `/admin/updates` (server action `travel-update.ts`) |
 
 ### 2.4 KBIH Admin (`/api/v1/kbih`) — role: `kbih_admin`
 | Method | Path | Deskripsi |

@@ -1,9 +1,11 @@
+import logging
 from fastapi import APIRouter, HTTPException, Depends
 from dependencies.database import supabase_client
 from dependencies.auth import get_current_user, UserSchema
 from pydantic import BaseModel
 from typing import List, Optional
-from datetime import datetime, timezone
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/v1/jamaah",
@@ -313,22 +315,37 @@ def get_documents(current_user: UserSchema = Depends(get_current_user)):
 
 @router.get("/updates")
 def get_updates(current_user: UserSchema = Depends(get_current_user)):
-    return {
-        "success": True,
-        "data": [
-            {
-                "id": "1",
-                "judul": "Tenda Maktab 42 Mina Siap Digunakan",
-                "konten": "Alhamdulillah fasilitas tenda ber-AC dan dapur umum maktab 42 telah selesai diverifikasi oleh panitia haji.",
-                "lokasi_nama": "Mina, Makkah",
-                "created_at": datetime.now(timezone.utc).isoformat()
-            },
-            {
-                "id": "2",
-                "judul": "Jadwal Pergerakan Bus Armada Kloter JTG-14",
-                "konten": "Keberangkatan menuju Arafah akan dimulai pukul 08:00 WAS dari lobi hotel.",
-                "lokasi_nama": "Hotel Al-Kiswah, Makkah",
-                "created_at": datetime.now(timezone.utc).isoformat()
-            }
-        ]
-    }
+    if not supabase_client:
+        raise HTTPException(status_code=503, detail="Database service unavailable")
+
+    if current_user.id in DUMMY_JAMAAH_DATA:
+        return {"success": True, "data": []}
+    if not current_user.tenant_id:
+        return {"success": True, "data": []}
+
+    try:
+        profile_result = (
+            supabase_client.table("jamaah_profiles")
+            .select("id")
+            .eq("user_id", current_user.id)
+            .eq("tenant_id", current_user.tenant_id)
+            .limit(1)
+            .execute()
+        )
+        if not profile_result.data:
+            return {"success": True, "data": []}
+        jamaah_id = profile_result.data[0]["id"]
+
+        updates_result = (
+            supabase_client.table("travel_updates")
+            .select("id, jenis, judul, konten, lokasi_nama, foto_urls, is_public, created_at")
+            .eq("tenant_id", current_user.tenant_id)
+            .or_(f"jamaah_id.eq.{jamaah_id},and(jamaah_id.is.null,is_public.eq.true)")
+            .order("created_at", desc=True)
+            .limit(100)
+            .execute()
+        )
+        return {"success": True, "data": updates_result.data or []}
+    except Exception:
+        logger.exception("Failed to load travel updates for user %s", current_user.id)
+        raise HTTPException(status_code=503, detail="Kabar jamaah sementara tidak tersedia")
