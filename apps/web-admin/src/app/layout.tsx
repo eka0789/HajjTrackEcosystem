@@ -36,9 +36,8 @@ export const metadata: Metadata = {
     locale: "id_ID",
     type: "website",
   },
-  icons: {
-    icon: "/favicon.ico",
-  },
+  // Icon tab browser: otomatis diambil dari file berbasis di src/app/
+  // (favicon.ico, icon.png, apple-icon.png) — jadi tidak perlu deklarasi manual.
 };
 
 export const viewport: Viewport = {
