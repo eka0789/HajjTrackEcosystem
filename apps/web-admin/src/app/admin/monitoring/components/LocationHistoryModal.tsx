@@ -7,6 +7,8 @@ import Modal from '@/components/ui/Modal';
 import { getLocationHistory } from '@/app/actions/monitoring';
 import { formatClock } from '../lib/status';
 import type { LocationPoint } from '../lib/types';
+// Mini-map memakai leaflet runtime — CSS wajib agar tile & kontrol terstyle.
+import 'leaflet/dist/leaflet.css';
 
 interface Props {
   jamaahId: string | null;

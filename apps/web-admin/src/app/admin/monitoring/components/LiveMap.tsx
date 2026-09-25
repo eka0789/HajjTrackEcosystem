@@ -11,6 +11,12 @@
 import { useEffect, useRef } from 'react';
 import type * as Leaflet from 'leaflet';
 import type { PilgrimLive } from '../lib/types';
+// CSS Leaflet WAJIB diimpor pada route ini — tanpa ini tile/pane/kontrol peta
+// tidak terstyle (peta tampil berantakan). Impor statis aman untuk SSR
+// (hanya CSS, JS leaflet tetap dynamic import di bawah).
+import 'leaflet/dist/leaflet.css';
+import 'leaflet.markercluster/dist/MarkerCluster.css';
+import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 
 // @types/leaflet tidak punya export default — pakai bentuk module namespace.
 type LeafletModule = typeof import('leaflet');
@@ -103,6 +109,7 @@ export default function LiveMap({ pilgrims, selectedId, reduceMotion, onSelect, 
   // ------------------------------------------------------------------ mount
   useEffect(() => {
     let disposed = false;
+    let resizeObserver: ResizeObserver | null = null;
 
     Promise.all([import('leaflet'), import('leaflet.markercluster')]).then(([leafletMod]) => {
       if (disposed || !containerRef.current) return;
@@ -114,9 +121,16 @@ export default function LiveMap({ pilgrims, selectedId, reduceMotion, onSelect, 
       const map = L.map(containerRef.current, {
         center: MAKKAH,
         zoom: 12,
-        zoomControl: true,
+        minZoom: 5,
+        maxZoom: 19,
+        // Kontrol di kiri-atas: kanan dipakai panel detail (overlay),
+        // kiri-bawah legend, kanan-bawah scale bar.
+        zoomControl: false,
       });
       mapRef.current = map;
+      // Pastikan ukuran canvas benar setelah layout selesai (mencegah tile
+      // kosong / peta tidak memenuhi kontainer saat mount pertama).
+      requestAnimationFrame(() => map.invalidateSize());
 
       const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
@@ -127,13 +141,20 @@ export default function LiveMap({ pilgrims, selectedId, reduceMotion, onSelect, 
         { attribution: 'Esri, Maxar, Earthstar Geographics', maxZoom: 19 },
       );
       street.addTo(map);
-      L.control.layers({ Street: street, Satellite: satellite }, {}, { position: 'topright' }).addTo(map);
-      L.control.scale({ imperial: false }).addTo(map);
+      L.control.zoom({ position: 'topleft' }).addTo(map);
+      L.control.layers({ '🗺️ Street': street, '🛰️ Satellite': satellite }, {}, { position: 'topleft' }).addTo(map);
+      // Kanan-bawah: tidak menabrak legend (kiri-bawah)
+      L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
+
+      // Ikuti perubahan ukuran kontainer (fullscreen, drawer sidebar, resize jendela)
+      resizeObserver = new ResizeObserver(() => map.invalidateSize());
+      resizeObserver.observe(containerRef.current);
 
       const group = L.markerClusterGroup({
         maxClusterRadius: 55,
         showCoverageOnHover: false,
         spiderfyOnMaxZoom: true,
+        disableClusteringAtZoom: 17,
         iconCreateFunction: (cluster) => {
           const children = cluster.getAllChildMarkers() as Array<Leaflet.Marker & { _sosActive?: boolean }>;
           const sosCount = children.filter((m) => m._sosActive).length;
@@ -141,14 +162,18 @@ export default function LiveMap({ pilgrims, selectedId, reduceMotion, onSelect, 
           if (sosCount > 0) {
             return L.divIcon({
               className: '',
-              html: `<div class="pm-cluster pm-cluster--sos"><span>🔴 ${sosCount} SOS</span><span class="pm-cluster-sub">${total} jamaah</span></div>`,
-              iconSize: [46, 46],
+              html: `<div class="pm-cluster pm-cluster--sos"><span>${sosCount} SOS</span><span class="pm-cluster-sub">${total} jamaah</span></div>`,
+              iconSize: [52, 52],
+              iconAnchor: [26, 26],
             });
           }
+          // Ukuran cluster membesar seiring jumlah jamaah — mudah dibaca sekilas
+          const size = total < 10 ? 40 : total < 50 ? 46 : 52;
           return L.divIcon({
             className: '',
             html: `<div class="pm-cluster">${total}</div>`,
-            iconSize: [40, 40],
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2],
           });
         },
       });
@@ -158,13 +183,19 @@ export default function LiveMap({ pilgrims, selectedId, reduceMotion, onSelect, 
       // Marker "posisi operator" (lokasi saya)
       const meIcon = L.divIcon({
         className: '',
-        html: '<div class="pm-cluster" style="background:#1d4ed8">📍</div>',
-        iconSize: [28, 28],
+        html: '<div class="pm-me"><span class="material-symbols-outlined">my_location</span></div>',
+        iconSize: [30, 30],
+        iconAnchor: [15, 15],
       });
+      const meMarkerRef: { current: Leaflet.Marker | null } = { current: null };
 
       apiRef.current = {
         flyTo: (lat, lng, zoom = 17) => {
-          if (map) map.flyTo([lat, lng], zoom, { duration: 0.6 });
+          if (propsRef.current.reduceMotion) {
+            map.setView([lat, lng], zoom);
+          } else {
+            map.flyTo([lat, lng], zoom, { duration: 0.6 });
+          }
         },
         fitAll: () => {
           const pts: Array<[number, number]> = [];
@@ -172,7 +203,10 @@ export default function LiveMap({ pilgrims, selectedId, reduceMotion, onSelect, 
             const c = coordsOf(p);
             if (c) pts.push(c);
           }
-          if (pts.length === 0) return;
+          if (pts.length === 0) {
+            map.setView(MAKKAH, 12);
+            return;
+          }
           map.fitBounds(L.latLngBounds(pts), { padding: [48, 48], maxZoom: 16 });
         },
         invalidateSize: () => map.invalidateSize(),
@@ -181,7 +215,12 @@ export default function LiveMap({ pilgrims, selectedId, reduceMotion, onSelect, 
           navigator.geolocation.getCurrentPosition(
             (pos) => {
               const ll: [number, number] = [pos.coords.latitude, pos.coords.longitude];
-              L.marker(ll, { icon: meIcon, zIndexOffset: 5000 }).addTo(map).bindPopup('Lokasi Anda');
+              if (meMarkerRef.current) {
+                meMarkerRef.current.setLatLng(ll);
+              } else {
+                meMarkerRef.current = L.marker(ll, { icon: meIcon, zIndexOffset: 6000 }).addTo(map);
+                meMarkerRef.current.bindTooltip('Lokasi Anda', { direction: 'top', offset: [0, -14] });
+              }
               map.flyTo(ll, 16, { duration: 0.6 });
             },
             () => {
@@ -195,6 +234,7 @@ export default function LiveMap({ pilgrims, selectedId, reduceMotion, onSelect, 
 
     return () => {
       disposed = true;
+      resizeObserver?.disconnect();
       apiRef.current = null;
       markersRef.current.clear();
       if (mapRef.current) {
@@ -320,8 +360,12 @@ export default function LiveMap({ pilgrims, selectedId, reduceMotion, onSelect, 
           icon,
           zIndexOffset: zOffset(p),
           riseOnHover: true,
-          title: p.name,
+          title: '',
         });
+        marker.bindTooltip(
+          p.sos ? `🚨 ${p.name} — SOS` : p.name,
+          { direction: 'top', offset: [0, -22], className: 'pm-tooltip' },
+        );
         (marker as unknown as { _sosActive?: boolean })._sosActive = Boolean(p.sos);
         marker.bindPopup(() => buildContent(p.id), { className: 'pm-popup', maxWidth: 280 });
         marker.on('click', () => {
@@ -357,6 +401,7 @@ export default function LiveMap({ pilgrims, selectedId, reduceMotion, onSelect, 
               popupAnchor: [0, -18],
             }),
           );
+          rec.marker.setTooltipContent(p.sos ? `🚨 ${p.name} — SOS` : p.name);
           rec.marker.setZIndexOffset(zOffset(p));
           rec.state = nextKey;
           rec.sos = Boolean(p.sos);
@@ -422,12 +467,16 @@ export default function LiveMap({ pilgrims, selectedId, reduceMotion, onSelect, 
 
   return (
     <div className="relative h-full w-full">
-      <div ref={containerRef} className="h-full w-full rounded-xl" aria-label="Peta live posisi jamaah" />
+      <div
+        ref={containerRef}
+        className="pm-map h-full w-full overflow-hidden rounded-xl border border-outline-variant"
+        aria-label="Peta live posisi jamaah"
+      />
       {pilgrims.length > 0 && !anyCoords && (
         <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center">
-          <div className="rounded-xl bg-surface-container-lowest/95 px-6 py-4 text-center shadow">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest/95 px-6 py-4 text-center shadow-lg">
             <p className="text-body-sm font-semibold text-on-surface">Belum ada data lokasi jamaah</p>
-            <p className="text-[11px] text-on-surface-variant">Menunggu update posisi dari perangkat…</p>
+            <p className="text-[11px] text-on-surface-variant">Menunggu update posisi dari perangkat...</p>
           </div>
         </div>
       )}

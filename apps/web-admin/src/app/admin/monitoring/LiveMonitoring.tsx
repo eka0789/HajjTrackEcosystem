@@ -329,8 +329,8 @@ export default function LiveMonitoring({ initial }: Props) {
             </p>
           )}
 
-          {/* Peta + overlay */}
-          <div className={`relative min-h-0 flex-1 ${fullscreen ? '' : 'h-[520px] lg:h-[580px]'}`}>
+          {/* Peta + overlay — tinggi desktop disamakan dengan sidebar (640px) */}
+          <div className={`relative min-h-0 flex-1 ${fullscreen ? '' : 'h-[440px] sm:h-[520px] lg:h-[640px]'}`}>
             <LiveMap
               pilgrims={pilgrims}
               selectedId={selectedId}
