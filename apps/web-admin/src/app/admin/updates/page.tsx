@@ -67,13 +67,14 @@ export default async function UpdatesPage({
   const jamaah = jamaahRes.data ?? [];
 
   // Tautan bertanda tangan untuk foto kabar (bucket privat, berlaku 1 jam).
+  // Entri http(s) (url eksternal) dipakai langsung tanpa signing.
   const pathsByUpdate: Record<string, string[]> = {};
   const allFotoPaths: string[] = [];
   for (const u of updates ?? []) {
     const paths = ((u.foto_urls as string[] | null) ?? []).filter(Boolean);
     if (paths.length) {
       pathsByUpdate[u.id as string] = paths;
-      allFotoPaths.push(...paths);
+      for (const p of paths) if (!p.startsWith('http')) allFotoPaths.push(p);
     }
   }
   const fotoSigned: Record<string, string[]> = {};
@@ -87,7 +88,9 @@ export default async function UpdatesPage({
         if (item.signedUrl && allFotoPaths[idx]) urlByPath.set(allFotoPaths[idx], item.signedUrl);
       });
       for (const [id, paths] of Object.entries(pathsByUpdate)) {
-        fotoSigned[id] = paths.map((p) => urlByPath.get(p) ?? '').filter(Boolean);
+        fotoSigned[id] = paths
+          .map((p) => (p.startsWith('http') ? p : urlByPath.get(p) ?? ''))
+          .filter(Boolean);
       }
     }
   }

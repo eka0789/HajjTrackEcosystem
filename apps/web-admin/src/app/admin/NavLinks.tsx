@@ -11,16 +11,16 @@ interface NavItem {
 
 const PRIMARY: NavItem[] = [
   { name: 'Dashboard', href: '/admin' },
-  { name: 'Live Monitoring', href: '/admin/monitoring' },
+  { name: 'Monitoring', href: '/admin/monitoring' },
   { name: 'Jamaah', href: '/admin/jamaah' },
   { name: 'Insiden', href: '/admin/insiden' },
-  { name: 'Gelang IoT', href: '/admin/iot' },
-  { name: 'Bus & Armada', href: '/admin/armada' },
-  { name: 'Kabar Jamaah', href: '/admin/updates' },
-  { name: 'Laporan', href: '/admin/laporan' },
+  { name: 'Gelang', href: '/admin/iot' },
+  { name: 'Armada', href: '/admin/armada' },
 ];
 
 const SECONDARY: NavItem[] = [
+  { name: 'Kabar Jamaah', href: '/admin/updates' },
+  { name: 'Laporan', href: '/admin/laporan' },
   { name: 'Dokumen', href: '/admin/dokumen' },
   { name: 'Manasik', href: '/admin/manasik' },
   { name: 'Grup / Kloter', href: '/admin/grup' },
@@ -64,8 +64,8 @@ export default function NavLinks() {
 
   return (
     <>
-      {/* Desktop */}
-      <nav className="hidden lg:flex items-center gap-5 overflow-x-auto">
+      {/* Desktop — tanpa scroll horizontal: muat satu baris pada layar lg+ */}
+      <nav className="hidden xl:flex items-center gap-5">
         {PRIMARY.map((link) => (
           <Link
             key={link.name}
@@ -111,7 +111,7 @@ export default function NavLinks() {
       <button
         type="button"
         onClick={() => setMobileOpen((v) => !v)}
-        className="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+        className="xl:hidden flex items-center justify-center w-10 h-10 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
         aria-label={mobileOpen ? 'Tutup menu' : 'Buka menu'}
         aria-expanded={mobileOpen}
       >
@@ -120,9 +120,9 @@ export default function NavLinks() {
         </span>
       </button>
 
-      {/* Mobile drawer — tinggi header kira-kira 72px */}
+      {/* Drawer — juga dipakai layar tablet/laptop kecil; tinggi header ~72px */}
       {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-40">
+        <div className="xl:hidden fixed inset-0 z-40">
           <div
             className="absolute inset-0 bg-black/50"
             onClick={() => setMobileOpen(false)}

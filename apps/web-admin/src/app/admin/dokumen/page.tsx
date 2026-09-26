@@ -121,7 +121,11 @@ export default async function DokumenPage({
   });
 
   // Tautan berkas privat (berlaku 1 jam, dibuat per halaman yang tampil).
+  // Entri http(s) (url eksternal) dipakai langsung tanpa signing.
   const signed: Record<string, string> = {};
+  for (const r of rows) {
+    if (r.file_url && r.file_url.startsWith('http')) signed[r.id] = r.file_url;
+  }
   const signable = rows.filter((r) => r.file_url && !r.file_url.startsWith('http'));
   if (signable.length > 0) {
     const { data: signedData, error: signError } = await supabase.storage
