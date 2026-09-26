@@ -34,6 +34,12 @@ export interface PilgrimLive {
   /** true bila sumber lokasi terakhir adalah HP jamaah (device_id PHONE_*) */
   fromPhone: boolean;
   sos: SosInfo | null;
+  /** Detak jantung terakhir dari gelang — null bila tidak tersedia. */
+  heartRate: number | null;
+  /** Langkah harian terakhir — null bila tidak tersedia. */
+  steps: number | null;
+  /** ISO waktu pembacaan vital terakhir. */
+  vitalsAt: string | null;
 }
 
 export interface MonitoringStats {

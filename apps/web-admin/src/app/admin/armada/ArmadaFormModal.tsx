@@ -83,14 +83,28 @@ export default function ArmadaFormModal({ isOpen, onClose, armada }: ArmadaFormM
           </div>
         </div>
 
-        <div>
-          <label className="font-label-md text-label-md text-outline block mb-1">Nama Supir / Koordinator</label>
-          <input 
-            name="supir_nama"
-            type="text" 
-            defaultValue={armada?.supir_nama || ''}
-            className="w-full border border-outline-variant rounded-lg p-2 focus:ring-2 focus:ring-primary outline-none"
-          />
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="font-label-md text-label-md text-outline block mb-1">Nama Supir / Koordinator</label>
+            <input 
+              name="supir_nama"
+              type="text"
+              defaultValue={armada?.supir_nama || ''}
+              required
+              className="w-full border border-outline-variant rounded-lg p-2 focus:ring-2 focus:ring-primary outline-none"
+            />
+          </div>
+          <div>
+            <label className="font-label-md text-label-md text-outline block mb-1">Kontak Supir</label>
+            <input
+              name="supir_kontak"
+              type="tel"
+              inputMode="tel"
+              defaultValue={armada?.supir_kontak || ''}
+              placeholder="0812xxxxxxx"
+              className="w-full border border-outline-variant rounded-lg p-2 focus:ring-2 focus:ring-primary outline-none"
+            />
+          </div>
         </div>
 
         <div>

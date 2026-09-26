@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import TravelUpdateFormModal from './TravelUpdateFormModal';
 import DeleteConfirmTravelUpdateModal from './DeleteConfirmTravelUpdateModal';
+import Pagination from '@/components/ui/Pagination';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 interface TravelUpdateTableProps {
@@ -10,6 +11,14 @@ interface TravelUpdateTableProps {
   updates: any[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   jamaah: any[];
+  /** Total baris setelah filter (untuk paginasi). */
+  total?: number;
+  page?: number;
+  pageSize?: number;
+  /** True bila sedang aktif mencari/menyaring. */
+  filtered?: boolean;
+  /** URL bertanda tangan per kabar (id → daftar URL, urut seperti foto_urls). */
+  fotoSigned?: Record<string, string[]>;
 }
 
 const JENIS_LABEL: Record<string, string> = {
@@ -35,7 +44,20 @@ function formatDate(iso: string | null) {
   }
 }
 
-export default function TravelUpdateTable({ updates, jamaah }: TravelUpdateTableProps) {
+function pickUsers(value: unknown): { full_name?: string } | null {
+  if (Array.isArray(value)) return (value[0] as { full_name?: string } | undefined) ?? null;
+  return (value as { full_name?: string } | null) ?? null;
+}
+
+export default function TravelUpdateTable({
+  updates,
+  jamaah,
+  total,
+  page = 1,
+  pageSize = 10,
+  filtered = false,
+  fotoSigned = {},
+}: TravelUpdateTableProps) {
   const [isAddOpen, setIsAddOpen] = useState(false);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [editing, setEditing] = useState<any | null>(null);
@@ -47,13 +69,20 @@ export default function TravelUpdateTable({ updates, jamaah }: TravelUpdateTable
     if (!id) return 'Seluruh jamaah';
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const match = jamaah.find((j: any) => j.id === id);
-    return match?.users?.full_name || match?.nomor_porsi || 'Jamaah';
+    return pickUsers(match?.users)?.full_name || match?.nomor_porsi || 'Jamaah';
   };
+
+  const shown = updates.length;
+  const grandTotal = total ?? shown;
 
   return (
     <>
       <div className="flex items-center justify-between">
-        <p className="text-body-md text-on-surface-variant">{updates.length} kabar terbit</p>
+        <p className="text-body-md text-on-surface-variant">
+          {filtered
+            ? `${shown} dari ${grandTotal} kabar cocok`
+            : `${grandTotal} kabar terbit`}
+        </p>
         <button
           onClick={() => setIsAddOpen(true)}
           className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white transition-colors hover:bg-primary/90"
@@ -81,7 +110,11 @@ export default function TravelUpdateTable({ updates, jamaah }: TravelUpdateTable
                   <td colSpan={5} className="p-10 text-center text-on-surface-variant">
                     <div className="flex flex-col items-center gap-2">
                       <span className="material-symbols-outlined text-4xl opacity-50">campaign</span>
-                      <p>Belum ada kabar yang diterbitkan.</p>
+                      <p>
+                        {filtered
+                          ? 'Tidak ada kabar yang cocok dengan pencarian.'
+                          : 'Belum ada kabar yang diterbitkan.'}
+                      </p>
                     </div>
                   </td>
                 </tr>
@@ -96,6 +129,29 @@ export default function TravelUpdateTable({ updates, jamaah }: TravelUpdateTable
                           <span className="material-symbols-outlined text-[14px]">location_on</span>
                           {update.lokasi_nama}
                         </p>
+                      )}
+                      {Array.isArray(update.foto_urls) && update.foto_urls.length > 0 && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          {(fotoSigned[update.id] ?? []).filter(Boolean).map((url, i) => (
+                            <a
+                              key={`${update.id}-foto-${i}`}
+                              href={url}
+                              target="_blank"
+                              rel="noreferrer"
+                              title="Buka foto"
+                              className="block h-12 w-12 overflow-hidden rounded-lg border border-outline-variant transition-opacity hover:opacity-80"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={url} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" />
+                            </a>
+                          ))}
+                          {(fotoSigned[update.id] ?? []).filter(Boolean).length === 0 && (
+                            <span className="flex items-center gap-1 rounded-full bg-surface-container px-2 py-0.5 text-[11px] text-on-surface-variant">
+                              <span className="material-symbols-outlined text-[14px]">photo_library</span>
+                              {update.foto_urls.length} foto
+                            </span>
+                          )}
+                        </div>
                       )}
                     </td>
                     <td className="px-6 py-4">
@@ -134,6 +190,8 @@ export default function TravelUpdateTable({ updates, jamaah }: TravelUpdateTable
         </div>
       </div>
 
+      <Pagination total={grandTotal} pageSize={pageSize} page={page} />
+
       <TravelUpdateFormModal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} jamaah={jamaah} />
       {editing && (
         <TravelUpdateFormModal
@@ -141,6 +199,7 @@ export default function TravelUpdateTable({ updates, jamaah }: TravelUpdateTable
           onClose={() => setEditing(null)}
           update={editing}
           jamaah={jamaah}
+          fotoSigned={fotoSigned[editing.id] ?? []}
         />
       )}
       {deleting && (

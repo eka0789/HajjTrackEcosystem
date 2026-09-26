@@ -26,7 +26,10 @@ CREATE TABLE IF NOT EXISTS tenants (
     slug VARCHAR(100) UNIQUE NOT NULL,
     jenis tenant_jenis DEFAULT 'kbih',
     izin_nomor VARCHAR(100),
+    subscription_plan VARCHAR(50) CHECK (subscription_plan IN ('free', 'basic', 'pro', 'enterprise')),
+    subscription_until TIMESTAMPTZ,
     is_verified BOOLEAN DEFAULT false,
+    settings JSONB DEFAULT '{}'::jsonb,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -62,7 +65,10 @@ CREATE TABLE IF NOT EXISTS jamaah_profiles (
     tanggal_lahir DATE,
     kondisi_kesehatan TEXT,
     status_perjalanan perjalanan_status DEFAULT 'persiapan',
+    group_id UUID, -- FK → groups (ditambahkan setelah tabel groups dibuat di bawah)
     share_token VARCHAR(64) UNIQUE,
+    share_enabled BOOLEAN DEFAULT true,
+    ble_device_id VARCHAR(64),
     emergency_contact_name VARCHAR(255),
     emergency_contact_phone VARCHAR(20),
     created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -83,6 +89,9 @@ CREATE TABLE IF NOT EXISTS iot_devices (
     last_lat DECIMAL(10,8),
     last_lng DECIMAL(11,8),
     temperature_celsius DECIMAL(4,1),
+    heart_rate INTEGER,
+    steps INTEGER,
+    vitals_at TIMESTAMPTZ,
     is_panic BOOLEAN DEFAULT false,
     status device_status DEFAULT 'tidak_aktif',
     created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -110,6 +119,43 @@ CREATE TABLE IF NOT EXISTS incidents (
 );
 
 -- ==========================================
+-- 6. GROUPS (Grup/Kloter Jamaah)
+-- ==========================================
+CREATE TABLE IF NOT EXISTS groups (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    nama VARCHAR(100) NOT NULL,
+    kloter VARCHAR(50),
+    deskripsi TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    CONSTRAINT groups_nama_per_tenant UNIQUE (tenant_id, nama)
+);
+
+CREATE INDEX IF NOT EXISTS idx_groups_tenant ON groups(tenant_id);
+
+-- FK jamaah_profiles.group_id → groups.id (idempoten; referensi yatim di-null-kan)
+DO $$
+BEGIN
+    UPDATE jamaah_profiles
+       SET group_id = NULL
+     WHERE group_id IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM groups g WHERE g.id = jamaah_profiles.group_id);
+
+    IF NOT EXISTS (
+        SELECT 1
+          FROM pg_constraint
+         WHERE conrelid = 'public.jamaah_profiles'::regclass
+           AND confrelid = 'public.groups'::regclass
+           AND contype = 'f'
+    ) THEN
+        ALTER TABLE jamaah_profiles
+            ADD CONSTRAINT jamaah_profiles_group_id_fkey
+            FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE SET NULL;
+    END IF;
+END $$;
+
+-- ==========================================
 -- ROW LEVEL SECURITY (RLS) POLICIES (Production Secured)
 -- ==========================================
 ALTER TABLE tenants ENABLE ROW LEVEL SECURITY;
@@ -117,6 +163,7 @@ ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE jamaah_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE iot_devices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE incidents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
 
 -- Helper Function untuk Cek Role/Tenant dari User Authenticated
 CREATE OR REPLACE FUNCTION current_user_tenant_id()
@@ -156,3 +203,10 @@ CREATE POLICY "Incidents read access" ON incidents FOR SELECT
   USING (tenant_id = current_user_tenant_id() OR jamaah_id IN (SELECT id FROM jamaah_profiles WHERE user_id = auth.uid()));
 CREATE POLICY "Incidents write access" ON incidents FOR ALL 
   USING (tenant_id = current_user_tenant_id() OR jamaah_id IN (SELECT id FROM jamaah_profiles WHERE user_id = auth.uid()));
+
+-- 6. Groups Policies
+CREATE POLICY "Groups viewable by tenant" ON groups FOR SELECT 
+  USING (tenant_id = current_user_tenant_id() OR current_user_role() = 'super_admin');
+CREATE POLICY "Groups manageable by tenant staff" ON groups FOR ALL 
+  USING ((tenant_id = current_user_tenant_id() AND current_user_role() IN ('kbih_admin', 'petugas', 'super_admin')) OR current_user_role() = 'super_admin')
+  WITH CHECK ((tenant_id = current_user_tenant_id() AND current_user_role() IN ('kbih_admin', 'petugas', 'super_admin')) OR current_user_role() = 'super_admin');

@@ -1,12 +1,32 @@
 import React from 'react';
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
+import Link from 'next/link';
 import ArmadaList from './ArmadaList';
+import type { PassengerOption } from './AssignPassengersModal';
 import ArmadaMapPreview from '@/components/ArmadaMapPreview';
+import Pagination from '@/components/ui/Pagination';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ArmadaPage() {
+const PAGE_SIZE = 12;
+const STATUS_OPTIONS = ['standby', 'aktif', 'maintenance'];
+
+/** PostgREST menolak karakter `,()'%\` pada `or()` — buang dulu dari input user. */
+function sanitizeSearch(value: string): string {
+  return value.replace(/[,()'%\\]/g, ' ').trim();
+}
+
+function pickName(value: unknown): string {
+  const row = Array.isArray(value) ? value[0] : value;
+  return (row as { full_name?: string } | null)?.full_name ?? 'Tanpa nama';
+}
+
+export default async function ArmadaPage({
+  searchParams,
+}: {
+  searchParams: { q?: string; status?: string; page?: string };
+}) {
   const cookieStore = cookies();
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -20,14 +40,50 @@ export default async function ArmadaPage() {
     }
   );
 
-  // Fetch armada (bus) data
-  const { data: armada, error } = await supabase
+  const q = sanitizeSearch(searchParams.q ?? '');
+  const status = STATUS_OPTIONS.includes(searchParams.status ?? '')
+    ? (searchParams.status as string)
+    : '';
+  const page = Math.max(1, Number(searchParams.page) || 1);
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+
+  // Daftar bus (difilter + dipaginasi)
+  let query = supabase
     .from('armada')
-    .select(`
-      *,
-      jamaah:jamaah_profiles(count)
-    `)
-    .order('nama_bus', { ascending: true });
+    .select(
+      `*,
+      jamaah:jamaah_profiles(count)`
+    , { count: 'exact' });
+  if (status) query = query.eq('status', status);
+  if (q) query = query.or(`nama_bus.ilike.%${q}%,plat_nomor.ilike.%${q}%,supir_nama.ilike.%${q}%,supir_kontak.ilike.%${q}%`);
+
+  const [armadaRes, passengerRes, allBusesRes] = await Promise.all([
+    query.order('nama_bus', { ascending: true }).range(from, to),
+    supabase
+      .from('jamaah_profiles')
+      .select('id, armada_id, users ( full_name )')
+      .order('id')
+      .limit(1000),
+    supabase.from('armada').select('id, nama_bus, supir_nama, supir_kontak, status').order('nama_bus'),
+  ]);
+
+  const armada = armadaRes.data ?? [];
+  const total = armadaRes.count ?? 0;
+  const error = armadaRes.error;
+
+  const jamaah: PassengerOption[] = (passengerRes.data ?? []).map((j) => ({
+    id: j.id as string,
+    name: pickName(j.users),
+    armadaId: (j.armada_id as string | null) ?? null,
+  }));
+
+  const buses = allBusesRes.data ?? [];
+  const totalBus = buses.length;
+  const busBeroperasi = buses.filter((b) => b.status === 'aktif').length;
+  const penumpangTersebar = jamaah.filter((j) => j.armadaId).length;
+  const belumDitempatkan = jamaah.length - penumpangTersebar;
+  const drivers = buses.filter((b) => b.supir_nama);
 
   if (error) {
     console.error('Error fetching armada:', error);
@@ -35,118 +91,161 @@ export default async function ArmadaPage() {
 
   return (
     <div className="space-y-10">
-      {/* Dashboard Header & Stats */}
+      {/* Header */}
       <section className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <h1 className="font-headline-lg text-headline-lg text-primary">Manajemen Armada Transportasi</h1>
-          <p className="font-body-lg text-body-lg text-on-surface-variant">Monitoring real-time pergerakan bus jamaah haji Kloter JTG-14.</p>
+          <p className="font-body-lg text-body-lg text-on-surface-variant">
+            Kelola bus, driver, dan penempatan jamaah ke setiap unit armada.
+          </p>
         </div>
-        <div className="flex gap-3">
-          <button 
-            className="bg-primary hover:bg-primary-container text-on-primary px-6 py-3 rounded-xl font-bold flex items-center gap-2 transition-all"
+        <div className="flex gap-3 flex-wrap">
+          <Link
+            href="/admin/broadcast"
+            className="bg-primary hover:bg-primary-container text-on-primary px-5 py-3 rounded-xl font-bold flex items-center gap-2 transition-all"
           >
             <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>send</span>
-            Kirim Notifikasi ke Penumpang Bus
-          </button>
+            Kirim Pengumuman
+          </Link>
+          <Link
+            href="/admin/monitoring"
+            className="bg-white border border-outline-variant hover:border-primary text-primary px-5 py-3 rounded-xl font-bold flex items-center gap-2 transition-all"
+          >
+            <span className="material-symbols-outlined">map</span>
+            Live Monitoring
+          </Link>
         </div>
       </section>
 
-      {/* Stats Grid */}
+      {/* Stats Grid — semua angka dihitung dari data nyata */}
       <section className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-white border border-outline-variant p-6 rounded-xl shadow-sm">
           <p className="text-label-md font-label-md text-on-surface-variant">Total Armada</p>
-          <p className="text-headline-lg font-headline-lg text-primary">{armada?.length || 0} <span className="text-body-sm font-body-sm text-on-surface-variant">Bus Aktif</span></p>
-        </div>
-        <div className="bg-white border border-outline-variant p-6 rounded-xl shadow-sm">
-          <p className="text-label-md font-label-md text-on-surface-variant">Total Penumpang</p>
           <p className="text-headline-lg font-headline-lg text-primary">
-            {armada?.reduce((acc, bus) => acc + (bus.jamaah?.[0]?.count || 0), 0) || 0} 
-            <span className="text-body-sm font-body-sm text-on-surface-variant"> Orang</span>
+            {totalBus} <span className="text-body-sm font-body-sm text-on-surface-variant">Unit Bus</span>
           </p>
         </div>
         <div className="bg-white border border-outline-variant p-6 rounded-xl shadow-sm">
-          <p className="text-label-md font-label-md text-on-surface-variant">Status Perjalanan</p>
-          <div className="flex items-center gap-2 mt-2">
-            <span className="w-3 h-3 bg-[#155724] rounded-full animate-pulse"></span>
-            <p className="font-title-md text-title-md text-[#155724]">Menuju Arafah</p>
-          </div>
+          <p className="text-label-md font-label-md text-on-surface-variant">Sedang Bergerak</p>
+          <p className="text-headline-lg font-headline-lg text-[#155724]">
+            {busBeroperasi} <span className="text-body-sm font-body-sm text-on-surface-variant">Bus</span>
+          </p>
         </div>
         <div className="bg-white border border-outline-variant p-6 rounded-xl shadow-sm">
-          <p className="text-label-md font-label-md text-on-surface-variant">Estimasi Tiba</p>
-          <p className="text-headline-lg font-headline-lg text-secondary">14:45 <span className="text-body-sm font-body-sm text-on-surface-variant">Waktu Arab</span></p>
+          <p className="text-label-md font-label-md text-on-surface-variant">Penumpang Tersebar</p>
+          <p className="text-headline-lg font-headline-lg text-primary">
+            {penumpangTersebar} <span className="text-body-sm font-body-sm text-on-surface-variant">Orang</span>
+          </p>
+        </div>
+        <div className="bg-white border border-outline-variant p-6 rounded-xl shadow-sm">
+          <p className="text-label-md font-label-md text-on-surface-variant">Belum Ditempatkan</p>
+          <p className={`text-headline-lg font-headline-lg ${belumDitempatkan > 0 ? 'text-error' : 'text-on-surface-variant'}`}>
+            {belumDitempatkan} <span className="text-body-sm font-body-sm text-on-surface-variant">Jamaah</span>
+          </p>
         </div>
       </section>
 
+      {/* Filter */}
+      <form method="get" className="flex flex-wrap items-end gap-3">
+        <div className="flex-1 min-w-[220px]">
+          <label className="block text-label-md font-label-md text-on-surface-variant mb-1">
+            Cari bus / plat / driver
+          </label>
+          <input
+            name="q"
+            defaultValue={searchParams.q ?? ''}
+            placeholder="Mis. B 1234 XYZ"
+            className="w-full border border-outline-variant rounded-lg px-3 py-2 text-body-md bg-white"
+          />
+        </div>
+        <div>
+          <label className="block text-label-md font-label-md text-on-surface-variant mb-1">Status</label>
+          <select
+            name="status"
+            defaultValue={status}
+            className="border border-outline-variant rounded-lg px-3 py-2 text-body-md bg-white"
+          >
+            <option value="">Semua status</option>
+            {STATUS_OPTIONS.map((s) => (
+              <option key={s} value={s}>
+                {s === 'aktif' ? 'Bergerak' : s === 'maintenance' ? 'Maintenance' : 'Standby'}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button
+          type="submit"
+          className="bg-primary text-white px-5 py-2 rounded-lg text-label-md font-label-md hover:bg-primary/90 transition-colors"
+        >
+          Terapkan
+        </button>
+        {(q || status) && (
+          <Link href="/admin/armada" className="text-label-md text-primary hover:underline py-2">
+            Reset
+          </Link>
+        )}
+      </form>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-        {/* Left Column: Bus Cards */}
+        {/* Bus cards */}
         <div className="lg:col-span-2 space-y-6">
-          <ArmadaList armada={armada || []} />
+          <ArmadaList armada={armada} jamaah={jamaah} />
+          <Pagination total={total} pageSize={PAGE_SIZE} page={page} />
         </div>
 
-        {/* Right Column: Timeline & Map Preview */}
+        {/* Direktori driver + peta */}
         <div className="space-y-8">
           <div className="bg-white border border-outline-variant rounded-xl p-6 shadow-sm">
-            <h2 className="text-title-md font-title-md text-primary mb-6 flex items-center gap-2">
-              <span className="material-symbols-outlined">schedule</span>
-              Jadwal Pergerakan Hari Ini
+            <h2 className="text-title-md font-title-md text-primary mb-4 flex items-center gap-2">
+              <span className="material-symbols-outlined">badge</span>
+              Direktori Driver
             </h2>
-            
-            {/* Vertical Timeline */}
-            <div className="relative space-y-8 pl-8">
-              <div className="absolute left-[15px] top-2 bottom-2 w-[2px] bg-outline-variant"></div>
-              
-              {/* Timeline Item 1 */}
-              <div className="relative">
-                <div className="absolute -left-[24px] w-4 h-4 rounded-full bg-primary-container ring-4 ring-primary-fixed ring-opacity-50"></div>
-                <div className="flex justify-between items-start">
-                  <div>
-                    <p className="font-bold text-body-lg">Hotel Keberangkatan</p>
-                    <p className="text-body-sm text-on-surface-variant">Makkah Al-Mukarramah</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-body-sm font-bold text-primary">08:00 AST</p>
-                    <span className="bg-[#D4EDDA] text-[#155724] px-2 py-0.5 rounded text-[10px] font-bold">SELESAI</span>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Timeline Item 2 */}
-              <div className="relative">
-                <div className="absolute -left-[24px] w-4 h-4 rounded-full bg-primary animate-pulse"></div>
-                <div className="flex justify-between items-start">
-                  <div>
-                    <p className="font-bold text-body-lg">Transit: Arafah</p>
-                    <p className="text-body-sm text-on-surface-variant">Wukuf & Doa Bersama</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-body-sm font-bold text-primary">12:30 AST</p>
-                    <span className="bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded text-[10px] font-bold">PROSES</span>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Timeline Item 3 */}
-              <div className="relative">
-                <div className="absolute -left-[24px] w-4 h-4 rounded-full bg-outline-variant"></div>
-                <div className="flex justify-between items-start opacity-60">
-                  <div>
-                    <p className="font-bold text-body-lg">Ketibaan: Mina</p>
-                    <p className="text-body-sm text-on-surface-variant">Area Perkemahan Maktab</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-body-sm font-bold">18:00 AST</p>
-                    <span className="bg-surface-container text-on-surface-variant px-2 py-0.5 rounded text-[10px] font-bold">MENUNGGU</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            {drivers.length > 0 ? (
+              <ul className="space-y-3">
+                {drivers.map((b) => (
+                  <li
+                    key={b.id as string}
+                    className="flex items-center justify-between gap-3 border-b border-outline-variant/60 pb-3 last:border-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-bold text-body-lg truncate">{b.supir_nama}</p>
+                      <p className="text-body-sm text-on-surface-variant truncate">
+                        {b.nama_bus}
+                        {b.status === 'aktif'
+                          ? ' · Bergerak'
+                          : b.status === 'maintenance'
+                            ? ' · Maintenance'
+                            : ' · Standby'}
+                      </p>
+                    </div>
+                    {b.supir_kontak ? (
+                      <a
+                        href={`tel:${b.supir_kontak}`}
+                        className="text-primary text-label-md font-bold hover:underline flex items-center gap-1 shrink-0"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">call</span>
+                        Telepon
+                      </a>
+                    ) : (
+                      <span className="text-body-sm text-outline shrink-0">Tanpa kontak</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-body-md text-on-surface-variant">
+                Belum ada driver terdaftar. Tambahkan armada beserta supirnya.
+              </p>
+            )}
           </div>
-          
+
           {/* Mini Map Card */}
           <div className="bg-white border border-outline-variant rounded-xl overflow-hidden shadow-sm">
             <div className="p-4 border-b border-outline-variant flex justify-between items-center">
               <span className="font-bold text-on-surface">Peta Jalur Armada</span>
-              <button className="text-primary text-label-md font-bold hover:underline">Full Screen</button>
+              <Link href="/admin/monitoring" className="text-primary text-label-md font-bold hover:underline">
+                Buka Penuh
+              </Link>
             </div>
             <div className="h-64 relative bg-surface-container">
               <ArmadaMapPreview />
@@ -154,37 +253,6 @@ export default async function ArmadaPage() {
           </div>
         </div>
       </div>
-
-      {/* Fleet Quick Actions Bento */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="md:col-span-1 bg-primary text-on-primary p-8 rounded-2xl flex flex-col justify-between shadow-sm">
-          <div>
-            <h3 className="text-headline-lg font-headline-lg mb-2">Kontak Cepat</h3>
-            <p className="opacity-80">Hubungi langsung koordinator bus di lapangan untuk instruksi mendadak.</p>
-          </div>
-          <button 
-            className="mt-8 bg-white text-primary px-6 py-3 rounded-xl font-bold hover:bg-surface-variant transition-all"
-          >
-            Buka Direktori Driver
-          </button>
-        </div>
-        <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-surface-container-low border border-outline-variant p-6 rounded-2xl hover:bg-white transition-colors cursor-pointer group shadow-sm">
-            <div className="w-12 h-12 bg-primary-fixed rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-              <span className="material-symbols-outlined text-primary">analytics</span>
-            </div>
-            <h4 className="font-bold text-title-md mb-1">Laporan Bahan Bakar</h4>
-            <p className="text-on-surface-variant text-body-sm">Cek penggunaan BBM dan status pengisian armada hari ini.</p>
-          </div>
-          <div className="bg-surface-container-low border border-outline-variant p-6 rounded-2xl hover:bg-white transition-colors cursor-pointer group shadow-sm">
-            <div className="w-12 h-12 bg-secondary-container rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-              <span className="material-symbols-outlined text-on-secondary-container">security</span>
-            </div>
-            <h4 className="font-bold text-title-md mb-1">Checklist Keamanan</h4>
-            <p className="text-on-surface-variant text-body-sm">Verifikasi kondisi teknis bus sebelum memasuki rute padat.</p>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

@@ -71,6 +71,47 @@ async function insertAudit(
 // Snapshot live (initial load + backfill setelah reconnect)
 // =============================================================================
 
+/**
+ * Muat perangkat gelang. Kolom vital (heart_rate/steps/vitals_at) ditambahkan
+ * pada migrasi 20260926000005 — pada lingkungan lama kolom itu belum ada,
+ * sehingga query fallback ke daftar tanpa vital daripada gagalkan snapshot.
+ */
+const DEVICE_COLS_BASE =
+  'jamaah_id, device_mac, battery_level, last_seen_at, last_location_name, last_lat, last_lng, is_panic, status';
+const DEVICE_COLS_VITALS = `${DEVICE_COLS_BASE}, heart_rate, steps, vitals_at`;
+
+interface DeviceRow {
+  jamaah_id: string | null;
+  device_mac: string;
+  battery_level: number | null;
+  last_seen_at: string | null;
+  last_location_name: string | null;
+  last_lat: number | string | null;
+  last_lng: number | string | null;
+  is_panic: boolean;
+  status: string;
+  heart_rate?: number | null;
+  steps?: number | null;
+  vitals_at?: string | null;
+}
+
+async function loadDevices(
+  supabase: ReturnType<typeof createClient>,
+): Promise<{ data: DeviceRow[] | null; error: { message: string } | null }> {
+  const withVitals = await supabase.from('iot_devices').select(DEVICE_COLS_VITALS);
+  if (!withVitals.error) {
+    return { data: (withVitals.data ?? []) as DeviceRow[], error: null };
+  }
+  if (/heart_rate|steps|vitals_at|column/i.test(withVitals.error.message)) {
+    const base = await supabase.from('iot_devices').select(DEVICE_COLS_BASE);
+    return {
+      data: (base.data ?? []) as DeviceRow[],
+      error: base.error ? { message: base.error.message } : null,
+    };
+  }
+  return { data: null, error: { message: withVitals.error.message } };
+}
+
 export async function getLiveSnapshot(): Promise<
   { success: true; data: LiveSnapshot } | { success: false; error: string }
 > {
@@ -82,9 +123,7 @@ export async function getLiveSnapshot(): Promise<
         .from('jamaah_profiles')
         .select('id, nomor_porsi, ble_device_id, users(full_name, phone)')
         .order('created_at', { ascending: true }),
-      supabase.from('iot_devices').select(
-        'jamaah_id, device_mac, battery_level, last_seen_at, last_location_name, last_lat, last_lng, is_panic, status',
-      ),
+      loadDevices(supabase),
       supabase
         .from('location_history')
         .select('jamaah_id, latitude, longitude, battery_level, recorded_at, device_id')
@@ -102,7 +141,7 @@ export async function getLiveSnapshot(): Promise<
     if (locRes.error) return { success: false, error: locRes.error.message };
     if (sosRes.error) return { success: false, error: sosRes.error.message };
 
-    const devicesByJamaah = new Map<string, (typeof deviceRes.data)[number]>();
+    const devicesByJamaah = new Map<string, DeviceRow>();
     for (const d of deviceRes.data ?? []) {
       if (d.jamaah_id) devicesByJamaah.set(d.jamaah_id, d);
     }
@@ -194,6 +233,9 @@ export async function getLiveSnapshot(): Promise<
         locationName: device?.last_location_name ?? null,
         fromPhone,
         sos,
+        heartRate: typeof device?.heart_rate === 'number' ? device.heart_rate : null,
+        steps: typeof device?.steps === 'number' ? device.steps : null,
+        vitalsAt: typeof device?.vitals_at === 'string' ? device.vitals_at : null,
       };
     });
 

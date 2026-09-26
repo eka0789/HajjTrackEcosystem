@@ -326,6 +326,9 @@ export function useLiveMonitoring({ initial, settings, onNewSos }: UseLiveMonito
             }
             if (typeof row.last_location_name === 'string') patch.locationName = row.last_location_name;
             if (typeof row.device_mac === 'string') patch.deviceId = row.device_mac;
+            if (typeof row.heart_rate === 'number') patch.heartRate = row.heart_rate;
+            if (typeof row.steps === 'number') patch.steps = row.steps;
+            if (typeof row.vitals_at === 'string') patch.vitalsAt = row.vitals_at;
             queuePatch(id, patch);
           },
         )

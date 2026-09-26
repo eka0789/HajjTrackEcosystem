@@ -40,6 +40,19 @@ const AUDIT_LABEL: Record<string, string> = {
   resolve_sos: 'Diselesaikan (resolve)',
 };
 
+/** Detak abnormal menurut rentang istirahat/aktif umum orang dewasa. */
+function heartRateTone(bpm: number | null): { cls: string; warn: boolean } | null {
+  if (bpm === null) return null;
+  if (bpm < 50 || bpm > 120) return { cls: 'text-error font-bold', warn: true };
+  if (bpm < 60 || bpm > 100) return { cls: 'text-secondary font-semibold', warn: false };
+  return { cls: 'text-on-surface', warn: false };
+}
+
+function formatSteps(steps: number | null): string {
+  if (steps === null) return '—';
+  return steps.toLocaleString('id-ID');
+}
+
 function DetailPanelBase({ pilgrim, onClose, onAcknowledge, onResolve, onOpenHistory }: Props) {
   const [now, setNow] = useState(Date.now());
   const [busy, setBusy] = useState<'ack' | 'resolve' | null>(null);
@@ -197,6 +210,52 @@ function DetailPanelBase({ pilgrim, onClose, onAcknowledge, onResolve, onOpenHis
         />
         {pilgrim.locationName && <Field label="Nama tempat" value={pilgrim.locationName} />}
         <Field label="Last update" value={formatTimeAgo(pilgrim.lastSeenAt, now)} />
+
+        {/* Vital gelang — data nyata dari iot_devices.heart_rate/steps/vitals_at */}
+        <div className="mt-3 rounded-lg border border-outline-variant bg-surface-container-low p-3">
+          <h4 className="font-label-md text-label-md uppercase text-on-surface-variant">Vital</h4>
+          {pilgrim.heartRate === null && pilgrim.steps === null ? (
+            <p className="mt-1 text-[11px] text-on-surface-variant">
+              Gelang tidak mengirim data vital {`(atau kolom heart_rate/steps belum ada — jalankan "supabase db push").`}
+            </p>
+          ) : (
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <div className="rounded-md bg-surface-container-lowest px-2 py-1.5">
+                <div className="flex items-center gap-1 text-[10px] uppercase opacity-70">
+                  <span className="material-symbols-outlined text-[13px] text-error">favorite</span>
+                  Detak Jantung
+                </div>
+                {heartRateTone(pilgrim.heartRate) ? (
+                  <div className={`mt-0.5 text-[15px] font-bold tabular-nums ${heartRateTone(pilgrim.heartRate)!.cls}`}>
+                    {pilgrim.heartRate ?? '—'}{' '}
+                    <span className="text-[10px] font-normal opacity-70">bpm</span>
+                  </div>
+                ) : (
+                  <div className="mt-0.5 text-[15px] text-on-surface-variant">—</div>
+                )}
+              </div>
+              <div className="rounded-md bg-surface-container-lowest px-2 py-1.5">
+                <div className="flex items-center gap-1 text-[10px] uppercase opacity-70">
+                  <span className="material-symbols-outlined text-[13px] text-primary">footprint</span>
+                  Langkah Hari Ini
+                </div>
+                <div className="mt-0.5 text-[15px] font-bold tabular-nums text-on-surface">
+                  {formatSteps(pilgrim.steps)}
+                </div>
+              </div>
+              {pilgrim.vitalsAt && (
+                <p className="col-span-2 text-[10px] text-on-surface-variant">
+                  Dibaca {formatTimeAgo(new Date(pilgrim.vitalsAt).getTime(), now)}
+                </p>
+              )}
+              {heartRateTone(pilgrim.heartRate)?.warn && (
+                <p className="col-span-2 rounded bg-error-container px-2 py-1 text-[11px] font-bold text-on-error-container">
+                  Detak jantung di luar rentang normal — pertimbangkan pengecekan kondisi jamaah.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
 
         {isSos && (
           <>

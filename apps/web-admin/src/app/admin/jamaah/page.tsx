@@ -1,147 +1,212 @@
 import React from 'react';
+import Link from 'next/link';
 import { createClient } from '@/utils/supabase/server';
-import JamaahTable from './JamaahTable';
+import JamaahView, { JamaahSummary, SelectOption } from './JamaahView';
+import { loadTenantSettings } from '@/lib/tenantSettings.server';
+
+export const dynamic = 'force-dynamic';
+
+const PAGE_SIZE = 20;
+const STATUS_OPTIONS = ['persiapan', 'siap_berangkat', 'dalam_perjalanan', 'pulang'];
+
+/**
+ * PostgREST menolak karakter khusus di dalam `or()`; ganti agar aman.
+ * Selama pencarian relasi `users` di-join `!inner`, jamaah tanpa akun login
+ * tidak cocok pencarian nama (mereka juga tidak punya nama yang bisa dicari).
+ */
+function sanitizeSearch(value: string) {
+  return value.replace(/[,()'%\\]/g, ' ').trim();
+}
 
 export default async function JamaahManagementPage({
   searchParams,
 }: {
-  searchParams: { query?: string; status?: string };
+  searchParams: { query?: string; status?: string; page?: string };
 }) {
   const supabase = createClient();
-  
-  // Ambil data jamaah dengan filter opsional
+  // Ambang baterai kritis dari Pengaturan (tenants.settings).
+  const { settings: tenantSettings } = await loadTenantSettings(supabase);
+  const batasBaterai = tenantSettings.batas_baterai_rendah;
+
+  const rawQuery = (searchParams.query ?? '').trim();
+  const q = sanitizeSearch(rawQuery);
+  const status = searchParams.status && STATUS_OPTIONS.includes(searchParams.status)
+    ? searchParams.status
+    : '';
+  const page = Math.max(1, Number(searchParams.page) || 1);
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+
+  const columns = `
+    id,
+    user_id,
+    nik,
+    nomor_porsi,
+    provinsi,
+    status_perjalanan,
+    jenis_ibadah,
+    kondisi_kesehatan,
+    tanggal_lahir,
+    emergency_contact_name,
+    emergency_contact_phone,
+    armada_id,
+    group_id,
+    created_at,
+    users ( full_name, email, phone ),
+    iot_devices ( device_mac, status, battery_level )
+  `;
+
   let query = supabase
     .from('jamaah_profiles')
-    .select(`
-      id,
-      user_id,
-      nomor_porsi,
-      provinsi,
-      status_perjalanan,
-      emergency_contact_name,
-      emergency_contact_phone,
-      users ( full_name, email, phone ),
-      iot_devices ( device_mac, status, battery_level )
-    `);
-    
-  if (searchParams.status && searchParams.status !== 'all') {
-    query = query.eq('status_perjalanan', searchParams.status);
-  }
-  
-  // Karena users ada di relasi inner, kita tidak bisa langsung ilike ke users dari top level dengan mudah tanpa RPC atau view.
-  // Untuk kesederhanaan prototipe, kita fetch lalu filter di memory jika ada query pencarian.
-  const { data: rawJamaah } = await query;
-  let jamaahList = rawJamaah || [];
-  
-  if (searchParams.query) {
-    const q = searchParams.query.toLowerCase();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    jamaahList = jamaahList.filter((j: any) => {
-      const name = j.users?.full_name?.toLowerCase() || '';
-      const porsi = j.nomor_porsi?.toLowerCase() || '';
-      return name.includes(q) || porsi.includes(q);
-    });
-  }
+    .select(q ? columns.replace('users (', 'users!inner (') : columns, { count: 'exact' });
 
-  // Fungsi helper dipindahkan ke JamaahTable
+  if (q) {
+    query = query.or(
+      `users.full_name.ilike.%${q}%,nomor_porsi.ilike.%${q}%,nik.ilike.%${q}%,emergency_contact_name.ilike.%${q}%`,
+    );
+  }
+  if (status) query = query.eq('status_perjalanan', status);
+
+  const { data, count, error } = await query
+    .order('created_at', { ascending: false })
+    .range(from, to);
+
+  const jamaahList = data ?? [];
+  const total = count ?? 0;
+
+  // Ringkasan agregat — seluruhnya dihitung dari data nyata (count server-side).
+  const [statusCounts, withAccount, lowBatteryCount, armadaRes, groupRes] = await Promise.all([
+    Promise.all(
+      STATUS_OPTIONS.map(async (s) => {
+        const { count } = await supabase
+          .from('jamaah_profiles')
+          .select('id', { count: 'exact', head: true })
+          .eq('status_perjalanan', s);
+        return { status: s, count: count ?? 0 };
+      }),
+    ),
+    supabase
+      .from('jamaah_profiles')
+      .select('id', { count: 'exact', head: true })
+      .not('user_id', 'is', null)
+      .then((r) => r.count ?? 0),
+    supabase
+      .from('iot_devices')
+      .select('id', { count: 'exact', head: true })
+      .lt('battery_level', batasBaterai)
+      .then((r) => r.count ?? 0),
+    supabase.from('armada').select('id, nama_bus, plat_nomor').order('nama_bus'),
+    supabase.from('groups').select('id, nama').order('nama'),
+  ]);
+
+  const summary: JamaahSummary = {
+    total,
+    filtered: jamaahList.length,
+    byStatus: statusCounts.reduce<Record<string, number>>((acc, r) => {
+      acc[r.status] = r.count;
+      return acc;
+    }, {}),
+    lowBattery: lowBatteryCount,
+    withAccount,
+  };
+
+  const armadaOptions: SelectOption[] = (armadaRes.data ?? []).map((b) => ({
+    id: b.id,
+    label: `${b.nama_bus} (${b.plat_nomor})`,
+  }));
+
+  // Tabel `groups` bisa saja belum ada pada project lama — jangan gagalkan halaman.
+  const groupOptions: SelectOption[] = groupRes.error
+    ? []
+    : (groupRes.data ?? []).map((g) => ({ id: g.id, label: g.nama }));
 
   return (
     <div className="flex flex-col md:flex-row gap-6 w-full">
-      {/* Left Content: Management Table */}
       <div className="flex-1 space-y-6">
-        {/* Filter Bar */}
-        <div className="bg-white border border-outline-variant p-4 rounded-2xl flex flex-col md:flex-row gap-4 items-center">
-          <form className="relative flex-1 w-full">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <h2 className="font-headline-lg text-headline-lg text-primary tracking-tight">Manajemen Jamaah</h2>
+            <p className="font-body-lg text-body-lg text-on-surface-variant">
+              Kelola data, dokumen, kesehatan, dan penempatan seluruh jamaah.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Link
+              href="/admin/dokumen"
+              className="px-4 py-2 border border-outline-variant rounded-xl text-label-md font-label-md flex items-center gap-2 hover:bg-surface-container"
+            >
+              <span className="material-symbols-outlined text-[18px]">folder_open</span>
+              Dokumen
+            </Link>
+            <Link
+              href="/admin/aktivitas"
+              className="px-4 py-2 border border-outline-variant rounded-xl text-label-md font-label-md flex items-center gap-2 hover:bg-surface-container"
+            >
+              <span className="material-symbols-outlined text-[18px]">history</span>
+              Log Aktivitas
+            </Link>
+          </div>
+        </div>
+
+        {/* Satu form berisi pencarian + filter supaya keduanya tidak saling menimpa */}
+        <form className="bg-white border border-outline-variant p-4 rounded-2xl flex flex-col md:flex-row gap-4 items-center" method="get">
+          <div className="relative flex-1 w-full">
             <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
-            <input 
-              type="text" 
+            <input
+              type="text"
               name="query"
-              defaultValue={searchParams.query || ''}
-              className="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all" 
-              placeholder="Cari nama atau nomor porsi..." 
+              defaultValue={rawQuery}
+              placeholder="Cari nama, NIK, nomor porsi, atau kontak darurat..."
+              className="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
             />
-          </form>
-          <div className="flex gap-3 w-full md:w-auto">
-            <form className="flex w-full gap-3">
-              <select 
-                name="status"
-                defaultValue={searchParams.status || 'all'}
-                className="flex-1 md:w-48 px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary outline-none text-body-sm font-body-sm"
-              >
-                <option value="all">Semua Status</option>
-                <option value="persiapan">Persiapan</option>
-                <option value="siap_berangkat">Siap Berangkat</option>
-                <option value="dalam_perjalanan">Dalam Perjalanan</option>
-                <option value="pulang">Pulang</option>
-              </select>
-              <button type="submit" className="p-2 border border-outline-variant rounded-lg hover:bg-surface-container transition-colors">
-                <span className="material-symbols-outlined text-on-surface-variant">filter_list</span>
-              </button>
-            </form>
           </div>
-        </div>
+          <select
+            name="status"
+            defaultValue={status}
+            className="md:w-56 px-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary outline-none text-body-sm font-body-sm"
+          >
+            <option value="">Semua Status</option>
+            {STATUS_OPTIONS.map((s) => (
+              <option key={s} value={s}>
+                {s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+              </option>
+            ))}
+          </select>
+          <div className="flex gap-2 w-full md:w-auto">
+            <button
+              type="submit"
+              className="flex-1 md:flex-none px-5 py-2 bg-primary text-white rounded-lg font-label-md text-label-md flex items-center gap-2 hover:bg-primary/90"
+            >
+              <span className="material-symbols-outlined text-[18px]">filter_list</span>
+              Terapkan
+            </button>
+            <Link
+              href="/admin/jamaah"
+              className="px-4 py-2 border border-outline-variant rounded-lg font-label-md text-label-md flex items-center hover:bg-surface-container"
+              title="Reset filter"
+            >
+              <span className="material-symbols-outlined text-[18px]">restart_alt</span>
+            </Link>
+          </div>
+        </form>
 
-        {/* Data Table */}
-        <JamaahTable jamaahList={jamaahList} />
+        {error && (
+          <div className="bg-error-container text-on-error-container p-4 rounded-xl text-body-sm">
+            Gagal memuat data jamaah: {error.message}
+          </div>
+        )}
+
+        <JamaahView
+          jamaahList={jamaahList}
+          summary={summary}
+          armada={armadaOptions}
+          groups={groupOptions}
+          page={page}
+          pageSize={PAGE_SIZE}
+          total={total}
+          batasBaterai={batasBaterai}
+        />
       </div>
-
-      {/* Right Side: Detailed Summary Pane */}
-      <aside className="w-full md:w-[400px] bg-white border border-outline-variant rounded-2xl p-6 space-y-8 h-fit sticky top-6">
-        <div className="text-center">
-          <div className="relative inline-block mb-4">
-            <div className="w-24 h-24 rounded-2xl bg-primary/10 border-4 border-primary/20 flex items-center justify-center mx-auto">
-              <span className="material-symbols-outlined text-4xl text-primary">person</span>
-            </div>
-            <span className="absolute bottom-0 right-0 bg-primary border-2 border-white w-5 h-5 rounded-full flex items-center justify-center" title="Aktif">
-              <span className="material-symbols-outlined text-[12px] text-white" style={{ fontVariationSettings: "'FILL' 1" }}>check</span>
-            </span>
-          </div>
-          <h3 className="font-headline-lg text-title-md text-primary">Pratinjau Jamaah</h3>
-          <p className="font-label-md text-label-md text-outline uppercase tracking-widest mt-1">Pilih jamaah di tabel</p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div className="p-4 bg-surface-container-low rounded-xl text-center border border-outline-variant/30">
-            <p className="font-label-md text-label-md text-on-surface-variant mb-1">Riwayat Medis</p>
-            <p className="font-title-md text-body-lg text-primary font-bold">-</p>
-          </div>
-          <div className="p-4 bg-surface-container-low rounded-xl text-center border border-outline-variant/30">
-            <p className="font-label-md text-label-md text-on-surface-variant mb-1">Vaksinasi</p>
-            <p className="font-title-md text-body-lg text-primary font-bold">-</p>
-          </div>
-        </div>
-
-        <div>
-          <h4 className="font-title-md text-body-lg text-on-surface mb-4 border-b border-outline-variant pb-2">Status Dokumen</h4>
-          <ul className="space-y-4">
-            <li className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[#D4EDDA] flex items-center justify-center">
-                  <span className="material-symbols-outlined text-[#155724] text-[18px]">verified_user</span>
-                </div>
-                <span className="font-body-lg text-body-lg text-on-surface">Paspor & Visa</span>
-              </div>
-              <span className="font-label-md text-label-md text-[#155724] font-bold">LENGKAP</span>
-            </li>
-            <li className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center">
-                  <span className="material-symbols-outlined text-on-surface-variant text-[18px]">pending_actions</span>
-                </div>
-                <span className="font-body-lg text-body-lg text-on-surface">Buku Kuning (ICV)</span>
-              </div>
-              <span className="font-label-md text-label-md text-on-surface-variant font-bold">BELUM</span>
-            </li>
-          </ul>
-        </div>
-
-        <div className="pt-4 flex flex-col gap-3">
-          <button className="w-full text-on-surface-variant py-3 font-label-md text-label-md hover:text-on-surface transition-colors flex items-center justify-center gap-2">
-            <span className="material-symbols-outlined text-[18px]">history</span>
-            Lihat Histori Aktivitas
-          </button>
-        </div>
-      </aside>
     </div>
   );
 }
