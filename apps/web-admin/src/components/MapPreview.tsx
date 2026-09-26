@@ -80,14 +80,8 @@ export default function MapPreview({ incidents = [], markers = [], center, zoom 
 
   const alertIcon = L.divIcon({
     className: 'custom-marker-terpisah',
-    html: `<div style="width: 18px; height: 18px; background-color: #ef4444; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 10px rgba(239,68,68,0.8); animation: pulse-red 1.5s infinite;"></div>
-    <style>
-      @keyframes pulse-red {
-        0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
-        70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-      }
-    </style>`,
+    // Animasi pulse-red didefinisikan sekali di globals.css
+    html: `<div style="width: 18px; height: 18px; background-color: #ef4444; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 10px rgba(239,68,68,0.8); animation: pulse-red 1.5s infinite;"></div>`,
     iconSize: [18, 18],
     iconAnchor: [9, 9],
   });

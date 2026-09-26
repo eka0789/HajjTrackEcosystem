@@ -235,12 +235,29 @@ export default async function IotDashboardPage({
       </div>
 
       {/* Map & Action Area */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
-        <div className="xl:col-span-9 bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden shadow-sm min-h-[460px]">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        {/* Wadah peta: WAJIB relative + tinggi eksplisit karena MapPreview
+            memakai absolute inset-0 — tanpa ini peta lolos dari kontainer. */}
+        <div className="xl:col-span-9 relative h-[420px] sm:h-[480px] xl:h-[560px] bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden shadow-sm">
           <MapPreview markers={markers} />
+          {/* Legenda peta */}
+          <div className="absolute top-3 left-3 z-[1000] flex flex-wrap gap-2">
+            <span className="flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-on-surface shadow">
+              <span className="h-2 w-2 rounded-full bg-[#22c55e]" /> Normal
+            </span>
+            <span className="flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-on-surface shadow">
+              <span className="h-2 w-2 rounded-full bg-error animate-pulse" /> SOS / Kritis
+            </span>
+            <span className="flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-on-surface shadow">
+              <span className="h-2 w-2 rounded-full bg-outline" /> {markers.length} perangkat terpetakan
+            </span>
+          </div>
+          <span className="absolute bottom-1.5 right-2 z-[1000] rounded bg-white/80 px-1.5 py-0.5 text-[10px] text-on-surface-variant">
+            © OpenStreetMap
+          </span>
         </div>
 
-        <div className="xl:col-span-3 space-y-6">
+        <div className="xl:col-span-3 flex flex-col gap-6">
           <div className="bg-primary text-white p-6 rounded-xl shadow-lg relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-8 -mt-8"></div>
             <h3 className="text-title-md font-bold mb-2 relative z-10">Tindakan Cepat</h3>
@@ -265,7 +282,7 @@ export default async function IotDashboardPage({
             <h3 className="text-label-md font-bold text-on-surface-variant mb-4 uppercase">
               Log Aktivitas Terbaru
             </h3>
-            <div className="space-y-4">
+            <div className="max-h-[260px] space-y-4 overflow-y-auto pr-1">
               {logs.length === 0 ? (
                 <p className="text-body-sm text-outline">
                   Belum ada log aktivitas. Jalankan migrasi{' '}
@@ -274,9 +291,9 @@ export default async function IotDashboardPage({
               ) : (
                 logs.map((log) => (
                   <div key={log.id} className="flex gap-3">
-                    <div className="w-1.5 h-1.5 bg-primary rounded-full mt-2"></div>
-                    <div>
-                      <p className="text-body-sm font-bold">{log.title}</p>
+                    <div className="w-1.5 h-1.5 shrink-0 bg-primary rounded-full mt-2"></div>
+                    <div className="min-w-0">
+                      <p className="text-body-sm font-bold truncate">{log.title}</p>
                       <p className="text-[12px] text-outline">
                         {log.at} • {log.who}
                       </p>
@@ -287,7 +304,7 @@ export default async function IotDashboardPage({
             </div>
             <Link
               href="/admin/aktivitas"
-              className="w-full mt-6 text-primary font-bold text-label-md flex items-center justify-center gap-1 hover:underline"
+              className="mt-4 w-full border-t border-outline-variant pt-4 text-primary font-bold text-label-md flex items-center justify-center gap-1 hover:underline"
             >
               Lihat Semua Log{' '}
               <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
