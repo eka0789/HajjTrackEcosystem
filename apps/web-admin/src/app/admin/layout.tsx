@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { logout } from '@/app/auth/login/actions';
 import NavLinks from './NavLinks';
 import { createClient } from '@/utils/supabase/server';
@@ -53,9 +54,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-50 flex items-center justify-between gap-3 px-4 md:px-10 py-3 md:py-4 w-full bg-primary-container text-white border-b border-outline-variant/20">
         <div className="flex items-center gap-4 md:gap-8 min-w-0">
-          <Link href="/admin" className="shrink-0">
+          <Link href="/admin" className="shrink-0 flex items-center gap-3">
+            <span className="relative w-9 h-9 rounded-lg overflow-hidden border border-white/20 bg-primary shadow-sm shrink-0">
+              <Image
+                src="/mockups/logo.png"
+                alt="Logo HajjTrack"
+                fill
+                className="object-cover"
+                priority
+              />
+            </span>
             <h1 className="text-title-md font-title-md font-bold text-white truncate">
-              HajjTrack Ecosystem
+              HajjTrack
               <span className="hidden md:inline"> — {tenantName}</span>
             </h1>
           </Link>
