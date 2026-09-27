@@ -32,7 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!admin) redirect('/auth/login?error=forbidden');
 
   const tenantId = admin.tenant_id as string | null;
-  const tenantName = pickFirst(admin.tenants)?.nama ?? 'KBIH Al-Amin';
+  const tenantName = pickFirst(admin.tenants)?.nama ?? 'HajjTrack';
 
   // Badge notifikasi: insiden yang masih menunggu penanganan.
   let openIncidents = 0;
@@ -55,7 +55,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div className="flex items-center gap-4 md:gap-8 min-w-0">
           <Link href="/admin" className="shrink-0">
             <h1 className="text-title-md font-title-md font-bold text-white truncate">
-              LogisHajj
+              HajjTrack Ecosystem
               <span className="hidden md:inline"> — {tenantName}</span>
             </h1>
           </Link>
@@ -115,7 +115,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div className="max-w-[1280px] mx-auto flex flex-col md:flex-row justify-between items-center gap-2 text-on-surface-variant font-label-md text-label-md text-center">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-[20px]">verified_user</span>
-            <span>Sistem Monitoring LogisHajj</span>
+            <span>Sistem Monitoring HajjTrack</span>
           </div>
           <p>
             © {new Date().getFullYear()} {tenantName}. Dipantau oleh Pusat Komando Haji Indonesia.

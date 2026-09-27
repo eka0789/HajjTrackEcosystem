@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { login } from './actions';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,10 +30,15 @@ export default function LoginPage({
         </div>
 
         <div className="relative z-10 flex items-center gap-3">
-          <div className="w-12 h-12 bg-white/10 backdrop-blur-md rounded-xl flex items-center justify-center border border-white/20">
-            <span className="material-symbols-outlined text-white text-2xl">admin_panel_settings</span>
+          <div className="relative w-12 h-12 rounded-xl overflow-hidden shadow-md border border-white/20 bg-primary">
+            <Image
+              src="/mockups/logo.png"
+              alt="Logo HajjTrack"
+              fill
+              className="object-cover"
+            />
           </div>
-          <span className="font-title-md text-title-md font-bold tracking-tight">KBIH Al-Amin</span>
+          <span className="font-title-md text-title-md font-bold tracking-tight">HajjTrack Ecosystem</span>
         </div>
 
         <div className="relative z-10 max-w-xl">
@@ -59,7 +65,7 @@ export default function LoginPage({
         </div>
 
         <div className="relative z-10 font-label-md text-label-md text-white/50">
-          © {new Date().getFullYear()} LogisHajj by TechPartner. All rights reserved.
+          © {new Date().getFullYear()} HajjTrack Ecosystem. All rights reserved.
         </div>
       </div>
 
@@ -67,10 +73,15 @@ export default function LoginPage({
       <div className="w-full md:w-1/2 lg:w-5/12 flex items-center justify-center p-6 sm:p-12 bg-surface">
         <div className="w-full max-w-md animate-fade-in-up">
           <div className="mb-8 md:hidden flex items-center justify-center gap-3">
-            <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
-              <span className="material-symbols-outlined text-primary text-2xl">admin_panel_settings</span>
+            <div className="relative w-12 h-12 rounded-xl overflow-hidden shadow-md shadow-primary/20 border border-primary/20 bg-primary">
+              <Image
+                src="/mockups/logo.png"
+                alt="Logo HajjTrack"
+                fill
+                className="object-cover"
+              />
             </div>
-            <span className="font-title-md text-title-md font-bold text-primary">LogisHajj</span>
+            <span className="font-title-md text-title-md font-bold text-primary">HajjTrack Ecosystem</span>
           </div>
 
           <div className="mb-10">
@@ -104,7 +115,7 @@ export default function LoginPage({
                   type="email"
                   autoComplete="email"
                   defaultValue={searchParams.email ?? ''}
-                  placeholder="admin@kbih-alamin.com"
+                  placeholder="nama@organisasi.com"
                   required
                   className="font-body-sm pl-12 h-14 bg-white focus:bg-white focus-visible:ring-primary focus-visible:ring-2 border-outline-variant rounded-xl shadow-sm transition-all"
                 />
