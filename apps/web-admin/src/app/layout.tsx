@@ -2,6 +2,11 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
+// Semua rute dirender dinamis: nonce CSP per-request dari middleware harus
+// menempel pada skrip inline Next.js — halaman yang di-prerender statis
+// tidak bisa memakai nonce (skripnya akan terblokir browser).
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://hajjtrack.id"),
   title: "HajjTrack — Smart Hajj & Umrah Ecosystem",

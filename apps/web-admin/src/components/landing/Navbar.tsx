@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -15,6 +16,19 @@ export default function Navbar() {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // Escape menutup menu mobile dan mengembalikan fokus ke tombol pemicu.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
 
   const navLinks = [
     { label: 'Fitur Utama', href: '#features' },
@@ -88,9 +102,13 @@ export default function Navbar() {
 
         {/* Mobile Hamburger Toggle */}
         <button
+          ref={menuButtonRef}
+          type="button"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           className="lg:hidden p-2 rounded-xl text-on-surface hover:bg-surface-container transition-colors focus:outline-none focus:ring-2 focus:ring-primary"
-          aria-label="Buka menu navigasi"
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-nav-menu"
+          aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
         >
           <span className="material-symbols-outlined text-2xl">
             {mobileMenuOpen ? 'close' : 'menu'}
@@ -100,8 +118,11 @@ export default function Navbar() {
 
       {/* Mobile Animated Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-x-0 top-[65px] bg-surface-container-lowest border-b border-outline-variant/40 shadow-xl px-6 py-6 animate-fade-in-up z-50">
-          <nav className="flex flex-col gap-2">
+        <div
+          id="mobile-nav-menu"
+          className="lg:hidden fixed inset-x-0 top-[65px] bg-surface-container-lowest border-b border-outline-variant/40 shadow-xl px-6 py-6 animate-fade-in-up z-50"
+        >
+          <nav className="flex flex-col gap-2" aria-label="Navigasi seluler">
             {navLinks.map((link) => (
               <a
                 key={link.label}

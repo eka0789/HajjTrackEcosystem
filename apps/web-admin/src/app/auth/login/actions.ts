@@ -6,16 +6,15 @@ import { redirect } from 'next/navigation';
 export async function login(formData: FormData) {
   const supabase = createClient();
 
-  const data = {
-    email: formData.get('email') as string,
-    password: formData.get('password') as string,
-  };
+  const email = String(formData.get('email') ?? '').trim();
+  const password = String(formData.get('password') ?? '');
 
-  const { error } = await supabase.auth.signInWithPassword(data);
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
-    // Di aplikasi nyata, kita mungkin akan me-return error daripada redirect ke error page
-    redirect('/auth/login?error=Invalid credentials');
+    // Kode generik agar tidak membocorkan keberadaan akun.
+    // Email dikirim balik agar kolom email tetap terisi (hanya sandi yang dikosongkan).
+    redirect(`/auth/login?error=invalid_credentials&email=${encodeURIComponent(email)}`);
   }
 
   redirect('/admin');

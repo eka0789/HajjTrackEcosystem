@@ -3,7 +3,19 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 
-export default function LoginPage({ searchParams }: { searchParams: { error?: string } }) {
+export default function LoginPage({
+  searchParams,
+}: {
+  searchParams: { error?: string; email?: string };
+}) {
+  // Pesan error dilokalkan di sini; server action hanya mengirim kode generik
+  // agar tidak membocorkan keberadaan akun.
+  const errorMessage =
+    searchParams.error === 'invalid_credentials'
+      ? 'Email atau kata sandi salah. Periksa kembali atau reset kata sandi.'
+      : searchParams.error
+        ? 'Terjadi kesalahan saat masuk. Silakan coba lagi.'
+        : null;
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-surface">
       {/* Left Branding Panel */}
@@ -67,10 +79,18 @@ export default function LoginPage({ searchParams }: { searchParams: { error?: st
           </div>
 
           <form action={login} className="space-y-6">
-            {searchParams.error && (
-              <div className="p-4 text-sm bg-error-container text-on-error-container rounded-xl flex items-start gap-3 border border-error/20">
+            {errorMessage && (
+              <div
+                role="alert"
+                className="p-4 text-sm bg-error-container text-on-error-container rounded-xl flex items-start gap-3 border border-error/20"
+              >
                 <span className="material-symbols-outlined text-[20px] mt-0.5">error</span>
-                <span className="font-medium leading-tight">{searchParams.error}</span>
+                <span className="font-medium leading-tight">
+                  {errorMessage}{' '}
+                  <a href="/auth/forgot-password" className="underline font-semibold hover:opacity-80">
+                    Reset kata sandi
+                  </a>
+                </span>
               </div>
             )}
             
@@ -78,12 +98,14 @@ export default function LoginPage({ searchParams }: { searchParams: { error?: st
               <Label htmlFor="email" className="text-label-md font-label-md text-on-surface font-semibold">Alamat Email</Label>
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 material-symbols-outlined text-outline text-[20px]">mail</span>
-                <Input 
-                  id="email" 
-                  name="email" 
-                  type="email" 
-                  placeholder="admin@kbih-alamin.com" 
-                  required 
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  defaultValue={searchParams.email ?? ''}
+                  placeholder="admin@kbih-alamin.com"
+                  required
                   className="font-body-sm pl-12 h-14 bg-white focus:bg-white focus-visible:ring-primary focus-visible:ring-2 border-outline-variant rounded-xl shadow-sm transition-all"
                 />
               </div>
@@ -92,18 +114,19 @@ export default function LoginPage({ searchParams }: { searchParams: { error?: st
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password" className="text-label-md font-label-md text-on-surface font-semibold">Kata Sandi</Label>
-                <a href="#" className="text-label-md font-label-md text-primary hover:text-primary-container hover:underline transition-colors">
+                <a href="/auth/forgot-password" className="text-label-md font-label-md text-primary hover:text-primary-container hover:underline transition-colors">
                   Lupa sandi?
                 </a>
               </div>
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 material-symbols-outlined text-outline text-[20px]">lock</span>
-                <Input 
-                  id="password" 
-                  name="password" 
+                <Input
+                  id="password"
+                  name="password"
                   type="password"
-                  placeholder="••••••••" 
-                  required 
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  required
                   className="font-body-sm pl-12 h-14 bg-white focus:bg-white focus-visible:ring-primary focus-visible:ring-2 border-outline-variant rounded-xl shadow-sm transition-all"
                 />
               </div>

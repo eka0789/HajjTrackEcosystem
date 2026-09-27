@@ -136,7 +136,7 @@ export default function Footer() {
                 </a>
               </li>
               <li>
-                <Link href="/auth/login" className="hover:text-primary transition-colors">
+                <Link href="/help" className="hover:text-primary transition-colors">
                   Pusat Bantuan & Panduan
                 </Link>
               </li>

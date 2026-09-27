@@ -1,10 +1,46 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 
 export default function SolutionSection() {
   const [showArchModal, setShowArchModal] = useState(false);
+  const archTriggerRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Dialog aksesibel: fokus masuk ke modal, Escape menutup, Tab terjebak di dalam modal,
+  // dan fokus kembali ke tombol pemicu saat ditutup.
+  useEffect(() => {
+    if (!showArchModal) return;
+
+    const dialog = dialogRef.current;
+    dialog?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowArchModal(false);
+        archTriggerRef.current?.focus();
+        return;
+      }
+      if (event.key !== 'Tab' || !dialog) return;
+      const focusables = dialog.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [showArchModal]);
 
   const ecosystemFlow = [
     {
@@ -138,7 +174,11 @@ export default function SolutionSection() {
                 <span className="font-bold text-on-surface">Arsitektur Hybrid IoT & Cloud:</span> Didukung gateway BLE nRF52, MQTT Broker Mosquitto, dan Backend Supabase PostgreSQL.
               </div>
               <button
+                ref={archTriggerRef}
+                type="button"
                 onClick={() => setShowArchModal(true)}
+                aria-haspopup="dialog"
+                aria-expanded={showArchModal}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-container-high hover:bg-surface-variant text-primary font-semibold text-xs transition-colors border border-outline-variant/50"
               >
                 <span className="material-symbols-outlined text-base">schema</span>
@@ -177,16 +217,36 @@ export default function SolutionSection() {
 
       {/* Modal View for IoT Infrastructure Diagram */}
       {showArchModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-surface-container-lowest rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-outline-variant/40 animate-fade-in-up">
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setShowArchModal(false);
+              archTriggerRef.current?.focus();
+            }
+          }}
+        >
+          <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="arch-modal-title"
+            tabIndex={-1}
+            className="bg-surface-container-lowest rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-outline-variant/40 animate-fade-in-up focus:outline-none"
+          >
             <div className="flex items-center justify-between p-5 border-b border-outline-variant/30">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary text-2xl">memory</span>
-                <h3 className="font-bold text-lg text-on-surface">Arsitektur Infrastruktur IoT HajjTrack</h3>
+                <h3 id="arch-modal-title" className="font-bold text-lg text-on-surface">Arsitektur Infrastruktur IoT HajjTrack</h3>
               </div>
               <button
-                onClick={() => setShowArchModal(false)}
-                className="p-2 rounded-xl text-outline hover:bg-surface-container transition-colors"
+                type="button"
+                onClick={() => {
+                  setShowArchModal(false);
+                  archTriggerRef.current?.focus();
+                }}
+                aria-label="Tutup"
+                className="p-2 rounded-xl text-outline hover:bg-surface-container transition-colors focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <span className="material-symbols-outlined text-xl">close</span>
               </button>

@@ -126,7 +126,7 @@ export default function UseCasesSection() {
 
             <div className="pt-6">
               <Link
-                href="/auth/login"
+                href="/contact"
                 className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-white text-primary font-bold text-xs shadow-md hover:bg-white/90 transition-all"
               >
                 <span>Hubungi Tim Kemitraan</span>

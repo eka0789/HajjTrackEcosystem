@@ -3,12 +3,17 @@ const nextConfig = {
   // Enable standalone output for Docker production builds
   output: 'standalone',
 
+  // Jangan bocorkan framework lewat header X-Powered-By
+  poweredByHeader: false,
+
   eslint: {
     // Allows production builds to complete even if minor ESLint errors exist
     ignoreDuringBuilds: true,
   },
 
   // Security Headers
+  // Catatan: CSP dipindahkan ke src/middleware.ts (berbasis nonce per-request)
+  // agar tidak tercipta header CSP dobel yang saling membatasi.
   async headers() {
     return [
       {
@@ -41,18 +46,6 @@ const nextConfig = {
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=(self)'
-          },
-          {
-            key: 'Content-Security-Policy',
-            value: [
-              "default-src 'self'",
-              "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "font-src 'self' https://fonts.gstatic.com",
-              "img-src 'self' data: https: blob:",
-              "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://tile.openstreetmap.org https://nominatim.openstreetmap.org",
-              "frame-ancestors 'none'",
-            ].join('; ')
           }
         ],
       },
