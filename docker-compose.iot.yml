@@ -24,10 +24,11 @@ services:
       - "8883:8883"   # MQTT over TLS - dibuka ke publik agar gelang/IoT device bisa connect
       # - "9001:9001" # MQTT over WebSocket (TLS) - aktifkan hanya jika web dashboard butuh WS
     volumes:
-      - ./infra/mosquitto/config/mosquitto-production.conf:/mosquitto/config/mosquitto.conf:ro
-      - ./infra/mosquitto/config/passwd:/mosquitto/config/passwd:ro
-      - ./infra/mosquitto/config/acl.conf:/mosquitto/config/acl.conf:ro
-      - ./infra/mosquitto/certs:/mosquitto/certs:ro
+      # ',z' = relabel SELinux (wajib di AlmaLinux/RHEL agar bind-mount bisa dibaca container)
+      - ./infra/mosquitto/config/mosquitto-production.conf:/mosquitto/config/mosquitto.conf:ro,z
+      - ./infra/mosquitto/config/passwd:/mosquitto/config/passwd:ro,z
+      - ./infra/mosquitto/config/acl.conf:/mosquitto/config/acl.conf:ro,z
+      - ./infra/mosquitto/certs:/mosquitto/certs:ro,z
       - mosquitto-data:/mosquitto/data
       - mosquitto-logs:/mosquitto/log
     healthcheck:
@@ -54,7 +55,7 @@ services:
       - MQTT_BROKER=mqtt-broker
       - MQTT_PORT=8883
     volumes:
-      - ./infra/mosquitto/certs/ca.crt:/certs/ca.crt:ro
+      - ./infra/mosquitto/certs/ca.crt:/certs/ca.crt:ro,z
     depends_on:
       mqtt-broker:
         condition: service_healthy
