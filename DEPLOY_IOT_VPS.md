@@ -44,24 +44,41 @@ cd HajjTrackEcosystem
 cd infra/mosquitto/scripts
 bash generate-mqtt-certs-production.sh IP_PUBLIK_VPS
 cd ../../..
+
+# WALIDIK: container Mosquitto jalan sebagai user non-root — private key
+# (chmod 600, owner root) tidak akan terbaca tanpa chown. Lakukan sekali:
+MQ_UID=$(docker run --rm eclipse-mosquitto:2 id -u)
+sudo chown -R "$MQ_UID":"$MQ_UID" infra/mosquitto/certs
+sudo chmod 600 infra/mosquitto/certs/*.key
 ```
 
 Hasil: `infra/mosquitto/certs/` berisi `ca.crt`, `server.crt`, `server.key` (SAN mencakup `mqtt-broker`, `localhost`, `127.0.0.1`, dan host publik). Sertifikat ini dipakai broker DAN dibagikan ke perangkat gelang sebagai CA trust.
 
 ## 4. Buat User MQTT (file `passwd`)
 
-```bash
-docker run --rm -v "$PWD/infra/mosquitto/config:/mosquitto/config" eclipse-mosquitto:2 \
-  sh -c '
-    mosquitto_passwd -c -b /mosquitto/config/passwd admin "$(openssl rand -hex 16)" &&
-    mosquitto_passwd -b /mosquitto/config/passwd iot_bridge "GANTI_DENGAN_PASSWORD_MQTT_ANDA" &&
-    mosquitto_passwd -b /mosquitto/config/passwd api_gateway "$(openssl rand -hex 16)" &&
-    mosquitto_passwd -b /mosquitto/config/passwd web_dashboard "$(openssl rand -hex 16)"
-  '
-cat infra/mosquitto/config/passwd
-```
+Password di-generate di HOST (di dalam container Alpine tidak ada `openssl`), dan mount diberi label `:z` agar SELinux AlmaLinux mengizinkan container menulis:
 
-**Catat password `iot_bridge`** — harus sama dengan `MQTT_PASSWORD` di `.env` langkah 5.
+```bash
+PW_ADMIN=$(openssl rand -hex 16)
+PW_IOT=$(openssl rand -hex 16)      # -> jadi MQTT_PASSWORD di .env (langkah 5)
+PW_API=$(openssl rand -hex 16)
+PW_WEB=$(openssl rand -hex 16)
+
+docker run --rm -v "$PWD/infra/mosquitto/config:/mosquitto/config:z" \
+  -e PW_ADMIN="$PW_ADMIN" -e PW_IOT="$PW_IOT" -e PW_API="$PW_API" -e PW_WEB="$PW_WEB" \
+  eclipse-mosquitto:2 sh -c '
+    mosquitto_passwd -c -b /mosquitto/config/passwd admin "$PW_ADMIN" &&
+    mosquitto_passwd -b /mosquitto/config/passwd iot_bridge "$PW_IOT" &&
+    mosquitto_passwd -b /mosquitto/config/passwd api_gateway "$PW_API" &&
+    mosquitto_passwd -b /mosquitto/config/passwd web_dashboard "$PW_WEB"
+  '
+
+# Samakan pemilik dengan user container Mosquitto (dari langkah 3)
+MQ_UID=$(docker run --rm eclipse-mosquitto:2 id -u)
+sudo chown "$MQ_UID":"$MQ_UID" infra/mosquitto/config/passwd
+
+echo "iot_bridge password: $PW_IOT   # salin ke MQTT_PASSWORD di langkah 5"
+```
 
 ## 5. Konfigurasi iot-bridge `.env`
 
@@ -169,7 +186,8 @@ Akses dashboard di `http://IP_PUBLIK_VPS:8000` (buat admin user saat setup first
 
 | Symptom | Kemungkinan penyebab |
 |---|---|
-| `/health` 503 terus | iot-bridge gagal connect MQTT — cek `MQTT_PASSWORD` sama dengan user `iot_bridge` di `passwd`, dan `ca.crt` ter-mount |
+| `mqtt-broker` unhealthy / `dependency failed to start` | Cek log: `docker compose -f docker-compose.iot.yml logs mqtt-broker`. `Unable to open ...` / `Permission denied` → owner file cert/passwd bukan user container (ulangi chown di langkah 3–4) atau mount `:z` belum ada (`git pull`). Path `infra/mosquitto/certs` berupa *directory kosong* → file belum di-generate / skrip dijalankan dari folder salah |
+| `/health` 503 terus | iot-bridge gagal connect MQTT — cek error real: `docker inspect --format '{{json .State.Health}}' hajjtrack-iot-bridge \| python3 -m json.tool`; biasanya `MQTT_PASSWORD` beda dengan user `iot_bridge` di `passwd`, atau `ca.crt` tidak ter-mount |
 | Bridge `unhealthy` lalu restart loop | Supabase URL/key salah, atau broker belum ready |
 | Device gagal connect 8883 | Firewall/cloud security group belum membuka 8883; atau device tidak trust `ca.crt`; atau SAN cert tidak memuat IP/domain publik (ulangi langkah 3 dengan argumen yang benar) |
 | `mqtt-broker` unhealthy | Port 8883 bentrok / config mount path salah (harus dari root repo) |
