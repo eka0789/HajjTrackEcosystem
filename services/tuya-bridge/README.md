@@ -50,12 +50,23 @@ selama perangkat Tuya tetap firmware bawaan.
 cd ~/HajjTrackEcosystem && git pull
 cd services/tuya-bridge
 cp .env.example .env
-nano .env        # isi TUYA_ACCESS_ID/SECRET, REGION, DEVICE_MAP, IOT_API_KEY
-                  # (IOT_API_KEY = nilai yang sama dengan services/iot-bridge/.env)
 
+# Isi IOT_API_KEY OTOMATIS dari nilai live container bridge (dijamin sama persis):
+KEY=$(docker compose -f ../../docker-compose.iot.yml exec -T iot-bridge printenv IOT_API_KEY)
+sed -i "s|^IOT_API_KEY=.*|IOT_API_KEY=$KEY|" .env
+echo "IOT_API_KEY terisi: $KEY"      # hex-only, aman utk sed/systemd EnvironmentFile
+
+nano .env        # tinggal isi TUYA_ACCESS_ID/SECRET, REGION, DEVICE_MAP
 python3 -m venv venv && venv/bin/pip install -r requirements.txt
 venv/bin/python tuya_bridge.py            # jalan foreground utk tes
 ```
+
+> Nilai `IOT_API_KEY` adalah yang di-generate `openssl rand -hex 32` pada
+> langkah 5 deploy (tersimpan di `services/iot-bridge/.env` VPS). Cara di atas
+> membacanya langsung dari container yang sedang jalan — jangan mengetik ulang
+> manual (typo = 401 `Invalid API key` dari bridge, gejalanya mirip masalah
+> Supabase key yang sudah pernah dialami). Fallback bila exec tidak bisa:
+> `KEY=$(grep '^IOT_API_KEY=' ../../services/iot-bridge/.env | cut -d= -f2- | tr -d '"')`.
 
 Jalankan permanen (pilih salah satu):
 
