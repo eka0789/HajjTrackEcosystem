@@ -101,7 +101,7 @@ Wajib diisi:
 | Variabel | Nilai |
 |---|---|
 | `SUPABASE_URL` | Project Settings → API → Project URL (https://<ref>.supabase.co) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Settings → API → `service_role` secret |
+| `SUPABASE_SERVICE_ROLE_KEY` | Settings → API → `service_role` secret — **WAJIB bentuk JWT lama** (`eyJ...` dua titik), BUKAN kunci baru `sb_secret_...`. Lihat catatan di bawah |
 | `MQTT_PASSWORD` | Password user `iot_bridge` dari langkah 4 |
 | `IOT_API_KEY` | Generate: `openssl rand -hex 32` (min. 32 karakter) |
 | `SENTRY_DSN` | Boleh dikosongkan jika tidak pakai Sentry |
@@ -228,5 +228,6 @@ Akses dashboard di `http://IP_PUBLIK_VPS:8000` (buat admin user saat setup first
 | Bridge crash `BadDsn` / `/health` kosong | `SENTRY_DSN` di `.env` masih nilai template (non-kosong tapi tidak valid) → set `SENTRY_DSN=` (kosong) |
 | Password `iot_bridge` diganti tapi tetap `not authorised` | Mosquitto hanya membaca ulang file `passwd` saat restart/SIGHUP → `docker compose -f docker-compose.iot.yml restart mqtt-broker` |
 | Bridge `unhealthy` lalu restart loop | Supabase URL/key salah, atau broker belum ready |
+| Log `Gagal inisialisasi Supabase client: Invalid API key` → `Supabase client tidak tersedia — telemetry dibuang` | `SUPABASE_SERVICE_ROLE_KEY` lolos cek "tidak kosong" tapi **bentuknya ditolak validasi format** di `create_client()` (supabase-py 2.5.1). Pemicu: (a) kunci **format baru `sb_secret_...`** — supabase-py lama hanya menerima JWT `eyJhbGci...` (regex butuh ≥2 segmen dipisah `.`), ambil yang lama di Dashboard → Settings → API → "Reveal in legacy API key section" (atau Secret Keys → kelola legacy JWT); (b) nilai ter-wrap kutip / ada spasi & CRLF ujung saat nano — tulis ulang tanpa kutip: `SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi...`; (c) salah kolom (paste `sb_publishable_...` public key). Verifikasi cepat tanpa container: `docker compose -f docker-compose.iot.yml exec iot-bridge python -c "import os,re; v=os.getenv('SUPABASE_SERVICE_ROLE_KEY',''); print('format OK' if re.match(r'^[A-Za-z0-9-_=]+\\.[A-Za-z0-9-_=]+\\.?[A-Za-z0-9-_.+/=]*$', v) else 'FORMAT DITOLAK', '| prefix:', v[:12])"` → perbaiki `.env` lalu **recreate**: `docker compose -f docker-compose.iot.yml up -d` (bukan `restart`, env_file tidak dimuat ulang). Setelah klien terbentuk, log harus `Database client (Supabase) berhasil diinisialisasi.` dan telemetry muncul sebagai `Telemetry tersimpan untuk device ...` |
 | Device gagal connect 8883 | Firewall/cloud security group belum membuka 8883; atau device tidak trust `ca.crt`; atau SAN cert tidak memuat IP/domain publik (ulangi langkah 3 dengan argumen yang benar) |
 | `mqtt-broker` unhealthy | Port 8883 bentrok / config mount path salah (harus dari root repo) |
