@@ -196,6 +196,8 @@ Akses dashboard di `http://IP_PUBLIK_VPS:8000` (buat admin user saat setup first
 |---|---|
 | `mqtt-broker` unhealthy / `dependency failed to start` | Cek log: `docker compose -f docker-compose.iot.yml logs mqtt-broker`. `Unable to open ...` / `Permission denied` → owner file cert/passwd bukan user container (ulangi chown di langkah 3–4) atau mount `:z` belum ada (`git pull`). Path `infra/mosquitto/certs` berupa *directory kosong* → file belum di-generate / skrip dijalankan dari folder salah |
 | `mosquitto_pub` auth gagal padahal user benar | `-P` diisi hash dari file `passwd` (`$7$...`) bukan plaintext `PW_IOT`; atau `MQTT_PASSWORD` di `.env` tidak sama dengan `PW_IOT` |
+| WARN `The "..." variable is not set` saat `compose up` | Nilai di `.env` memuat karakter `$` (mis. hash password ter-paste) → Compose meng-expandsnya jadi string kosong. Solusi: gunakan plaintext hex (`openssl rand -hex 16`), jangan paste hash `$7$...` |
+| Perubahan `.env` tidak berpengaruh | `docker compose restart` TIDAK memuat ulang env_file — jalankan `docker compose -f docker-compose.iot.yml up -d` (recreate) |
 | `/health` 503 terus | iot-bridge gagal connect MQTT — cek error real: `docker inspect --format '{{json .State.Health}}' hajjtrack-iot-bridge \| python3 -m json.tool`; biasanya `MQTT_PASSWORD` beda dengan user `iot_bridge` di `passwd`, atau `ca.crt` tidak ter-mount |
 | Bridge `unhealthy` lalu restart loop | Supabase URL/key salah, atau broker belum ready |
 | Device gagal connect 8883 | Firewall/cloud security group belum membuka 8883; atau device tidak trust `ca.crt`; atau SAN cert tidak memuat IP/domain publik (ulangi langkah 3 dengan argumen yang benar) |
