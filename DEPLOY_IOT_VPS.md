@@ -23,13 +23,17 @@ sudo usermod -aG docker $USER   # logout & login lagi agar tanpa sudo
 docker --version && docker compose version
 
 # Firewall: buka port untuk perangkat gelang
-sudo ufw allow 22/tcp
-sudo ufw allow 8883/tcp         # MQTT over TLS - WAJIB (device connect ke sini)
-sudo ufw allow 8001/tcp         # HTTP ingest - aktifkan hanya jika device pakai endpoint HTTP
-sudo ufw enable
+# AlmaLinux/RHEL memakai firewalld (bukan ufw):
+sudo firewall-cmd --permanent --add-port=22/tcp
+sudo firewall-cmd --permanent --add-port=8883/tcp   # MQTT over TLS - WAJIB (gelang connect ke sini)
+sudo firewall-cmd --permanent --add-port=8001/tcp   # HTTP ingest - hanya jika device pakai endpoint HTTP
+sudo firewall-cmd --reload
+sudo firewall-cmd --list-ports
+# (Di distro lain: sudo ufw allow 8883/tcp && sudo ufw allow 8001/tcp && sudo ufw enable)
 ```
 
 > Jika VPS punya security group/cloud firewall (Oracle/AWS/GCP), izinkan juga ingress TCP 8883 (dan 8001 bila dipakai).
+> Catatan: port 8883 BUKAN HTTP — mengetesnya lewat browser `http://IP:8883` akan selalu gagal. Gunakan `openssl s_client` / `mosquitto_pub` (lihat langkah 7/8).
 
 ## 2. Ambil Kode
 
