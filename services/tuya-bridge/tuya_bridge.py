@@ -102,8 +102,9 @@ def _token_at(base: str) -> dict:
 
 
 def _devices_at(base: str, token: str) -> list:
-    """Daftar device project di DC tsb: [(id, name, category), ...] atau []."""
-    path, params = "/v1.0/devices", {"page_num": "1", "page_size": "100"}
+    """Daftar device project di DC tsb: [(id, name, category), ...] atau [].
+    NB: parameter pagination Tuya = page_no (bukan page_num)."""
+    path, params = "/v1.0/devices", {"page_no": "1", "page_size": "100"}
     try:
         headers, uri = _signed_headers("GET", path, params=params, token=token)
         d = requests.get(base + uri, headers=headers, timeout=API_TIMEOUT).json()
@@ -120,6 +121,34 @@ def _devices_at(base: str, token: str) -> list:
             out.append((it.get("uuid") or it.get("id") or it.get("device_id") or "?",
                         it.get("name") or "", it.get("category") or ""))
     return out
+
+
+def watch(dev_id: str) -> None:
+    """Cetak setiap perubahan DP pada satu device — tekan tombol SOS untuk
+    menemukan kode DP-nya. Ctrl+C untuk berhenti."""
+    _get_token()
+    log.info("Watch %s — TEKAN TOMBOL SOS sekarang; DP yang berubah = kodenya. Ctrl+C berhenti.", dev_id)
+    last: dict = {}
+    while True:
+        try:
+            res = _get(f"/v1.0/devices/{dev_id}/status")
+        except Exception as e:
+            log.error("query status gagal: %s", e)
+            time.sleep(2)
+            continue
+        if not res.get("success"):
+            log.error("API menolak: %s", res)
+            log.error("Cek: device_id benar? device sudah 'Associate' ke project ini? "
+                      "API 'Query Device Status' sudah di-grant di API Explorer?")
+            return
+        status = {i.get("code"): i.get("value") for i in (res.get("result") or [])}
+        if not last:
+            log.info("DP awal: %s", status)
+        for k, v in status.items():
+            if k in last and last[k] != v:
+                log.info(">>> DP BERUBAH: %s = %r (sebelumnya %r)", k, v, last[k])
+            last[k] = v
+        time.sleep(1)
 
 
 def _get_token() -> None:
@@ -311,7 +340,12 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    if "--devices" in sys.argv:
+    if "--watch" in sys.argv:
+        idx = sys.argv.index("--watch")
+        if idx + 1 >= len(sys.argv):
+            raise SystemExit("Pakai: python tuya_bridge.py --watch <DEVICE_ID>")
+        watch(sys.argv[idx + 1])
+    elif "--devices" in sys.argv:
         if not (CID and CSEC):
             raise SystemExit("Isi TUYA_ACCESS_ID/SECRET dulu di .env, baru --devices")
         devices_probe()
