@@ -28,21 +28,38 @@ selama perangkat Tuya tetap firmware bawaan.
 
 ## 1. Aktifkan Tuya Cloud API
 
-1. https://iot.tuya.com → **Cloud → Cloud Development** → buat project
-   (pilih **Data Center** terdekat; catat region-nya).
-2. Di project: **Link Feature** → tambah device/gelang & gateway Anda
-   (pairing via aplikasi Smart Life dulu, device muncul di daftar).
+1. https://iot.tuya.com → **Cloud → Cloud Development** → pilih/daftar project
+   yang dipakai. Buka halaman detail project: **Data Center** tertera disitu
+   (tidak bisa diganti setelah project dibuat).
+2. Di project: **Link Feature / Devices** → pastikan gelang & gateway terdaftar
+   (pairing via aplikasi Smart Life, device auto-muncul di resource project tsb).
 3. **API Explorer** → grant/authorize API (gratis):
-   - `devices` / *Query Device Details* → `GET /v1.0/devices/{id}/status`
-     (butuh scope ini saja untuk mode polling).
-4. Catat **Access ID / Access Secret** (menu **Overview** project).
-5. Dari daftar device, catat **device_id Tuya** gelang ANDA.
+   `devices` / *Query Device Details* → `GET /v1.0/devices/{id}/status`
+   (scope ini saja cukup untuk mode polling).
+4. Catat **Access ID / Access Secret** (halaman project / **Overview**).
+5. Dari daftar device, catat **device_id Tuya GELANG** (bukan gateway — yang
+   punya DP tombol SOS adalah gelang; gateway hanya jembatan radio).
 6. Temukan **DP code SOS**: buka device → *Device Detail / DP* — atau klik
    tombol SOS di gelang saat halaman API Explorer terbuka, DP yang nilainya
    berubah (biasanya `emergency_event` / `sos` / `panic_button` / DP boolean
    lain) adalah target. Isi di `TUYA_DEVICE_MAP` (boleh >1, pisahkan koma).
-7. Beri API ini izin ke device: project → **Devices → authorize device to
-   project** bila device belum otomatis terlihat.
+
+### Region / Endpoint API
+
+Tuya OpenAPI resmi HANYA melayani 4 domain (sumber: SDK resmi `tuya-iot-py-sdk`):
+
+| TUYA_REGION | Endpoint | Data Center console |
+|---|---|---|
+| `cn` | `https://openapi.tuyacn.com` | China |
+| `us` | `https://openapi.tuyaus.com` | United States |
+| `eu` | `https://openapi.tuyaeu.com` | Europe |
+| `in` | `https://openapi.tuyain.com` | India |
+
+> **Tidak ada `sg` / `tuyaglobal`** — hostname itu tidak pernah ada di SDK
+> resmi dan hanya menyebabkan connect timeout (pernah dialami user). Project
+> baru di console kadang memakai **Server URL khusus**: buka project → **API
+> Explorer**, salin URL yang tampil, isi `TUYA_API_BASE`. Cara tercepat
+> menemukan yang benar: `python tuya_bridge.py --probe` (§2).
 
 ## 2. Jalankan di VPS (satu host yang sama)
 
@@ -58,6 +75,13 @@ echo "IOT_API_KEY terisi: $KEY"      # hex-only, aman utk sed/systemd Environmen
 
 nano .env        # tinggal isi TUYA_ACCESS_ID/SECRET, REGION, DEVICE_MAP
 python3 -m venv venv && venv/bin/pip install -r requirements.txt
+
+# Cari Data Center project kamu otomatis (token diuji ke 4 endpoint resmi):
+venv/bin/python tuya_bridge.py --probe
+# -> baris "TOKEN OK  <-- pakai TUYA_REGION=xx" adalah region yang benar;
+#    salin ke .env. Kalau SEMUA "tidak terjangkau": VPS tidak bisa akses
+#    internet keluar (cek keamanan/cloud firewall egress 443).
+
 venv/bin/python tuya_bridge.py            # jalan foreground utk tes
 ```
 
@@ -114,7 +138,7 @@ journalctl -u tuya-bridge -f
 - **Kunci API Tuya = rahasia** — `.env` ini jangan di-commit; sama perlakuannya
   dengan `services/iot-bridge/.env`.
 - Rate limit Tuya free tier cukup untuk 2 perangkat @2 detik.
-- Versi awal = **polling DP status** (`GET /v1.0/devices/{id}/status`). Bila
-  Tuya menolak dengan code `1100/1106` → cek sign style env
-  `TUYA_SIGN_STYLE=no-version`; bila device status kosong → device belum
-  di-authorize ke project.
+- Signature sudah mengikut algoritma resmi SDK (`str_to_sign` newline +
+  SHA256(body), HMAC UPPERCASE). Bila device status kosong / API menolak
+  `1100/1106/2009` → region/Server URL salah: jalankan `--probe`, dan/atau
+  salin **Server URL** yang tampil di API Explorer project ke `TUYA_API_BASE`.

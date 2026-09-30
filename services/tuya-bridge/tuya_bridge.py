@@ -8,24 +8,9 @@ MQTT HajjTrack. Script ini menjembatani:
     Cloud Tuya (polling DP status) -> POST http://iot-bridge:8001/api/v1/iot/panic
                                    -> Supabase incidents -> dashboard
 
-Konfigurasi via environment (.env, lihat .env.example):
-    TUYA_ACCESS_ID / TUYA_ACCESS_SECRET   -> iot.tuya.com -> Cloud -> project
-    TUYA_REGION                           -> cn|us|eu|in|sg  (Data Center project)
-    TUYA_DEVICE_MAP                       -> JSON:
-        {"<tuya_device_id>": {"mac": "d8:fc:92:96:24:8f",
-                              "dp": "emergency_event",
-                              "jamaah_id": "<uuid-opsional>",
-                              "lat": 21.422487, "lng": 39.826206}}
-    IOT_BRIDGE_URL / IOT_API_KEY          -> iot-bridge HajjTrack
-    TUYA_POLL_SECONDS (default 2), SOS_DEDUP_SECONDS (default 15)
-
-TUYA_DEVICE_ID diambil dari console -> Devices; DP SOS dilihat dari device
-detail (DP code) — ditekan tombolnya saat halaman terbuka, DP yang berubah nilainya
-adalah DP SOS. `dp` boleh beberapa nilai dipisah koma.
-
-`jamaah_id` opsional: bila device_mac dikenali iot-bridge (migration
-20260930000001 sudah jalan), identitas dari DB yang dipakai. Nilai di sini
-hanya placeholder agar lolos validasi schema endpoint.
+Signature mengikuti algoritma resmi tuya-iot-py-sdk (str-to-sign dengan newline
++ SHA256(body), HMAC hex UPPERCASE). Kredensial & region via .env
+(lihat .env.example; region bisa dicari otomatis: python tuya_bridge.py --probe).
 """
 
 import hashlib
@@ -33,6 +18,7 @@ import hmac
 import json
 import logging
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -51,67 +37,96 @@ log = logging.getLogger("tuya-bridge")
 
 CID = os.environ.get("TUYA_ACCESS_ID", "")
 CSEC = os.environ.get("TUYA_ACCESS_SECRET", "")
-REGION = os.getenv("TUYA_REGION", "sg").lower()
-BASE = {
+REGION = os.getenv("TUYA_REGION", "").strip().lower()
+# Data center resmi Tuya Cloud OpenAPI (per SDK tuya-iot-py-sdk; domain
+# "sg"/"tuyaglobal" TIDAK ADA — connect timeout selamanya). Project di console
+# memakai salah satu dari ini; tidak yakin? jalankan: python tuya_bridge.py --probe
+API_ENDPOINTS = {
     "cn": "https://openapi.tuyacn.com",
     "us": "https://openapi.tuyaus.com",
     "eu": "https://openapi.tuyaeu.com",
     "in": "https://openapi.tuyain.com",
-    "sg": "https://openapi.tuyaglobal.com",
-}.get(REGION, os.getenv("TUYA_API_BASE", ""))
-DEVICES = json.loads(os.getenv("TUYA_DEVICE_MAP", "{}"))
+}
+BASE = API_ENDPOINTS.get(REGION) or os.getenv("TUYA_API_BASE", "").rstrip("/")
+try:
+    DEVICES = json.loads(os.getenv("TUYA_DEVICE_MAP", "{}"))
+    if not isinstance(DEVICES, dict):
+        DEVICES = {}
+except ValueError:
+    DEVICES = {}
 BRIDGE = os.getenv("IOT_BRIDGE_URL", "http://localhost:8001").rstrip("/")
 BRIDGE_KEY = os.getenv("IOT_API_KEY", "")
 POLL_SEC = float(os.getenv("TUYA_POLL_SECONDS", "2"))
 DEDUP_SEC = float(os.getenv("SOS_DEDUP_SECONDS", "15"))
-# Gaya signature Tuya: sebagian dokumentasi menandatangani path lengkap
-# ("/v1.0/..."), SDK terbaru memakai tanpa prefiks versi. Bila API membalas
-# error 1106/1100/1101 "Invalid signature/param", ubah ke "no-version".
-SIGN_STYLE = os.getenv("TUYA_SIGN_STYLE", "full").lower()
+API_TIMEOUT = float(os.getenv("TUYA_HTTP_TIMEOUT", "10"))
 
 _token = {"value": "", "exp": 0.0}
 
 
-def _signed_uri(uri: str) -> str:
-    if SIGN_STYLE == "no-version":
-        return uri.replace("/v1.0/", "", 1) if uri.startswith("/v1.0/") else uri.lstrip("/")
-    return uri
+def _string_to_sign(method: str, uri_with_qs: str, body) -> str:
+    content = json.dumps(body) if body else ""
+    content_hash = hashlib.sha256(content.encode("utf8")).hexdigest().lower()
+    return f"{method}\n{content_hash}\n\n{uri_with_qs}"
 
 
-def _headers(method: str, uri: str, body: str = "", with_token: bool = True) -> dict:
+def _signed_headers(method: str, path: str, params: dict | None = None,
+                    body=None, with_token: bool = True) -> tuple[dict, str]:
+    uri = path
+    if params:
+        qs = "&".join(f"{k}={params[k]}" for k in sorted(params))
+        uri = f"{path}?{qs}"
     t = str(int(time.time() * 1000))
     tok = _token["value"] if with_token else ""
-    plain = CID + tok + t + method + _signed_uri(uri)
-    sign = hmac.new(CSEC.encode(), plain.encode(), hashlib.sha256).hexdigest()
-    h = {
-        "SignatureMethod": "HMAC-SHA256",
-        "t": t,
-        "sign": sign,
+    msg = CID + tok + t + _string_to_sign(method, uri, body)
+    sign = hmac.new(CSEC.encode("utf8"), msg.encode("utf8"), hashlib.sha256).hexdigest().upper()
+    headers = {
         "client_id": CID,
+        "sign": sign,
+        "sign_method": "HMAC-SHA256",
+        "t": t,
+        "access_token": tok,
         "Content-Type": "application/json;chartset=utf-8",
-        "Referer": "hajjtrack.id",
     }
-    if with_token:
-        h["access_token"] = tok
-    return h
+    return headers, uri
 
 
 def _get_token() -> None:
-    uri = "/v1.0/token?grant_type=1"
-    r = requests.get(BASE + uri, headers=_headers("GET", uri, with_token=False), timeout=15)
-    d = r.json()
+    headers, uri = _signed_headers("GET", "/v1.0/token", params={"grant_type": "1"},
+                                   with_token=False)
+    try:
+        r = requests.get(BASE + uri, headers=headers, timeout=API_TIMEOUT)
+    except requests.exceptions.RequestException as e:
+        raise SystemExit(
+            f"TIDAK BISA menghubungkan {BASE} ({type(e).__name__}).\n"
+            "  Kemungkinan TUYA_REGION salah — endpoint resmi: "
+            + ", ".join(f"{k}={v}" for k, v in API_ENDPOINTS.items())
+            + " (cek Data Center project di console, atau `python tuya_bridge.py --probe`).\n"
+            "  Bila SEMUA region tak terjangkau: cek akses internet keluar VPS "
+            "(tes: curl -I https://openapi.tuyacn.com)."
+        ) from e
+    try:
+        d = r.json()
+    except ValueError:
+        raise RuntimeError(f"Tuya token: response bukan JSON (HTTP {r.status_code}): {r.text[:200]}")
     if not d.get("success"):
-        raise RuntimeError(f"Tuya token gagal: {d}")
+        raise RuntimeError(
+            f"Tuya token gagal via {BASE}: {d}\n  "
+            "2009 'clientId is invalid' = AccessId salah ATAU project tidak berada di "
+            "data center ini — jalankan `--probe` utk menemukan region yang benar.\n  "
+            "1004/invalid sign = AccessSecret salah."
+        )
     _token["value"] = d["result"]["access_token"]
     _token["exp"] = time.time() + int(d["result"].get("expire_time", 7200)) - 60
-    log.info("Tuya access token OK (exp %ss)", d["result"].get("expire_time"))
+    log.info("Tuya access token OK via %s (exp %ss)", BASE, d["result"].get("expire_time"))
 
 
 def _get(path: str) -> dict:
     if time.time() >= _token["exp"]:
         _get_token()
+    d = {}
     for attempt in (1, 2):
-        r = requests.get(BASE + path, headers=_headers("GET", path), timeout=15)
+        headers, uri = _signed_headers("GET", path)
+        r = requests.get(BASE + uri, headers=headers, timeout=API_TIMEOUT)
         d = r.json()
         # token kedaluwarsa -> refresh sekali lalu ulangi
         if not d.get("success") and d.get("code") in (1010, 1011) and attempt == 1:
@@ -120,6 +135,31 @@ def _get(path: str) -> dict:
             continue
         return d
     return d
+
+
+def probe() -> None:
+    """Coba token ke SEMUA endpoint resmi; sebut mana yang mengenal project."""
+    print("Probe AccessId ke 4 data center resmi Tuya:")
+    any_ok = False
+    for reg, base in API_ENDPOINTS.items():
+        headers, uri = _signed_headers("GET", "/v1.0/token", params={"grant_type": "1"},
+                                      with_token=False)
+        try:
+            r = requests.get(base + uri, headers=headers, timeout=API_TIMEOUT)
+            d = r.json()
+            if d.get("success"):
+                any_ok = True
+                msg = "TOKEN OK  <-- pakai TUYA_REGION=" + reg
+            else:
+                msg = f"ditolak (code {d.get('code')}: {d.get('msg')})"
+        except Exception as e:
+            msg = f"tidak terjangkau ({type(e).__name__})"
+        print(f"  {reg:3s} {base:34s} {msg}")
+    if not any_ok:
+        print("\nTidak ada DC resmi yang mengenali project ini. Buka console iot.tuya.com ->")
+        print("Cloud -> Development -> project kamu -> **API Explorer**: lihat tulisan")
+        print("'Server URL' yang tampil untuk project tsb, lalu isi di .env:")
+        print("  TUYA_API_BASE=https://<server-url-dari-console>")
 
 
 def _truthy(v) -> bool:
@@ -131,32 +171,35 @@ def _truthy(v) -> bool:
 def _send_panic(cfg: dict) -> None:
     body = {
         "device_id": cfg["mac"],                      # WAJIB == iot_devices.device_mac (lowercase)
-        "jamaah_id": cfg.get("jamaah_id") or "tuya-bridge",  # diganti identitas DB oleh bridge
+        "jamaah_id": cfg.get("jamaah_id") or "tuya-bridge",  # identitas DB dipakai bridge
         "latitude": float(cfg.get("lat", 0)),
         "longitude": float(cfg.get("lng", 0)),
     }
-    r = requests.post(
-        BRIDGE + "/api/v1/iot/panic",
-        headers={"X-API-Key": BRIDGE_KEY, "Content-Type": "application/json"},
-        json=body,
-        timeout=15,
-    )
-    log.info("SOS %s -> bridge %s: %s", cfg["mac"], r.status_code, r.text[:300])
+    try:
+        r = requests.post(BRIDGE + "/api/v1/iot/panic",
+                          headers={"X-API-Key": BRIDGE_KEY, "Content-Type": "application/json"},
+                          json=body, timeout=15)
+        log.info("SOS %s -> bridge HTTP %s: %s", cfg["mac"], r.status_code, r.text[:300])
+    except requests.exceptions.RequestException as e:
+        log.error("SOS %s GAGAL dikirim ke bridge: %s", cfg["mac"], e)
 
 
 def main() -> None:
-    missing = [k for k, v in {
-        "TUYA_ACCESS_ID": CID,
-        "TUYA_ACCESS_SECRET": CSEC,
-        "TUYA_REGION (known: cn|us|eu|in|sg, else set TUYA_API_BASE)": BASE,
-        "TUYA_DEVICE_MAP (JSON object)": DEVICES,
-        "IOT_API_KEY": BRIDGE_KEY,
-    }.items() if not v]
-    if missing:
+    problems = []
+    if not CID: problems.append("TUYA_ACCESS_ID kosong")
+    if not CSEC: problems.append("TUYA_ACCESS_SECRET kosong")
+    if not BASE:
+        problems.append(
+            f"TUYA_REGION='{REGION or '(kosong)'}' tidak dikenal — endpoint resmi: "
+            + ", ".join(f"{k}={v}" for k, v in API_ENDPOINTS.items())
+            + " (cek Data Center project, atau `python tuya_bridge.py --probe`)"
+        )
+    if not DEVICES: problems.append("TUYA_DEVICE_MAP kosong / bukan JSON object valid")
+    if not BRIDGE_KEY: problems.append("IOT_API_KEY kosong")
+    if problems:
         raise SystemExit(
-            "Variabel kosong/tidak kebaca di .env: "
-            + "; ".join(missing)
-            + "  (file yang dibaca: " + str(Path(__file__).with_name(".env")) + ")"
+            "Variabel bermasalah: " + "; ".join(problems)
+            + "  (file dibaca: " + str(Path(__file__).with_name(".env")) + ")"
         )
     _get_token()
     last_fire = {}
@@ -170,6 +213,13 @@ def main() -> None:
             except Exception:
                 log.exception("poll %s gagal", dev_id)
                 continue
+            if not res.get("success"):
+                # sekali saja per device agar log tidak banjir
+                if not cfg.get("_warned"):
+                    log.warning("device %s: API menolak %s", dev_id, res)
+                    cfg["_warned"] = True
+                continue
+            cfg.pop("_warned", None)
             result = res.get("result") or []
             status = {item.get("code"): item.get("value") for item in result}
             hit = any(dp in status and _truthy(status[dp]) for dp in dps)
@@ -180,4 +230,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if "--probe" in sys.argv:
+        if not (CID and CSEC):
+            raise SystemExit("Isi TUYA_ACCESS_ID/SECRET dulu di .env, baru --probe")
+        probe()
+    else:
+        main()
