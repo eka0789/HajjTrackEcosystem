@@ -143,6 +143,32 @@ Log bridge menampilkan `MQTT connected` dan pesan masuk ke Supabase table `locat
 - **Topic:** `hajjtrack/iot/telemetry`, `hajjtrack/iot/panic`, `hajjtrack/iot/heartbeat`
 - Alternatif HTTP: `POST http://IP_PUBLIK_VPS:8001/api/v1/iot/{telemetry|panic}` dengan header `X-API-Key`.
 
+### 8.1. Perangkat terdaftar (MAC BLE → Jamaah)
+
+Sejak 2026-09-30, gateway berjalan di `http://103.247.9.185:8001` (health OK, MQTT connected). Dua gelang fisik terdaftar untuk akun demo:
+
+| Gelang (MAC BLE, kirim sebagai `device_id`) | Jamaah |
+|---|---|
+| `d8:fc:92:96:22:45` | Jamaah 1 — Ahmad Fauzi (`jamaah1@hajjtrack.id`) |
+| `d8:fc:92:96:24:8f` | Jamaah 2 — Siti Aminah (`jamaah2@hajjtrack.id`) |
+
+> **Jebakan case-sensitivity:** iot-bridge mencocokkan payload dengan
+> `.eq("device_mac", device_id)` — exact match, jadi firmware HARUS mengirim
+> MAC dalam bentuk yang sama persis dengan DB (huruf kecil, pemisah `:`).
+> Kalau firmware mengirim format lain (huruf besar / tanpa separator /
+> `D8FC92...`), telemetry dibuang dengan log `Device ... tidak terdaftar`.
+> Migration `20260930000001_real_ble_mac_jamaah_1_2.sql` menyimpan MAC dalam
+> bentuk huruf kecil di `iot_devices.device_mac` + `jamaah_profiles.ble_device_id`.
+> Setelah itu, uji end-to-end:
+>
+> ```bash
+> curl -s -X POST http://103.247.9.185:8001/api/v1/iot/telemetry \
+>   -H "X-API-Key: $IOT_API_KEY" -H "Content-Type: application/json" \
+>   -d '{"device_id":"d8:fc:92:96:22:45","battery_level":85,"temperature":33.5,"latitude":21.422487,"longitude":39.826206}'
+> # lalu cek log bridge: harus "Telemetry tersimpan untuk device d8:fc:92:96:22:45"
+> # (bukan WARN "tidak terdaftar")
+> ```
+
 ## 9. Update & Rollback
 
 ```bash

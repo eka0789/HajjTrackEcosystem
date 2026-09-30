@@ -25,11 +25,19 @@ VALUES
 ON CONFLICT (nik) DO NOTHING;
 
 -- 4. Insert Dummy IoT Devices
+-- device_mac = MAC BLE gelang fisik (jamaah 1 & 2), huruf kecil; harus sama
+-- persis dengan device_id yang dikirim firmware lewat MQTT/HTTP (exact match).
 INSERT INTO iot_devices (id, device_mac, jamaah_id, tenant_id, battery_level, last_location_name, status)
 VALUES
-  ('33333333-3333-3333-3333-333333333331', 'AA:BB:CC:DD:EE:01', '22222222-2222-2222-2222-222222222221', '11111111-1111-1111-1111-111111111111', 85, 'Masjidil Haram', 'aktif'),
-  ('33333333-3333-3333-3333-333333333332', 'AA:BB:CC:DD:EE:02', '22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 15, 'Mina', 'aktif')
+  ('33333333-3333-3333-3333-333333333331', 'd8:fc:92:96:22:45', '22222222-2222-2222-2222-222222222221', '11111111-1111-1111-1111-111111111111', 85, 'Masjidil Haram', 'aktif'),
+  ('33333333-3333-3333-3333-333333333332', 'd8:fc:92:96:24:8f', '22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 15, 'Mina', 'aktif')
 ON CONFLICT (device_mac) DO NOTHING;
+
+-- Sinkronkan ble_device_id (fallback monitoring bila baris iot_devices tak ada)
+UPDATE jamaah_profiles SET ble_device_id = 'd8:fc:92:96:22:45'
+ WHERE id = '22222222-2222-2222-2222-222222222221';
+UPDATE jamaah_profiles SET ble_device_id = 'd8:fc:92:96:24:8f'
+ WHERE id = '22222222-2222-2222-2222-222222222222';
 
 -- 5. Insert Dummy Incident (Panic Button Simulation)
 INSERT INTO incidents (id, jamaah_id, tenant_id, jenis, status, deskripsi, lokasi_nama, lokasi_lat, lokasi_lng)
