@@ -22,15 +22,31 @@ Gelang (BLE) ──► ESP32 (sketch ini) ──mqtts──► Mosquitto :8883 �
 
 `infra/mosquitto/config/acl.conf` sudah punya user `ble_gateway`
 (hanya WRITE ke `hajjtrack/iot/panic|telemetry|heartbeat` — tidak bisa baca
-data jamaah). Buat password-nya:
+data jamaah). Buat password-nya **dari host** — JANGAN via `docker compose exec`
+(mount `passwd` di container berlabel `:ro` → `Read-only file system`):
 
 ```bash
 cd ~/HajjTrackEcosystem
 git pull
-docker compose -f docker-compose.iot.yml exec mqtt-broker \
-  mosquitto_passwd -b /mosquitto/config/passwd ble_gateway <PASSWORD-KUAT>
-docker compose -f docker-compose.iot.yml restart mqtt-broker   # passwd dibaca ulang saat restart
+PW_BLE=$(openssl rand -hex 16)
+docker run --rm -v "$PWD/infra/mosquitto/config:/mosquitto/config:z" \
+  -e PW_BLE="$PW_BLE" \
+  eclipse-mosquitto:2 sh -c '
+    mosquitto_passwd -b /mosquitto/config/passwd ble_gateway "$PW_BLE"
+  '
+# pastikan pemiliknya tetap user container (perintah di atas menjalankan
+# mosquitto_passwd sbg root; file lama tetap terbaca krn mode 644):
+MQ_UID=$(docker run --rm eclipse-mosquitto:2 id -u)
+sudo chown "$MQ_UID":"$MQ_UID" infra/mosquitto/config/passwd
+
+echo "ble_gateway password: $PW_BLE   # isi MQTT_PASS di sketch ESP32"
+docker compose -f docker-compose.iot.yml restart mqtt-broker   # broker hanya baca passwd saat start
 ```
+
+> **Jangan jalankan ulang skrip langkah-4 runbook** (`mosquitto_passwd -c`):
+> `-c` menolak file yang sudah ada ("File exists"), dan kalau dipaksa recreate,
+> password `iot_bridge` berubah dari `MQTT_PASSWORD` di `.env` → bridge gagal
+> auth (health 503). Menambah user baru cukup `mosquitto_passwd -b` tanpa `-c`.
 
 ## 2. Ambil CA sertifikat
 

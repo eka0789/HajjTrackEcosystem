@@ -86,6 +86,25 @@ sudo chown "$MQ_UID":"$MQ_UID" infra/mosquitto/config/passwd
 echo "iot_bridge password: $PW_IOT   # salin ke MQTT_PASSWORD di langkah 5"
 ```
 
+**Opsional (perlu saat gateway BLE fisik dipasang):** tambah user `ble_gateway`
+(ACL write-only, lihat `firmware/esp32-ble-gateway/README.md`). Jangan pakai
+`-c` (recreate akan meng-ganti semua password di atas):
+
+```bash
+PW_BLE=$(openssl rand -hex 16)
+docker run --rm -v "$PWD/infra/mosquitto/config:/mosquitto/config:z" \
+  -e PW_BLE="$PW_BLE" \
+  eclipse-mosquitto:2 sh -c '
+    mosquitto_passwd -b /mosquitto/config/passwd ble_gateway "$PW_BLE"
+  '
+docker compose -f docker-compose.iot.yml restart mqtt-broker
+echo "ble_gateway password: $PW_BLE   # isi MQTT_PASS di sketch ESP32"
+```
+
+> `docker compose exec mqtt-broker mosquitto_passwd ...` TIDAK bisa — mount
+> `passwd` di container berlabel `:ro` → `Error: ... Read-only file system`.
+> Tulis selalu lewat `docker run -v ...` dari host seperti di atas.
+
 **Penting:** yang dipakai sebagai `MQTT_PASSWORD` (dan `-P` pada `mosquitto_pub`) adalah **plaintext** `PW_IOT` hasil echo di atas — BUKAN isi file `passwd` yang dimulai `$7$1000$...` (itu hash bcrypt; kalau dipakai sebagai password auth pasti gagal).
 
 ## 5. Konfigurasi iot-bridge `.env`
