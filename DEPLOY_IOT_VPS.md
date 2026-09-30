@@ -176,6 +176,13 @@ Sejak 2026-09-30, gateway berjalan di `http://103.247.9.185:8001` (health OK, MQ
 > companion app. Firmware awal + panduan integrasi lengkap (buat user
 > `ble_gateway`, CA, MODE_SCAN UUID, uji end-to-end, troubleshooting):
 > **`firmware/esp32-ble-gateway/`**.
+>
+> **PERANGKAT ANDA = TUYA** (OUI `d8:fc:92` & `bc:35:1e` terdaftar atas Tuya
+> Smart Inc.): gelang + gateway-nya mengirim ke **cloud Tuya**, bukan ke
+> broker ini. Untuk perangkat Tuya bawaan-pabrikan, pakai adapter
+> **`services/tuya-bridge/`** (poll DP SOS cloud Tuya → POST
+> `/api/v1/iot/panic`) — jalur ESP32/MQTT langsung tidak diperlukan kecuali
+> perangkat di-flashing custom firmware.
 
 > **Jebakan case-sensitivity:** iot-bridge mencocokkan payload dengan
 > `.eq("device_mac", device_id)` — exact match, jadi firmware HARUS mengirim
