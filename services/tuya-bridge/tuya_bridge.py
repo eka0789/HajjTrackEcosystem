@@ -70,13 +70,16 @@ def _string_to_sign(method: str, uri_with_qs: str, body) -> str:
 
 
 def _signed_headers(method: str, path: str, params: dict | None = None,
-                    body=None, with_token: bool = True) -> tuple[dict, str]:
+                    body=None, with_token: bool = True, token: str | None = None) -> tuple[dict, str]:
     uri = path
     if params:
         qs = "&".join(f"{k}={params[k]}" for k in sorted(params))
         uri = f"{path}?{qs}"
     t = str(int(time.time() * 1000))
-    tok = _token["value"] if with_token else ""
+    if token is not None:
+        tok = token
+    else:
+        tok = _token["value"] if with_token else ""
     msg = CID + tok + t + _string_to_sign(method, uri, body)
     sign = hmac.new(CSEC.encode("utf8"), msg.encode("utf8"), hashlib.sha256).hexdigest().upper()
     headers = {
@@ -88,6 +91,35 @@ def _signed_headers(method: str, path: str, params: dict | None = None,
         "Content-Type": "application/json;chartset=utf-8",
     }
     return headers, uri
+
+
+def _token_at(base: str) -> dict:
+    """Ambil token dari satu DC spesifik ( utk --probe/--devices )."""
+    headers, uri = _signed_headers("GET", "/v1.0/token", params={"grant_type": "1"},
+                                   with_token=False)
+    r = requests.get(base + uri, headers=headers, timeout=API_TIMEOUT)
+    return r.json()
+
+
+def _devices_at(base: str, token: str) -> list:
+    """Daftar device project di DC tsb: [(id, name, category), ...] atau []."""
+    path, params = "/v1.0/devices", {"page_num": "1", "page_size": "100"}
+    try:
+        headers, uri = _signed_headers("GET", path, params=params, token=token)
+        d = requests.get(base + uri, headers=headers, timeout=API_TIMEOUT).json()
+    except Exception:
+        return []
+    if not d.get("success"):
+        return []
+    res = d.get("result") or {}
+    items = res.get("list") if isinstance(res, dict) else res
+    items = items or []
+    out = []
+    for it in items:
+        if isinstance(it, dict):
+            out.append((it.get("uuid") or it.get("id") or it.get("device_id") or "?",
+                        it.get("name") or "", it.get("category") or ""))
+    return out
 
 
 def _get_token() -> None:
@@ -137,29 +169,78 @@ def _get(path: str) -> dict:
     return d
 
 
+def _all_endpoints() -> dict:
+    """cn/us/eu/in + TUYA_API_BASE custom (label '*')."""
+    endpoints = dict(API_ENDPOINTS)
+    custom = (os.getenv("TUYA_API_BASE", "") or "").strip().rstrip("/")
+    if custom:
+        endpoints["*"] = custom
+    return endpoints
+
+
 def probe() -> None:
-    """Coba token ke SEMUA endpoint resmi; sebut mana yang mengenal project."""
-    print("Probe AccessId ke 4 data center resmi Tuya:")
+    """Coba token ke SEMUA endpoint resmi (+TUYA_API_BASE bila diisi)."""
+    print(f"Probe — AccessId: {len(CID)} karakter, AccessSecret: {len(CSEC)} karakter "
+          "(normal: id 20, secret 32; kalau pendek/berisi '*' berarti ter-paste tersensor)")
+    print("Kirim token ke data center:")
     any_ok = False
-    for reg, base in API_ENDPOINTS.items():
-        headers, uri = _signed_headers("GET", "/v1.0/token", params={"grant_type": "1"},
-                                      with_token=False)
+    for reg, base in _all_endpoints().items():
         try:
-            r = requests.get(base + uri, headers=headers, timeout=API_TIMEOUT)
-            d = r.json()
+            d = _token_at(base)
             if d.get("success"):
                 any_ok = True
-                msg = "TOKEN OK  <-- pakai TUYA_REGION=" + reg
+                msg = "TOKEN OK  <-- pakai TUYA_REGION=" + reg if reg != "*" else \
+                      "TOKEN OK  <-- TUYA_API_BASE sudah benar, jalankan tanpa --probe"
+            elif d.get("code") == 2009:
+                msg = "2009 clientId unknown DC ini (project bukan di sini / id salah ketik)"
             else:
                 msg = f"ditolak (code {d.get('code')}: {d.get('msg')})"
         except Exception as e:
             msg = f"tidak terjangkau ({type(e).__name__})"
-        print(f"  {reg:3s} {base:34s} {msg}")
+        label = f"{reg:3s}" if reg != "*" else "bse"
+        print(f"  {label} {base:34s} {msg}")
     if not any_ok:
-        print("\nTidak ada DC resmi yang mengenali project ini. Buka console iot.tuya.com ->")
-        print("Cloud -> Development -> project kamu -> **API Explorer**: lihat tulisan")
-        print("'Server URL' yang tampil untuk project tsb, lalu isi di .env:")
-        print("  TUYA_API_BASE=https://<server-url-dari-console>")
+        print("\nBelum ada yang cocok. Dua kemungkinan:\n"
+              "  1) AccessId/Secret di .env tidak PERSIS sama dengan di console\n"
+              "     (jangan copy dari chat yang sudah disensor! buka iot.tuya.com ->\n"
+              "     Cloud -> Development -> project -> salin ulang Access ID/Secret).\n"
+              "  2) Project di Data Center selain cn/us/eu/in (mis. Asia\n"
+              "     Pacific/Singapore — default akun Smart Life Indonesia). Solusinya:\n"
+              "     di project tsb buka **API Explorer**, lihat URL server yang\n"
+              "     tertera untuk project kamu, lalu tambahkan di .env:\n"
+              "         TUYA_API_BASE=https://<url-dari-console>\n"
+              "     dan jalankan lagi: python tuya_bridge.py --probe")
+    else:
+        print("\nTOKEN valid. Lanjut cek lokasi DEVICE (DC mana yang berisi gelangmu):\n"
+              "  venv/bin/python tuya_bridge.py --devices")
+
+
+def devices_probe() -> None:
+    """Di setiap DC yang token-nya valid, tanyakan daftar device project.
+    DC yang mengembalikan device = TUYA_REGION yang benar."""
+    found_any = False
+    for reg, base in _all_endpoints().items():
+        try:
+            d = _token_at(base)
+        except Exception:
+            continue
+        if not d.get("success"):
+            continue
+        token = d["result"]["access_token"]
+        devices = _devices_at(base, token)
+        if devices:
+            found_any = True
+            label = f"TUYA_REGION={reg}" if reg != "*" else "TUYA_API_BASE (custom)"
+            print(f"[{reg}] {base} -> {len(devices)} device   <== {label}")
+            for dev_id, name, cat in devices:
+                print(f"      id={dev_id}  name={name!r}  category={cat}")
+        else:
+            print(f"[{reg}] {base} -> token OK tapi daftar device KOSONG "
+                  "(bukan DC tempat device berada, atau device belum di-authorize ke project)")
+    if not found_any:
+        print("\nDevice tidak ditemukan di DC manapun yang token-nya valid. Pastikan di console:\n"
+              "  Cloud -> Development -> project -> Devices -> device (gelang & gateway)\n"
+              "  sudah 'Authorized' ke project ini, dan pairing Smart Life-nya sudah selesai.")
 
 
 def _truthy(v) -> bool:
@@ -230,7 +311,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    if "--probe" in sys.argv:
+    if "--devices" in sys.argv:
+        if not (CID and CSEC):
+            raise SystemExit("Isi TUYA_ACCESS_ID/SECRET dulu di .env, baru --devices")
+        devices_probe()
+    elif "--probe" in sys.argv:
         if not (CID and CSEC):
             raise SystemExit("Isi TUYA_ACCESS_ID/SECRET dulu di .env, baru --probe")
         probe()
