@@ -199,6 +199,8 @@ Akses dashboard di `http://IP_PUBLIK_VPS:8000` (buat admin user saat setup first
 | WARN `The "..." variable is not set` saat `compose up` | Nilai di `.env` memuat karakter `$` (mis. hash password ter-paste) → Compose meng-expandsnya jadi string kosong. Solusi: gunakan plaintext hex (`openssl rand -hex 16`), jangan paste hash `$7$...` |
 | Perubahan `.env` tidak berpengaruh | `docker compose restart` TIDAK memuat ulang env_file — jalankan `docker compose -f docker-compose.iot.yml up -d` (recreate) |
 | `/health` 503 terus | iot-bridge gagal connect MQTT — cek error real: `docker inspect --format '{{json .State.Health}}' hajjtrack-iot-bridge \| python3 -m json.tool`; biasanya `MQTT_PASSWORD` beda dengan user `iot_bridge` di `passwd`, atau `ca.crt` tidak ter-mount |
+| Bridge crash `BadDsn` / `/health` kosong | `SENTRY_DSN` di `.env` masih nilai template (non-kosong tapi tidak valid) → set `SENTRY_DSN=` (kosong) |
+| Password `iot_bridge` diganti tapi tetap `not authorised` | Mosquitto hanya membaca ulang file `passwd` saat restart/SIGHUP → `docker compose -f docker-compose.iot.yml restart mqtt-broker` |
 | Bridge `unhealthy` lalu restart loop | Supabase URL/key salah, atau broker belum ready |
 | Device gagal connect 8883 | Firewall/cloud security group belum membuka 8883; atau device tidak trust `ca.crt`; atau SAN cert tidak memuat IP/domain publik (ulangi langkah 3 dengan argumen yang benar) |
 | `mqtt-broker` unhealthy | Port 8883 bentrok / config mount path salah (harus dari root repo) |
