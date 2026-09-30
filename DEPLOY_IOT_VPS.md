@@ -1,0 +1,175 @@
+# 📡 Deploy IoT Gateway (iot-bridge + MQTT Broker) ke VPS
+
+**Target:** VPS Linux always-on (mis. Oracle Cloud / DigitalOcean / IDCloudHost).
+**Stack:** `docker-compose.iot.yml` → Mosquitto (TLS, port 8883) + iot-bridge (FastAPI, port 8001).
+**Catatan:** api-gateway & web-admin tetap di Vercel, TIDAK perlu dijalankan di VPS ini.
+
+Ganti `IP_PUBLIK_VPS` di semua perintah dengan IP publik atau domain VPS Anda (mis. `mqtt.hajjtrack.id`).
+
+> **Dua jalur deploy:**
+> - **Langkah 1–6 di bawah = jalur manual `docker compose`** — direkomendasikan untuk stack ini (hanya 2 container, MQTT butuh expose port non-HTTP langsung). Cukup 1 CPU / 1 GB RAM.
+> - **Langkah 10 = jalur Coolify (GUI)** — jika ingin dashboard manajemen, log web, auto-redeploy saat `git push`. Butuh **2 core / 2 GB RAM / 10 GB disk** minimum.
+
+---
+
+## 1. Siapkan VPS (Docker)
+
+```bash
+# Install Docker + Compose plugin
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker $USER   # logout & login lagi agar tanpa sudo
+
+# Verifikasi
+docker --version && docker compose version
+
+# Firewall: buka port untuk perangkat gelang
+sudo ufw allow 22/tcp
+sudo ufw allow 8883/tcp         # MQTT over TLS - WAJIB (device connect ke sini)
+sudo ufw allow 8001/tcp         # HTTP ingest - aktifkan hanya jika device pakai endpoint HTTP
+sudo ufw enable
+```
+
+> Jika VPS punya security group/cloud firewall (Oracle/AWS/GCP), izinkan juga ingress TCP 8883 (dan 8001 bila dipakai).
+
+## 2. Ambil Kode
+
+```bash
+git clone https://github.com/eka0789/HajjTrackEcosystem.git
+cd HajjTrackEcosystem
+```
+
+## 3. Generate Sertifikat TLS MQTT
+
+```bash
+cd infra/mosquitto/scripts
+bash generate-mqtt-certs-production.sh IP_PUBLIK_VPS
+cd ../../..
+```
+
+Hasil: `infra/mosquitto/certs/` berisi `ca.crt`, `server.crt`, `server.key` (SAN mencakup `mqtt-broker`, `localhost`, `127.0.0.1`, dan host publik). Sertifikat ini dipakai broker DAN dibagikan ke perangkat gelang sebagai CA trust.
+
+## 4. Buat User MQTT (file `passwd`)
+
+```bash
+docker run --rm -v "$PWD/infra/mosquitto/config:/mosquitto/config" eclipse-mosquitto:2 \
+  sh -c '
+    mosquitto_passwd -c -b /mosquitto/config/passwd admin "$(openssl rand -hex 16)" &&
+    mosquitto_passwd -b /mosquitto/config/passwd iot_bridge "GANTI_DENGAN_PASSWORD_MQTT_ANDA" &&
+    mosquitto_passwd -b /mosquitto/config/passwd api_gateway "$(openssl rand -hex 16)" &&
+    mosquitto_passwd -b /mosquitto/config/passwd web_dashboard "$(openssl rand -hex 16)"
+  '
+cat infra/mosquitto/config/passwd
+```
+
+**Catat password `iot_bridge`** — harus sama dengan `MQTT_PASSWORD` di `.env` langkah 5.
+
+## 5. Konfigurasi iot-bridge `.env`
+
+```bash
+cd services/iot-bridge
+cp .env.example .env
+nano .env
+```
+
+Wajib diisi:
+
+| Variabel | Nilai |
+|---|---|
+| `SUPABASE_URL` | Project Settings → API → Project URL (https://<ref>.supabase.co) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Settings → API → `service_role` secret |
+| `MQTT_PASSWORD` | Password user `iot_bridge` dari langkah 4 |
+| `IOT_API_KEY` | Generate: `openssl rand -hex 32` (min. 32 karakter) |
+| `SENTRY_DSN` | Boleh dikosongkan jika tidak pakai Sentry |
+
+Biarkan default: `MQTT_BROKER`/`MQTT_PORT` di-override oleh compose (`mqtt-broker:8883`), `MQTT_USE_TLS=true`, `MQTT_CA_CERT_PATH=/certs/ca.crt`.
+
+## 6. Jalankan Stack
+
+```bash
+cd ../..   # root repo
+docker compose -f docker-compose.iot.yml up -d --build
+```
+
+## 7. Verifikasi
+
+```bash
+docker compose -f docker-compose.iot.yml ps          # kedua service "running (healthy)"
+docker compose -f docker-compose.iot.yml logs -f mqtt-broker --tail=50
+
+# Health bridge (butuh MQTT connected; 503 = MQTT belum connect)
+curl -s http://localhost:8001/health
+
+# Uji endpoint ingest telemetry dengan API key (schema wajib: device_id, battery_level, temperature, latitude, longitude)
+curl -s -X POST http://localhost:8001/api/v1/iot/telemetry \
+  -H "X-API-Key: <IOT_API_KEY>" -H "Content-Type: application/json" \
+  -d '{"device_id":"HT-BRACELET-001","battery_level":85,"temperature":33.5,"latitude":21.422487,"longitude":39.826206}'
+
+# Uji broker TLS dari luar (opsional, dari mesin lain)
+# openssl s_client -connect IP_PUBLIK_VPS:8883 -CAfile ca.crt
+```
+
+Log bridge menampilkan `MQTT connected` dan pesan masuk ke Supabase table `location_history` / panic events bisa dicek via Supabase Dashboard → Table Editor.
+
+## 8. Konfigurasi Perangkat Gelang / IoT
+
+- **Broker:** `mqtt://IP_PUBLIK_VPS:8883` (TLS)
+- **CA:** salin `infra/mosquitto/certs/ca.crt` ke perangkat/firmware (trust anchor)
+- **Kredensial MQTT:** username/password per device (tambah via `mosquitto_passwd`, batasi topic lewat `acl.conf`)
+- **Topic:** `hajjtrack/iot/telemetry`, `hajjtrack/iot/panic`, `hajjtrack/iot/heartbeat`
+- Alternatif HTTP: `POST http://IP_PUBLIK_VPS:8001/api/v1/iot/{telemetry|panic}` dengan header `X-API-Key`.
+
+## 9. Update & Rollback
+
+```bash
+# Update kode + rebuild
+git pull
+docker compose -f docker-compose.iot.yml up -d --build
+
+# Lihat container lama
+docker image ls hajjtrack/iot-bridge
+
+# Rollback cepat (restart service saja)
+docker compose -f docker-compose.iot.yml restart iot-bridge
+```
+
+## 10. Alternatif: Deploy via Coolify (GUI, AlmaLinux)
+
+Coolify mendukung AlmaLinux, tapi Docker perlu dipasang manual lebih dulu (langkah 1 tetap wajib), lalu:
+
+```bash
+curl -fsSL https://coolify.io/install.sh | bash
+```
+
+Akses dashboard di `http://IP_PUBLIK_VPS:8000` (buat admin user saat setup first-run).
+
+**Catatan penting untuk stack ini di Coolify:**
+
+1. **Port non-HTTP.** MQTT 8883 bukan trafik web — di Coolify gunakan resource tipe **Docker Compose** (bukan aplikasi PHP/Node dengan proxy otomatis), lalu buka port 8883 & 8001 secara manual di firewall/cloud security group. Jangan andalkan proxy Traefik untuk MQTT; TLS-nya sudah ditangani Mosquitto sendiri (self-signed CA).
+2. **Buat project → New Resource → Docker Compose**, isi compose dengan konten `docker-compose.iot.yml`. Build context `./services/iot-bridge` butuh repo di-mount/clone — cara paling simpel: connect repo GitHub `eka0789/HajjTrackEcosystem`, branch `master`, lalu di service `iot-bridge` arahkan build ke path tersebut (Coolify support compose dengan git source).
+3. **File hasil generate langkah 3–5 (certs, passwd, .env)** tidak ikut di Git (sudah di-ignore). Untuk Coolify, taruh isi file-file itu sebagai **environment variables / secret** di UI Coolify, atau jalankan manual sekali via SSH ke host Coolify:
+   ```bash
+   git clone https://github.com/eka0789/HajjTrackEcosystem.git /opt/hajjtrack-secrets
+   cd /opt/hajjtrack-secrets
+   # jalankan langkah 3 & 4, lalu salin hasil ke path volume bind yang dipakai compose:
+   #   /data/coolify/... atau sesuaikan mount volume di compose service
+   ```
+4. **Volume bind path.** Compose kita memakai path relatif (`./infra/...`) — di Coolify, ubah ke path absolut di host tempat Anda menaruh hasil generate (mis. `/opt/hajjtrack/infra/mosquitto/certs:/mosquitto/certs:ro`).
+5. **Healthcheck & restart** otomatis dikelola Coolify; `depends_on: service_healthy` antar-service dalam satu compose tetap jalan.
+
+**Rekomendasi jujur:** untuk stack sekecil ini (2 container, butuh TLS self-managed + port publik non-HTTP + file secret hasil generate skrip), jalur manual `docker compose up -d` (langkah 1–9) justru lebih simpel dan minim kustomisasi. Coolify baru layak dipakai jika Anda berencana menaruh banyak service lain di VPS yang sama (database, dashboard, dsb.) dan ingin satu dashboard + auto-redeploy dari GitHub.
+
+## ⚠️ Keamanan
+
+- **JANGAN commit** `infra/mosquitto/certs/*`, `infra/mosquitto/config/passwd`, dan `services/iot-bridge/.env` — sudah di `.gitignore`; file-file ini dibuat di VPS saja.
+- `SUPABASE_SERVICE_ROLE_KEY` memberi akses penuh ke database — simpan hanya di `.env` VPS.
+- Rotasi sertifikat: jalankan ulang langkah 3 sebelum 825 hari, lalu `docker compose restart mqtt-broker`.
+- Bridge wajib **1 worker** (sudah di Dockerfile) — worker ganda menyebabkan pesan diproses dua kali.
+
+## Troubleshooting
+
+| Symptom | Kemungkinan penyebab |
+|---|---|
+| `/health` 503 terus | iot-bridge gagal connect MQTT — cek `MQTT_PASSWORD` sama dengan user `iot_bridge` di `passwd`, dan `ca.crt` ter-mount |
+| Bridge `unhealthy` lalu restart loop | Supabase URL/key salah, atau broker belum ready |
+| Device gagal connect 8883 | Firewall/cloud security group belum membuka 8883; atau device tidak trust `ca.crt`; atau SAN cert tidak memuat IP/domain publik (ulangi langkah 3 dengan argumen yang benar) |
+| `mqtt-broker` unhealthy | Port 8883 bentrok / config mount path salah (harus dari root repo) |

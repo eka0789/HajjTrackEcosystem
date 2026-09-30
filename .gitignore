@@ -34,3 +34,8 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# MQTT secrets (generated on VPS - never commit)
+infra/mosquitto/certs/
+!infra/mosquitto/certs/.gitkeep
+infra/mosquitto/config/passwd
