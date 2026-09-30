@@ -34,8 +34,14 @@ import json
 import logging
 import os
 import time
+from pathlib import Path
 
 import requests
+from dotenv import load_dotenv
+
+# Muat .env dari folder script (bukan cwd) agar `python tuya_bridge.py`
+# foreground memakai nilai yang sama dengan systemd EnvironmentFile.
+load_dotenv(Path(__file__).with_name(".env"))
 
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO"),
@@ -139,8 +145,19 @@ def _send_panic(cfg: dict) -> None:
 
 
 def main() -> None:
-    if not (CID and CSEC and BASE and DEVICES and BRIDGE_KEY):
-        raise SystemExit("Lengkapi TUYA_ACCESS_ID/SECRET/REGION/DEVICE_MAP/IOT_API_KEY (.env)")
+    missing = [k for k, v in {
+        "TUYA_ACCESS_ID": CID,
+        "TUYA_ACCESS_SECRET": CSEC,
+        "TUYA_REGION (known: cn|us|eu|in|sg, else set TUYA_API_BASE)": BASE,
+        "TUYA_DEVICE_MAP (JSON object)": DEVICES,
+        "IOT_API_KEY": BRIDGE_KEY,
+    }.items() if not v]
+    if missing:
+        raise SystemExit(
+            "Variabel kosong/tidak kebaca di .env: "
+            + "; ".join(missing)
+            + "  (file yang dibaca: " + str(Path(__file__).with_name(".env")) + ")"
+        )
     _get_token()
     last_fire = {}
     log.info("Mulai polling %d device tiap %.1fs", len(DEVICES), POLL_SEC)
