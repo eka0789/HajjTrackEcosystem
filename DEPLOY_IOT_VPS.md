@@ -152,6 +152,12 @@ Sejak 2026-09-30, gateway berjalan di `http://103.247.9.185:8001` (health OK, MQ
 | `d8:fc:92:96:22:45` | Jamaah 1 — Ahmad Fauzi (`jamaah1@hajjtrack.id`) |
 | `d8:fc:92:96:24:8f` | Jamaah 2 — Siti Aminah (`jamaah2@hajjtrack.id`) |
 
+> **Gelang BLE TIDAK bisa connect langsung ke broker** — ia hanya bicara
+> Bluetooth radius ±10 m. Wajib ada perantara **BLE gateway (ESP32)** atau
+> companion app. Firmware awal + panduan integrasi lengkap (buat user
+> `ble_gateway`, CA, MODE_SCAN UUID, uji end-to-end, troubleshooting):
+> **`firmware/esp32-ble-gateway/`**.
+
 > **Jebakan case-sensitivity:** iot-bridge mencocokkan payload dengan
 > `.eq("device_mac", device_id)` — exact match, jadi firmware HARUS mengirim
 > MAC dalam bentuk yang sama persis dengan DB (huruf kecil, pemisah `:`).
