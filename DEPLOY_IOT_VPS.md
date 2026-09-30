@@ -23,13 +23,15 @@ sudo usermod -aG docker $USER   # logout & login lagi agar tanpa sudo
 docker --version && docker compose version
 
 # Firewall: buka port untuk perangkat gelang
-# AlmaLinux/RHEL memakai firewalld (bukan ufw):
+# Pilih sesuai OS VPS — cek dulu: cat /etc/os-release
+#   Ubuntu/Debian  -> pakai ufw (perintah di bawah blok ini)
+#   AlmaLinux/RHEL -> pakai firewalld:
 sudo firewall-cmd --permanent --add-port=22/tcp
 sudo firewall-cmd --permanent --add-port=8883/tcp   # MQTT over TLS - WAJIB (gelang connect ke sini)
 sudo firewall-cmd --permanent --add-port=8001/tcp   # HTTP ingest - hanya jika device pakai endpoint HTTP
 sudo firewall-cmd --reload
 sudo firewall-cmd --list-ports
-# (Di distro lain: sudo ufw allow 8883/tcp && sudo ufw allow 8001/tcp && sudo ufw enable)
+# Ubuntu/Debian: sudo ufw allow 8883/tcp && sudo ufw allow 8001/tcp && sudo ufw enable
 ```
 
 > Jika VPS punya security group/cloud firewall (Oracle/AWS/GCP), izinkan juga ingress TCP 8883 (dan 8001 bila dipakai).
@@ -83,6 +85,8 @@ sudo chown "$MQ_UID":"$MQ_UID" infra/mosquitto/config/passwd
 
 echo "iot_bridge password: $PW_IOT   # salin ke MQTT_PASSWORD di langkah 5"
 ```
+
+**Penting:** yang dipakai sebagai `MQTT_PASSWORD` (dan `-P` pada `mosquitto_pub`) adalah **plaintext** `PW_IOT` hasil echo di atas — BUKAN isi file `passwd` yang dimulai `$7$1000$...` (itu hash bcrypt; kalau dipakai sebagai password auth pasti gagal).
 
 ## 5. Konfigurasi iot-bridge `.env`
 
@@ -191,6 +195,7 @@ Akses dashboard di `http://IP_PUBLIK_VPS:8000` (buat admin user saat setup first
 | Symptom | Kemungkinan penyebab |
 |---|---|
 | `mqtt-broker` unhealthy / `dependency failed to start` | Cek log: `docker compose -f docker-compose.iot.yml logs mqtt-broker`. `Unable to open ...` / `Permission denied` → owner file cert/passwd bukan user container (ulangi chown di langkah 3–4) atau mount `:z` belum ada (`git pull`). Path `infra/mosquitto/certs` berupa *directory kosong* → file belum di-generate / skrip dijalankan dari folder salah |
+| `mosquitto_pub` auth gagal padahal user benar | `-P` diisi hash dari file `passwd` (`$7$...`) bukan plaintext `PW_IOT`; atau `MQTT_PASSWORD` di `.env` tidak sama dengan `PW_IOT` |
 | `/health` 503 terus | iot-bridge gagal connect MQTT — cek error real: `docker inspect --format '{{json .State.Health}}' hajjtrack-iot-bridge \| python3 -m json.tool`; biasanya `MQTT_PASSWORD` beda dengan user `iot_bridge` di `passwd`, atau `ca.crt` tidak ter-mount |
 | Bridge `unhealthy` lalu restart loop | Supabase URL/key salah, atau broker belum ready |
 | Device gagal connect 8883 | Firewall/cloud security group belum membuka 8883; atau device tidak trust `ca.crt`; atau SAN cert tidak memuat IP/domain publik (ulangi langkah 3 dengan argumen yang benar) |
