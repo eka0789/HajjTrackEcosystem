@@ -91,6 +91,21 @@ class PanicAlert(BaseModel):
     jamaah_id: str = Field(..., min_length=1, max_length=100)
     latitude: float = Field(..., ge=-90, le=90)
     longitude: float = Field(..., ge=-180, le=180)
+    # Opsional (DP Tuya "battery_percentage"): bila dikirim adapter, level
+    # baterai gelang ikut diperbarui di iot_devices pada saat SOS.
+    battery_level: int | None = Field(None, ge=0, le=100)
+
+
+class BatteryStatus(BaseModel):
+    """Status baterai gelang dari adapter cloud (tuya-bridge).
+
+    Endpoint terpisah dari telemetry: gelang Tuya TIDAK punya GPS, jadi
+    telemetry (yang mensyaratkan koordinat) tidak bisa dipakai. Update ini
+    juga menandai last_seen_at sehingga connection status di dashboard
+    (online/idle/offline) ikut akurat.
+    """
+    device_id: str = Field(..., min_length=1, max_length=100)
+    battery_level: int = Field(..., ge=0, le=100)
 
 
 class TelemetryData(BaseModel):
@@ -193,8 +208,16 @@ def _persist_panic_incident(alert: "PanicAlert"):
 
     # Tandai GELANG panic — sinkron, tidak bergantung pada ketersediaan MQTT.
     if device_row:
+        # Baterai dari DP Tuya (opsional): sekalian update agar dashboard
+        # menampilkan level baterai terkini pada saat insiden SOS.
+        device_update: dict = {"is_panic": True}
+        if alert.battery_level is not None:
+            device_update["battery_level"] = alert.battery_level
+            device_update["last_seen_at"] = time.strftime(
+                "%Y-%m-%dT%H:%M:%S+00:00", time.gmtime()
+            )
         try:
-            supabase.table("iot_devices").update({"is_panic": True}).eq("device_mac", alert.device_id).execute()
+            supabase.table("iot_devices").update(device_update).eq("device_mac", alert.device_id).execute()
         except Exception:
             logger.warning("Set is_panic gagal untuk %s", alert.device_id, exc_info=True)
 
@@ -223,6 +246,8 @@ def trigger_panic(alert: PanicAlert):
             # None bila insert sinkron gagal — konsumen MQTT jadi fallback insert
             "incident_id": incident_id,
             "location": {"lat": alert.latitude, "lng": alert.longitude},
+            # int bila adapter mengirim DP battery_percentage; None bila tidak
+            "battery": alert.battery_level,
             "timestamp": int(time.time())
         }
 
@@ -279,7 +304,7 @@ def send_telemetry(data: TelemetryData):
         }
         
         success = publish_message(TOPIC_TELEMETRY, payload, qos=1)
-        
+
         if success:
             return {
                 "status": "success",
@@ -293,4 +318,43 @@ def send_telemetry(data: TelemetryData):
         raise
     except Exception as e:
         logger.error(f"Error processing telemetry: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
+@app.post("/api/v1/iot/battery", dependencies=[Depends(verify_api_key)], tags=["IoT"])
+def update_battery(data: BatteryStatus):
+    """
+    Update level baterai gelang dari adapter cloud (tuya-bridge).
+
+    Gelang Tuya tidak memiliki GPS, sehingga endpoint telemetry (yang
+    mensyaratkan koordinat) tidak dapat dipakai. Endpoint ini langsung
+    memperbarui `iot_devices.battery_level` + `last_seen_at` secara SINKRON
+    (tanpa MQTT) — jalur ini yang membuat kolom baterai dashboard hidup dari
+    perangkat asli. Tidak menyentuh last_lat/last_lng milik jalur mobile.
+    """
+    supabase = get_supabase_client()
+    if not supabase:
+        raise HTTPException(status_code=503, detail="Supabase client is not available")
+
+    try:
+        res = (
+            supabase.table("iot_devices")
+            .update({
+                "battery_level": data.battery_level,
+                "last_seen_at": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime()),
+            })
+            .eq("device_mac", data.device_id)
+            .execute()
+        )
+        updated = bool(res.data)
+        if not updated:
+            # MAC belum terdaftar (contoh: migration 20260930000001 belum jalan)
+            logger.warning("Baterai device %s tidak tersimpan — device tidak dikenal", data.device_id)
+            raise HTTPException(status_code=404, detail=f"Unknown device {data.device_id}")
+        logger.info("Baterai %s = %d%%", data.device_id, data.battery_level)
+        return {"status": "success", "device_id": data.device_id, "battery_level": data.battery_level}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating battery for {data.device_id}: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Internal server error")

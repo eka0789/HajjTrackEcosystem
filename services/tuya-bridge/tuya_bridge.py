@@ -59,8 +59,27 @@ BRIDGE_KEY = os.getenv("IOT_API_KEY", "")
 POLL_SEC = float(os.getenv("TUYA_POLL_SECONDS", "2"))
 DEDUP_SEC = float(os.getenv("SOS_DEDUP_SECONDS", "15"))
 API_TIMEOUT = float(os.getenv("TUYA_HTTP_TIMEOUT", "10"))
+# Interval kirim baterai ke iot-bridge (DP "battery_percentage"). 0 = matikan.
+BATTERY_PUSH_SEC = float(os.getenv("TUYA_BATTERY_PUSH_SECONDS", "300"))
+# Kode DP baterai yang dicoba berurutan (cukup umum di device Tuya).
+BATTERY_DPS = [d.strip() for d in os.getenv("TUYA_BATTERY_DPS", "battery_percentage").split(",") if d.strip()]
 
 _token = {"value": "", "exp": 0.0}
+
+
+def _extract_battery(status: dict):
+    """Ambil level baterai dari DP status Tuya; None bila tidak tersedia.
+
+    Beberapa device memakai nilai 0-4 (enum baterai) atau "low" — hanya
+    nilai numerik persentase 0-100 yang dipakai.
+    """
+    for dp in BATTERY_DPS:
+        v = status.get(dp)
+        if isinstance(v, bool):
+            continue
+        if isinstance(v, (int, float)) and 0 <= v <= 100:
+            return int(v)
+    return None
 
 
 def _string_to_sign(method: str, uri_with_qs: str, body) -> str:
@@ -278,13 +297,15 @@ def _truthy(v) -> bool:
     )
 
 
-def _send_panic(cfg: dict) -> None:
+def _send_panic(cfg: dict, battery: int | None = None) -> None:
     body = {
         "device_id": cfg["mac"],                      # WAJIB == iot_devices.device_mac (lowercase)
         "jamaah_id": cfg.get("jamaah_id") or "tuya-bridge",  # identitas DB dipakai bridge
         "latitude": float(cfg.get("lat", 0)),
         "longitude": float(cfg.get("lng", 0)),
     }
+    if battery is not None:
+        body["battery_level"] = battery               # DP battery_percentage (opsional)
     try:
         r = requests.post(BRIDGE + "/api/v1/iot/panic",
                           headers={"X-API-Key": BRIDGE_KEY, "Content-Type": "application/json"},
@@ -292,6 +313,27 @@ def _send_panic(cfg: dict) -> None:
         log.info("SOS %s -> bridge HTTP %s: %s", cfg["mac"], r.status_code, r.text[:300])
     except requests.exceptions.RequestException as e:
         log.error("SOS %s GAGAL dikirim ke bridge: %s", cfg["mac"], e)
+
+
+def _push_battery(mac: str, battery: int | None) -> bool:
+    """Kirim level baterai gelang ke iot-bridge (endpoint /api/v1/iot/battery).
+
+    Return True bila terkirim (untuk throttling interval). Baterai kosong
+    (DP tidak tersedia) dianggap 'terkirim' agar tidak di-spam tiap poll.
+    """
+    if battery is None:
+        return True
+    try:
+        r = requests.post(BRIDGE + "/api/v1/iot/battery",
+                          headers={"X-API-Key": BRIDGE_KEY, "Content-Type": "application/json"},
+                          json={"device_id": mac, "battery_level": battery}, timeout=15)
+        if r.status_code == 200:
+            log.info("Baterai %s = %d%% -> bridge OK", mac, battery)
+            return True
+        log.error("Baterai %s -> bridge HTTP %s: %s", mac, r.status_code, r.text[:200])
+    except requests.exceptions.RequestException as e:
+        log.error("Baterai %s GAGAL dikirim ke bridge: %s", mac, e)
+    return False
 
 
 def main() -> None:
@@ -313,7 +355,9 @@ def main() -> None:
         )
     _get_token()
     last_fire = {}
-    log.info("Mulai polling %d device tiap %.1fs", len(DEVICES), POLL_SEC)
+    last_battery_push = {}
+    log.info("Mulai polling %d device tiap %.1fs (baterai tiap %.0fs)",
+             len(DEVICES), POLL_SEC, BATTERY_PUSH_SEC or -1)
     while True:
         now = time.time()
         for dev_id, cfg in DEVICES.items():
@@ -332,10 +376,16 @@ def main() -> None:
             cfg.pop("_warned", None)
             result = res.get("result") or []
             status = {item.get("code"): item.get("value") for item in result}
+            battery = _extract_battery(status)
+            # Laporan baterai berkala -> iot_devices.battery_level (dashboard)
+            if (BATTERY_PUSH_SEC > 0 and battery is not None
+                    and now - last_battery_push.get(dev_id, 0) >= BATTERY_PUSH_SEC):
+                if _push_battery(cfg["mac"], battery):
+                    last_battery_push[dev_id] = now
             hit = any(dp in status and _truthy(status[dp]) for dp in dps)
             if hit and now - last_fire.get(dev_id, 0) > DEDUP_SEC:
                 last_fire[dev_id] = now
-                _send_panic(cfg)
+                _send_panic(cfg, battery)
         time.sleep(POLL_SEC)
 
 

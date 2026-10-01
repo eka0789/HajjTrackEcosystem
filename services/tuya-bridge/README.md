@@ -121,6 +121,28 @@ journalctl -u tuya-bridge -f
 3. Cek dashboard Monitoring → SOS muncul realtime; `incidents` bertambah
    (`source='wearable'`), `iot_devices.is_panic=true` baris gelang tsb.
 4. Delay total realistis: 2–5 detik (tekan → cloud Tuya → poll → bridge).
+5. Baterai: tiap `TUYA_BATTERY_PUSH_SECONDS` (default 5 menit) terlihat
+   `Baterai d8:fc:92:96:24:8f = 87% -> bridge OK`, dan kolom baterai
+   jamaah tsb di dashboard Monitoring ikut ter-update (realtime via
+   `iot_devices` UPDATE).
+
+## Baterai gelang (DP `battery_percentage`)
+
+Gelang melaporkan sisa baterai sebagai DP `battery_percentage` (terkonfirmasi
+via `--watch`). Adapter membacanya dari polling status yang sama dengan SOS,
+lalu mengirimkannya lewat dua jalur:
+
+- **Saat SOS** — field `battery_level` ikut di `POST /api/v1/iot/panic`;
+  iot-bridge meng-update `iot_devices.battery_level` + `is_panic` sekaligus.
+- **Berkala** — `POST /api/v1/iot/battery` (endpoint khusus, karena gelang
+  Tuya tidak punya GPS sehingga endpoint telemetry yang mensyaratkan
+  koordinat tidak bisa dipakai). Update ini sinkron ke DB dan juga
+  me-refresh `last_seen_at`, sehingga status koneksi (online/idle/offline)
+  di dashboard akurat dari perangkat asli.
+
+Variabel `.env` terkait: `TUYA_BATTERY_PUSH_SECONDS` (interval kirim,
+`0` = matikan; baterai tetap ikut saat SOS) dan `TUYA_BATTERY_DPS` (kode DP
+baterai, default `battery_percentage`, boleh beberapa dipisah koma).
 
 ## Keterbatasan & catatan
 

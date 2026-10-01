@@ -168,8 +168,14 @@ def handle_panic(payload: dict) -> bool:
 
     # 2. Tandai GELANG dalam keadaan panic — hanya untuk sumber wearable.
     if device and source == "wearable":
+        # Baterai dari adapter cloud (DP battery_percentage), opsional.
+        battery = payload.get("battery")
+        device_update: dict = {"is_panic": True}
+        if isinstance(battery, (int, float)) and 0 <= battery <= 100:
+            device_update["battery_level"] = int(battery)
+            device_update["last_seen_at"] = datetime.now(timezone.utc).isoformat()
         try:
-            supabase.table("iot_devices").update({"is_panic": True}).eq("device_mac", device_id).execute()
+            supabase.table("iot_devices").update(device_update).eq("device_mac", device_id).execute()
         except Exception:
             logger.warning("Set is_panic gagal untuk %s", device_id, exc_info=True)
 
