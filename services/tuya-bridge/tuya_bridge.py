@@ -147,6 +147,8 @@ def watch(dev_id: str) -> None:
     menemukan kode DP-nya. Ctrl+C untuk berhenti."""
     _get_token()
     log.info("Watch %s — TEKAN TOMBOL SOS sekarang; DP yang berubah = kodenya. Ctrl+C berhenti.", dev_id)
+    log.info("CATATAN: Mode --watch hanya menampilkan status DP dan TIDAK mengirimkan event SOS ke dashboard.")
+    log.info("Untuk meneruskan SOS ke dashboard, pastikan service berjalan normal (sudo systemctl start tuya-bridge).")
     last: dict = {}
     while True:
         try:
@@ -292,9 +294,19 @@ def devices_probe() -> None:
 
 
 def _truthy(v) -> bool:
-    return v is True or (isinstance(v, str) and v.lower() in ("true", "1")) or (
-        isinstance(v, (int, float)) and v > 0
-    )
+    if v is True:
+        return True
+    if isinstance(v, (int, float)):
+        return v > 0
+    if isinstance(v, str):
+        s = v.strip().lower()
+        if s in ("true", "1", "alarm", "sos", "panic", "emergency", "pressed", "click", "single_click", "open", "active"):
+            return True
+        if s in ("false", "0", "normal", "idle", "close", "closed", "off", "cancel", "", "none"):
+            return False
+        # String non-kosong selain falsy dianggap bernilai aktif/terpicu
+        return bool(s)
+    return False
 
 
 def _send_panic(cfg: dict, battery: int | None = None) -> None:
@@ -356,12 +368,13 @@ def main() -> None:
     _get_token()
     last_fire = {}
     last_battery_push = {}
+    last_status = {}
     log.info("Mulai polling %d device tiap %.1fs (baterai tiap %.0fs)",
              len(DEVICES), POLL_SEC, BATTERY_PUSH_SEC or -1)
     while True:
         now = time.time()
         for dev_id, cfg in DEVICES.items():
-            dps = [d.strip() for d in str(cfg.get("dp", "emergency_event")).split(",") if d.strip()]
+            dps = [d.strip() for d in str(cfg.get("dp", "sos_state,emergency_event,sos")).split(",") if d.strip()]
             try:
                 res = _get(f"/v1.0/devices/{dev_id}/status")
             except Exception:
@@ -376,6 +389,12 @@ def main() -> None:
             cfg.pop("_warned", None)
             result = res.get("result") or []
             status = {item.get("code"): item.get("value") for item in result}
+            if dev_id in last_status:
+                for k, v in status.items():
+                    if last_status[dev_id].get(k) != v:
+                        log.info("Perubahan DP %s: %s = %r (sebelumnya %r)", dev_id, k, v, last_status[dev_id].get(k))
+            last_status[dev_id] = status
+
             battery = _extract_battery(status)
             # Laporan baterai berkala -> iot_devices.battery_level (dashboard)
             if (BATTERY_PUSH_SEC > 0 and battery is not None
@@ -383,9 +402,14 @@ def main() -> None:
                 if _push_battery(cfg["mac"], battery):
                     last_battery_push[dev_id] = now
             hit = any(dp in status and _truthy(status[dp]) for dp in dps)
-            if hit and now - last_fire.get(dev_id, 0) > DEDUP_SEC:
-                last_fire[dev_id] = now
-                _send_panic(cfg, battery)
+            if hit:
+                triggered_dp = [dp for dp in dps if dp in status and _truthy(status[dp])]
+                if now - last_fire.get(dev_id, 0) > DEDUP_SEC:
+                    last_fire[dev_id] = now
+                    log.info("DP SOS aktif pada %s (%s): %s -> kirim panic", dev_id, cfg.get("mac"), triggered_dp)
+                    _send_panic(cfg, battery)
+                else:
+                    log.debug("DP SOS aktif pada %s terabaikan (debounce dedup %.1fs)", dev_id, DEDUP_SEC)
         time.sleep(POLL_SEC)
 
 
