@@ -13,7 +13,7 @@ Adapter ini menutup jarak itu:
 
 ```
 Tombol SOS → Gelang (BLE) → Gateway Tuya (WiFi) → Cloud Tuya
-                                                        │  polling DP status (2s)
+                                                        │  polling DP status (5s, backoff saat kuota habis)
                                                         ▼
                                     services/tuya-bridge (Python, di VPS)
                                                         │  POST /api/v1/iot/panic
@@ -120,7 +120,7 @@ journalctl -u tuya-bridge -f
    `SOS d8:fc:92:96:24:8f -> bridge 200: {...persisted...}`.
 3. Cek dashboard Monitoring → SOS muncul realtime; `incidents` bertambah
    (`source='wearable'`), `iot_devices.is_panic=true` baris gelang tsb.
-4. Delay total realistis: 2–5 detik (tekan → cloud Tuya → poll → bridge).
+4. Delay total realistis: 3–8 detik (tekan → cloud Tuya → poll ≤5 dtk → bridge).
 5. Baterai: tiap `TUYA_BATTERY_PUSH_SECONDS` (default 5 menit) terlihat
    `Baterai d8:fc:92:96:24:8f = 87% -> bridge OK`, dan kolom baterai
    jamaah tsb di dashboard Monitoring ikut ter-update (realtime via
@@ -144,12 +144,41 @@ Variabel `.env` terkait: `TUYA_BATTERY_PUSH_SECONDS` (interval kirim,
 `0` = matikan; baterai tetap ikut saat SOS) dan `TUYA_BATTERY_DPS` (kode DP
 baterai, default `battery_percentage`, boleh beberapa dipisah koma).
 
+## Kuota trial Tuya (code 28841004) — baca ini
+
+Paket **trial IoT Core hanya 10k–50k request/bulan**. Polling 2 perangkat
+@2 detik = ±86.400 req/hari → kuota habis dalam hitungan jam (insiden
+2026-10-05: `API menolak {'code': 28841004, 'msg': 'IoT Core trial quota is
+exhausted.'}` — token OK, tapi query DP status ditolak).
+
+Mitigasi yang sudah tertanam di adapter:
+
+- Default `TUYA_POLL_SECONDS=5` (hemat ±60% kuota; DP `sos_state` bertahan
+  ±10 detik sehingga SOS tetap tertangkap, delay maksimal 5 detik).
+- **Backoff otomatis**: begitu API menjawab `28841004`, polling mundur
+  300 → 600 → 1200 → maks 1800 detik (`TUYA_QUOTA_BACKOFF_SECONDS` mengatur
+  titik awal) dan **pulih sendiri** begitu kuota kembali — tanpa restart
+  service. Log ERROR berisi instruksi, muncul maksimal tiap 30 menit agar
+  `journalctl` tidak banjir.
+- Peringatan startup bila polling < 3 detik.
+
+Tindakan yang harus dilakukan manusia (pilih salah satu):
+
+1. **Perpanjang trial gratis**: console iot.tuya.com → Cloud → Services →
+   IoT Core → **Extend Trial Period**. Cara paling cepat.
+2. **Buat Cloud Project baru** (trial baru) lalu pindahkan Access ID/Secret
+   dan authorize ulang device ke project tsb.
+3. Jangka panjang / skala besar: keluar dari polling — pakai **message
+   subscription** (push) atau firmware sendiri (lihat analisis kapasitas
+   `tuya-capacity-analysis` di dokumen arsitektur).
+
 ## Keterbatasan & catatan
 
-- **Latency & dedup**: polling 2 dtk + debounce 15 dtk; SOS tidak pernah
-  dobel, tapi jika tombol melepas DP cepat (<2 dtk) bisa terlewat — turunkan
-  `TUYA_POLL_SECONDS` atau pakai **Tuya Message Auth / MQTT push** (level 2
-  API "message subscribe", lihat API Explorer → *Message*) untuk push real.
+- **Latency & dedup**: polling 5 dtk + debounce 15 dtk; SOS tidak pernah
+  dobel, tapi jika tombol melepas DP cepat (<5 dtk) bisa terlewat — dan
+  menurunkan `TUYA_POLL_SECONDS` membakar kuota trial (lihat bagian kuota
+  di atas). Jalur bebas-kuota & latensi rendah: **Tuya Message
+  Subscription** (push, API Explorer → *Message*) atau firmware sendiri.
 - **Koordinat**: gelang Tuya umumnya tanpa GPS; `lat/lng` di DEVICE_MAP
   dipakai (statis lokasi maktab). Bridge iot-bridge menyimpannya apa adanya;
   untuk posisi per-jamaah, companion app HP yang mengirim GPS (sudah ada
@@ -159,7 +188,9 @@ baterai, default `battery_percentage`, boleh beberapa dipisah koma).
   identitas dari DB yang dipakai — nilai dummy di DEVICE_MAP aman.
 - **Kunci API Tuya = rahasia** — `.env` ini jangan di-commit; sama perlakuannya
   dengan `services/iot-bridge/.env`.
-- Rate limit Tuya free tier cukup untuk 2 perangkat @2 detik.
+- **Kuota trial Tuya sangat kecil** — polling @2 dtk membakarnya dalam
+  hitungan jam (code 28841004); default 5 dtk + backoff otomatis sudah
+  mengatasi, lihat bagian "Kuota trial Tuya" di atas.
 - Signature sudah mengikut algoritma resmi SDK (`str_to_sign` newline +
   SHA256(body), HMAC UPPERCASE). Bila device status kosong / API menolak
   `1100/1106/2009` → region/Server URL salah: jalankan `--probe`, dan/atau

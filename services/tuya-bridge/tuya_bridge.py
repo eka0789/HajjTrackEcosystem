@@ -56,15 +56,38 @@ except ValueError:
     DEVICES = {}
 BRIDGE = os.getenv("IOT_BRIDGE_URL", "http://localhost:8001").rstrip("/")
 BRIDGE_KEY = os.getenv("IOT_API_KEY", "")
-POLL_SEC = float(os.getenv("TUYA_POLL_SECONDS", "2"))
+# Polling 2 dtk = ±86.400 req/hari utk 2 device — kuota trial IoT Core
+# (10k–50k/bln) habis dalam hitungan jam (insiden 2026-10-05). 5 dtk aman:
+# DP sos_state bertahan ±10 dtk sehingga SOS tetap tertangkap (delay ≤5 dtk).
+POLL_SEC = float(os.getenv("TUYA_POLL_SECONDS", "5"))
 DEDUP_SEC = float(os.getenv("SOS_DEDUP_SECONDS", "15"))
 API_TIMEOUT = float(os.getenv("TUYA_HTTP_TIMEOUT", "10"))
+# Saat kuota trial habis (code 28841004) polling mundur perlahan agar request
+# yang gagal tidak membakar sisa kuota; pulih otomatis begitu kuota
+# diperpanjang (Extend Trial Period di console) — tanpa restart service.
+QUOTA_CODE = 28841004
+QUOTA_BACKOFF_SEC = float(os.getenv("TUYA_QUOTA_BACKOFF_SECONDS", "300"))
+QUOTA_BACKOFF_MAX_SEC = 1800.0
 # Interval kirim baterai ke iot-bridge (DP "battery_percentage"). 0 = matikan.
 BATTERY_PUSH_SEC = float(os.getenv("TUYA_BATTERY_PUSH_SECONDS", "300"))
 # Kode DP baterai yang dicoba berurutan (cukup umum di device Tuya).
 BATTERY_DPS = [d.strip() for d in os.getenv("TUYA_BATTERY_DPS", "battery_percentage").split(",") if d.strip()]
 
 _token = {"value": "", "exp": 0.0}
+
+
+def _backoff(poll_sec: float, quota_streak: int, error_streak: int) -> float:
+    """Durasi sleep round berikutnya: mundur saat API menolak agar kuota trial
+    (sangat kecil) tidak terbakar oleh request yang memang sudah pasti gagal.
+
+    - kuota habis (quota_streak>0): QUOTA_BACKOFF_SEC -> x2 tiap round, maks 30 mnt
+    - error lain  (error_streak>0): poll_sec x2 tiap round, maks 60 dtk
+    """
+    if quota_streak > 0:
+        return min(QUOTA_BACKOFF_SEC * (2 ** min(quota_streak - 1, 3)), QUOTA_BACKOFF_MAX_SEC)
+    if error_streak > 0:
+        return min(poll_sec * (2 ** min(error_streak, 4)), 60.0)
+    return poll_sec
 
 
 def _extract_battery(status: dict):
@@ -158,6 +181,10 @@ def watch(dev_id: str) -> None:
             time.sleep(2)
             continue
         if not res.get("success"):
+            if res.get("code") == QUOTA_CODE:
+                log.error("Kuota trial Tuya habis (28841004). Perpanjang: console "
+                          "iot.tuya.com -> Cloud -> Services -> IoT Core -> Extend Trial Period.")
+                return
             log.error("API menolak: %s", res)
             log.error("Cek: device_id benar? device sudah 'Associate' ke project ini? "
                       "API 'Query Device Status' sudah di-grant di API Explorer?")
@@ -369,18 +396,30 @@ def main() -> None:
     last_fire = {}
     last_battery_push = {}
     last_status = {}
+    quota_streak = 0
+    error_streak = 0
+    last_quota_notice = 0.0
     log.info("Mulai polling %d device tiap %.1fs (baterai tiap %.0fs)",
              len(DEVICES), POLL_SEC, BATTERY_PUSH_SEC or -1)
+    if POLL_SEC < 3:
+        log.warning("TUYA_POLL_SECONDS=%.1f (<3 dtk) = ±%d req/hari/device — kuota trial "
+                    "IoT Core (10k–50k/bln) habis dalam hitungan jam. Disarankan >= 5 dtk.",
+                    POLL_SEC, int(86400 / POLL_SEC))
     while True:
         now = time.time()
+        round_quota = False
+        round_error = False
         for dev_id, cfg in DEVICES.items():
             dps = [d.strip() for d in str(cfg.get("dp", "sos_state,emergency_event,sos")).split(",") if d.strip()]
             try:
                 res = _get(f"/v1.0/devices/{dev_id}/status")
             except Exception:
                 log.exception("poll %s gagal", dev_id)
+                round_error = True
                 continue
             if not res.get("success"):
+                if res.get("code") == QUOTA_CODE:
+                    round_quota = True
                 # sekali saja per device agar log tidak banjir
                 if not cfg.get("_warned"):
                     log.warning("device %s: API menolak %s", dev_id, res)
@@ -410,7 +449,26 @@ def main() -> None:
                     _send_panic(cfg, battery)
                 else:
                     log.debug("DP SOS aktif pada %s terabaikan (debounce dedup %.1fs)", dev_id, DEDUP_SEC)
-        time.sleep(POLL_SEC)
+        if round_quota:
+            quota_streak += 1
+            error_streak = 0
+        elif round_error:
+            error_streak += 1
+            quota_streak = 0
+        else:
+            quota_streak = 0
+            error_streak = 0
+        sleep_s = _backoff(POLL_SEC, quota_streak, error_streak)
+        if round_quota and now - last_quota_notice >= 1800:
+            log.error("KUOTA TUYA HABIS (code %d: IoT Core trial quota is exhausted). Polling "
+                      "mundur ke tiap %.0f dtk (maks %.0f dtk) agar kuota tidak terbakar; pulih "
+                      "otomatis tanpa restart begitu kuota kembali. Solusi: console iot.tuya.com "
+                      "-> Cloud -> Services -> IoT Core -> Extend Trial Period (gratis), atau "
+                      "buat Cloud Project baru; opsional TUYA_POLL_SECONDS>=5 & "
+                      "TUYA_QUOTA_BACKOFF_SECONDS di .env.",
+                      QUOTA_CODE, sleep_s, QUOTA_BACKOFF_MAX_SEC)
+            last_quota_notice = now
+        time.sleep(sleep_s)
 
 
 if __name__ == "__main__":
